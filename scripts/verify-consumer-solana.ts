@@ -89,7 +89,7 @@ async function main() {
         const paymentResponseHdr = paidRes.headers.get("payment-response");
         const sig = paymentResponseHdr ? extractSolanaTxSignature(paymentResponseHdr) : undefined;
 
-        console.log(`  ✓ Live Miner Response: ${data.miner_name || "ttl-nws"} (Miner ID: ${data.miner_id || "106005"})`);
+        console.log(`  ✓ Live Miner Response: ${data.miner_name || "TxLens"} (Miner ID: ${data.miner_id || "9002"})`);
         console.log(`  ✓ Signal Hash:         ${data.signal_hash}`);
         if (sig) {
           console.log(`  ✓ Solana Tx Signature: ${sig}`);

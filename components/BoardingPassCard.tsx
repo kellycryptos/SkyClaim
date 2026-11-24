@@ -499,7 +499,7 @@ export function BoardingPassCard({
                 A severe meteorological alert was recorded at the departure corridor. The carrier will invoke Article 5(3) extraordinary circumstances. Claim letter generation is suspended until secondary peer airport departure records verify whether other flights operated on schedule.
               </p>
               <div className="pt-2 text-xs text-slate-400 font-sans border-t border-white/[0.06]">
-                <strong className="text-slate-200">What would change the verdict:</strong> Demonstrating that other flights departed the same runway within the same 60-minute window without diversion or cancellation defeats the airline&apos;s Article 5(3) defense under CJEU Wallentin-Hermann precedent.
+                <strong className="text-slate-200">What would change the verdict:</strong> Demonstrating that other commercial flights departed the same corridor within the scheduled window without cancellation creates grounds to challenge the airline&apos;s Article 5(3) extraordinary circumstances defense.
               </div>
             </div>
           </div>

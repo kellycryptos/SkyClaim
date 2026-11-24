@@ -343,7 +343,7 @@ export function SolanaInstitutionalView() {
               <div className="flex items-center gap-2">
                 <FileCheck className="w-4 h-4 text-emerald-400" />
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300 font-mono">
-                  Telegraph Protocol Verification Telemetry (x402 / Pay.sh)
+                  Telegraph Protocol Verification Telemetry (x402 SVM Scheme)
                 </h3>
               </div>
               <span className="text-[10px] font-mono text-slate-400">Cost: $0.01 USDC / check</span>

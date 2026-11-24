@@ -43,7 +43,14 @@ export interface TelegraphSolanaReceipt {
   confidence: number;
   latencyMs: number;
   costUsd: number;
-  paymentRail: "Pay.sh / Solana USDC" | "Base Sepolia EIP-712" | "GLEIF Registry / SVM Scheme";
+  paymentRail:
+    | "Solana SVM x402 / USDC"
+    | "Base Sepolia EIP-712"
+    | "GLEIF Registry / SVM Scheme"
+    | "Open Public API (api.gleif.org)"
+    | "Deterministic Benchmark Fixture"
+    | "Pay.sh / Solana USDC"
+    | (string & {});
   signature?: string;
   explorerUrl?: string;
   signalHash: string;

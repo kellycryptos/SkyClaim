@@ -99,7 +99,7 @@ const DEFAULT_BA178_RESULT: SkyClaimResult = {
     hasSevereStormAlert: false,
     stormDetails:
       "No active severe weather alerts at New York JFK departure corridor.",
-    sourceAuthority: "ttl-nws & PREFLIGHT Infrastructure Signals Telemetry",
+    sourceAuthority: "PREFLIGHT & TxLens (Miner 9002) Infrastructure Signals Telemetry",
     secondaryCrossCheck: {
       source: "aviationweather.gov METAR",
       status: "CONSISTENT",
@@ -113,8 +113,8 @@ const DEFAULT_BA178_RESULT: SkyClaimResult = {
   },
   receipt: {
     intent: "TRAVEL_TRANSIT_LOCK_GENERAL",
-    minerId: "106005",
-    minerName: "ttl-nws (NWS Station Transit Alerts)",
+    minerId: "9002",
+    minerName: "TxLens (Miner 9002)",
     networkRank: 1,
     confidence: 0.99,
     latencyMs: 38,
@@ -198,7 +198,7 @@ const DEFAULT_BA178_SOLANA_RESULT: SkyClaimResult = {
     receiptsVerified: 1,
     settlementChain: "Solana Devnet (solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1)",
     settlementToken: "Circle USDC (4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU)",
-    diamondContract: "Solana Pay.sh / Telegraph Escrow (G53EbeTZSNsAn7bj6iMFUQnq3zpDdEbHhKkPRywo8bix)",
+    diamondContract: "Telegraph Solana Devnet Receiver (G53EbeTZSNsAn7bj6iMFUQnq3zpDdEbHhKkPRywo8bix)",
     payerAddress: "backend-svm-relayer",
   },
 };
@@ -272,8 +272,8 @@ const DL401_RESULT: SkyClaimResult = {
   },
   receipt: {
     intent: "TRAVEL_TRANSIT_LOCK_GENERAL",
-    minerId: "106005",
-    minerName: "ttl-nws (NWS Station Transit Alerts)",
+    minerId: "9002",
+    minerName: "TxLens (Miner 9002)",
     networkRank: 1,
     confidence: 1.0,
     latencyMs: 25,
@@ -338,7 +338,7 @@ const AF112_RESULT: SkyClaimResult = {
     "Preset test fixture: hypothetical test case representing a severe winter blizzard ground stop at Chicago ORD. Contested claim workflow activated.",
   verdict: "FAIL_CLOSED_WEATHER",
   verdictRationale:
-    "The airline will invoke an extraordinary circumstances defense under Article 5(3) due to the severe blizzard at Chicago ORD. However, weather alerts do not automatically excuse the airline if other flights departed or reasonable measures were omitted (Wallentin-Hermann v Alitalia C-549/07). Flagged as contested claim.",
+    "The airline will invoke an extraordinary circumstances defense under Article 5(3) due to the severe blizzard at Chicago ORD. Under Article 5(3), an extraordinary circumstances defense requires the carrier to prove that the delay was directly caused by the event and could not have been avoided even if all reasonable measures had been taken. Flagged as contested claim template.",
   recommendation: "HIGH_REJECTION_RISK",
   recommendationText:
     "Severe weather alert active at departure — High airline defense risk under Art. 5(3). Contested claim draft generated.",
@@ -380,7 +380,7 @@ const AF112_RESULT: SkyClaimResult = {
     hasSevereStormAlert: true,
     stormDetails:
       "CRITICAL: Severe winter blizzard ground-stop alert active at Chicago O'Hare (ORD).",
-    sourceAuthority: "ttl-nws (NWS Station ORD Alert) & aviationweather.gov",
+    sourceAuthority: "TxLens (Miner 9002 ORD Alert) & aviationweather.gov",
     secondaryCrossCheck: {
       source: "aviationweather.gov METAR",
       status: "CONSISTENT",
@@ -394,8 +394,8 @@ const AF112_RESULT: SkyClaimResult = {
   },
   receipt: {
     intent: "STORM_ALERT_GENERAL",
-    minerId: "106005",
-    minerName: "ttl-nws (NWS Station Transit Alerts)",
+    minerId: "9002",
+    minerName: "TxLens (Miner 9002)",
     networkRank: 1,
     confidence: 0.96,
     latencyMs: 32,
@@ -424,7 +424,7 @@ Arrival Delay at Final Destination: +4h 10m
 Statutory Assessment & Article 5(3) Contest Notice:
 While automated telemetry identified an active meteorological condition (Severe winter blizzard ground-stop alert active at Chicago O'Hare), the passenger hereby contests any summary claim denial under Article 5(3) of Regulation (EC) No 261/2004.
 
-Legal Grounds under Court of Justice Case Law (Wallentin-Hermann v Alitalia C-549/07):
+Evidentiary Grounds under Statutory Passenger Rights (Contested Claim Notice, Not Legal Advice):
 1. Meteorological conditions do not constitute an automatic blanket defense. The carrier must prove that the specific adverse weather directly affected the aircraft executing flight AF112.
 2. The carrier must substantiate that the delay could not have been avoided even if all reasonable measures had been taken (including timely rerouting, aircraft substitution, or crew repositioning).
 3. The passenger requests documented evidence of whether other flights operated from Chicago ORD during the departure window.
@@ -531,7 +531,11 @@ export default function SkyClaimHome() {
       const res = await fetch("/api/claim", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ flightNumber: flightCode, network: rail }),
+        body: JSON.stringify({
+          flightNumber: flightCode,
+          flightDate: new Date().toISOString().split("T")[0],
+          network: rail,
+        }),
       });
       setLoadingStep(2);
       const data = await res.json().catch(() => ({}));

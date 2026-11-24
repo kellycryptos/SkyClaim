@@ -28,6 +28,10 @@ export function DelayThresholdGauge({ claim }: DelayThresholdGaugeProps) {
   const isWeatherRisk = claim.verdict === "FAIL_CLOSED_WEATHER";
   const isIneligible = claim.verdict === "INELIGIBLE";
   const isOperatingCarrierEUUK = claim.flight.isOperatingCarrierEUUK ?? true;
+  const isAirportCheck =
+    claim.flight.delayCategory === "AIRPORT_CHECK" ||
+    delayMinutes === 0 ||
+    claim.flight.flightNumber.toLowerCase().includes("airport check");
 
   // Statutory threshold is 180 minutes (3 hours)
   const thresholdMinutes = 180;
@@ -43,12 +47,12 @@ export function DelayThresholdGauge({ claim }: DelayThresholdGaugeProps) {
           <Plane className="h-4 w-4 text-blue-400 shrink-0" />
           <div>
             <span className="text-slate-400 text-[10px] uppercase tracking-wider block">
-              Operating Carrier (Actual Aircraft &amp; Crew)
+              {isAirportCheck ? "Corridor Assessment Target" : "Operating Carrier (Actual Aircraft & Crew)"}
             </span>
             <span className="font-bold text-white text-xs">
-              {claim.flight.operatingCarrier || claim.flight.carrier}
+              {isAirportCheck ? `Airport Hub: ${claim.flight.origin} (Airspace & Weather Check)` : (claim.flight.operatingCarrier || claim.flight.carrier)}
             </span>
-            {claim.flight.marketingCarrier && claim.flight.marketingCarrier !== claim.flight.operatingCarrier && (
+            {claim.flight.marketingCarrier && !isAirportCheck && claim.flight.marketingCarrier !== claim.flight.operatingCarrier && (
               <span className="text-[10px] text-slate-500 block">
                 Marketed as: {claim.flight.marketingCarrier}
               </span>
@@ -57,7 +61,12 @@ export function DelayThresholdGauge({ claim }: DelayThresholdGaugeProps) {
         </div>
 
         <div>
-          {isOperatingCarrierEUUK ? (
+          {isAirportCheck ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">
+              <ShieldCheck className="h-3 w-3" />
+              Operational Airspace Check
+            </span>
+          ) : isOperatingCarrierEUUK ? (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
               <ShieldCheck className="h-3 w-3" />
               EU/UK Community Carrier (Covered)
@@ -76,35 +85,41 @@ export function DelayThresholdGauge({ claim }: DelayThresholdGaugeProps) {
         {/* Scheduled Arrival Card */}
         <div className="rounded-xl border border-[#1E293B] bg-[#0B1120] p-3 sm:p-3.5 relative overflow-hidden group hover:border-slate-700 transition">
           <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[10px] font-mono uppercase tracking-wider">Scheduled</span>
+            <span className="text-[10px] font-mono uppercase tracking-wider">
+              {isAirportCheck ? "Airport Hub" : "Scheduled"}
+            </span>
             <Clock className="h-3.5 w-3.5 text-blue-400" />
           </div>
           <p className="text-sm sm:text-base font-bold font-mono text-white tracking-tight">
-            {claim.flight.scheduledArrival}
+            {isAirportCheck ? claim.flight.origin : claim.flight.scheduledArrival}
           </p>
           <span className="text-[10px] text-slate-500 font-mono block mt-1">
-            Dep: {claim.flight.scheduledDeparture}
+            {isAirportCheck ? "Station Hub" : `Dep: ${claim.flight.scheduledDeparture}`}
           </span>
         </div>
 
         {/* Actual Arrival Card */}
         <div className="rounded-xl border border-[#1E293B] bg-[#0B1120] p-3 sm:p-3.5 relative overflow-hidden group hover:border-slate-700 transition">
           <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[10px] font-mono uppercase tracking-wider">Actual Gate</span>
+            <span className="text-[10px] font-mono uppercase tracking-wider">
+              {isAirportCheck ? "Flight Detail" : "Actual Gate"}
+            </span>
             <Clock className="h-3.5 w-3.5 text-cyan-400" />
           </div>
           <p className="text-sm sm:text-base font-bold font-mono text-white tracking-tight">
-            {claim.flight.actualArrival}
+            {isAirportCheck ? "None entered" : claim.flight.actualArrival}
           </p>
           <span className="text-[10px] text-slate-500 font-mono block mt-1">
-            Gate touchdown
+            {isAirportCheck ? "Airport check only" : "Gate touchdown"}
           </span>
         </div>
 
         {/* Arrival Delay Card (Hero Metric) */}
         <div
           className={`rounded-xl border p-3 sm:p-3.5 relative overflow-hidden transition ${
-            isEligible
+            isAirportCheck
+              ? "bg-[#0B1120] border-[#1E293B]"
+              : isEligible
               ? "bg-[#0B1C16] border-emerald-500/40 shadow-lg shadow-emerald-500/5"
               : isWeatherRisk
               ? "bg-[#1C140C] border-amber-500/40 shadow-lg shadow-amber-500/5"
@@ -117,7 +132,9 @@ export function DelayThresholdGauge({ claim }: DelayThresholdGaugeProps) {
             </span>
             <span
               className={`h-2 w-2 rounded-full ${
-                isEligible
+                isAirportCheck
+                  ? "bg-cyan-400"
+                  : isEligible
                   ? "bg-emerald-400 animate-pulse"
                   : isWeatherRisk
                   ? "bg-amber-400 animate-pulse"
@@ -127,25 +144,31 @@ export function DelayThresholdGauge({ claim }: DelayThresholdGaugeProps) {
           </div>
           <p
             className={`text-sm sm:text-base font-extrabold font-mono tracking-tight ${
-              isEligible
+              isAirportCheck
+                ? "text-slate-300"
+                : isEligible
                 ? "text-emerald-400"
                 : isWeatherRisk
                 ? "text-amber-400"
                 : "text-slate-300"
             }`}
           >
-            +{Math.floor(delayMinutes / 60)}h {delayMinutes % 60}m
+            {isAirportCheck ? "0m" : `+${Math.floor(delayMinutes / 60)}h ${delayMinutes % 60}m`}
           </p>
           <span
             className={`text-[10px] font-mono block mt-1 font-semibold ${
-              isEligible
+              isAirportCheck
+                ? "text-slate-500"
+                : isEligible
                 ? "text-emerald-400"
                 : isWeatherRisk
                 ? "text-amber-400"
                 : "text-slate-500"
             }`}
           >
-            {delayMinutes >= 180
+            {isAirportCheck
+              ? "No passenger delay entered"
+              : delayMinutes >= 180
               ? `+${delayMinutes - 180}m past 3h trigger`
               : `${180 - delayMinutes}m under threshold`}
           </span>
@@ -216,7 +239,9 @@ export function DelayThresholdGauge({ claim }: DelayThresholdGaugeProps) {
         {/* Statutory Verdict Status Box */}
         <div
           className={`mt-2 p-2.5 rounded-lg border text-xs font-mono flex items-center justify-between gap-2 ${
-            isEligible
+            isAirportCheck
+              ? "bg-cyan-500/10 border-cyan-500/30 text-cyan-300"
+              : isEligible
               ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
               : isWeatherRisk
               ? "bg-amber-500/10 border-amber-500/30 text-amber-300"
@@ -224,21 +249,29 @@ export function DelayThresholdGauge({ claim }: DelayThresholdGaugeProps) {
           }`}
         >
           <div className="flex items-center gap-2">
-            {isEligible && <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />}
-            {isWeatherRisk && <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />}
-            {isIneligible && <Clock className="h-4 w-4 text-slate-400 shrink-0" />}
+            {isAirportCheck ? (
+              <CheckCircle2 className="h-4 w-4 text-cyan-400 shrink-0" />
+            ) : isEligible ? (
+              <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+            ) : isWeatherRisk ? (
+              <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
+            ) : (
+              <Clock className="h-4 w-4 text-slate-400 shrink-0" />
+            )}
             <span className="text-[11px] leading-snug">
-              {isEligible && (
+              {isAirportCheck ? (
+                <>
+                  <strong>Operational Airport Check:</strong> Real-time FAA Airspace &amp; METAR status verified. No passenger flight details or delay entered.
+                </>
+              ) : isEligible ? (
                 <>
                   <strong>Statutory Condition Satisfied:</strong> Delay of +{Math.floor(delayMinutes / 60)}h {delayMinutes % 60}m exceeds 3h minimum. Compensation zone activated.
                 </>
-              )}
-              {isWeatherRisk && (
+              ) : isWeatherRisk ? (
                 <>
                   <strong>Contested Claim:</strong> Weather risk flagged. Airline will assert Art. 5(3), but passenger can contest whether other flights departed.
                 </>
-              )}
-              {isIneligible && (
+              ) : (
                 <>
                   {!isOperatingCarrierEUUK ? (
                     <span>
@@ -255,7 +288,7 @@ export function DelayThresholdGauge({ claim }: DelayThresholdGaugeProps) {
           </div>
 
           <span className="text-[10px] font-bold uppercase tracking-wider shrink-0 px-2 py-0.5 rounded border border-current">
-            {isEligible ? "ELIGIBLE" : isWeatherRisk ? "CONTESTED" : "INELIGIBLE"}
+            {isAirportCheck ? "AIRPORT CHECK" : isEligible ? "ELIGIBLE" : isWeatherRisk ? "CONTESTED" : "INELIGIBLE"}
           </span>
         </div>
       </div>

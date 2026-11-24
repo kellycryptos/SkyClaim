@@ -5,7 +5,7 @@
  * 
  * Verifies live Telegraph & Solana SVM interactions:
  * 1. Live GLEIF (Global Legal Entity Identifier Foundation) Open API resolution
- * 2. Solana SVM x402 Micropayment rail / Pay.sh challenge capability
+ * 2. Solana SVM x402 Micropayment rail challenge capability
  * 3. Deterministic Acceptance Fixtures (100% Sandbox Resilient)
  */
 
@@ -22,9 +22,9 @@ import { createSolanaPaymentFetch } from "../lib/solana-x402";
 async function main() {
   console.log("\n" + "=".repeat(75));
   console.log("  SOLSETTLE · SOLANA INSTITUTIONAL SETTLEMENT & GLEIF VERIFICATION");
-  console.log("  Telegraph Protocol Season II · Solana Priority Track (Use Cases 1, 2, 3)");
+  console.log("  Telegraph Protocol Season II · Institutional Settlement Sandbox (Use Cases 1 & 3)");
   console.log("=".repeat(75));
-  console.log(` Network:               Solana Devnet / Mainnet via Pay.sh`);
+  console.log(` Network:               Solana Devnet / Mainnet via Native SVM x402`);
   console.log(` Settlement Asset:      Circle USDC on Solana (SPL Token)`);
   console.log(` Target Registry:       GLEIF Open API (api.gleif.org)`);
   console.log(` Telegraph Node Engine: http://13.237.89.59:7044`);
@@ -70,7 +70,7 @@ async function main() {
   console.log(`  ✓ Target Amount:       $${s1Result.transferAmountUsd.toLocaleString()} ${s1Result.tokenSymbol}`);
   console.log(`  ✓ Counterparty:        ${s1Result.counterparty.name} (LEI: ${s1Result.counterparty.lei})`);
   console.log(`  ✓ Data Badge:          ${s1Result.badge} (${s1Result.badgeNote})`);
-  console.log(`  ✓ Pay.sh Supported:    ${s1Result.payShSupported ? "YES" : "NO"}`);
+  console.log(`  ✓ Settlement Engine:   Solana SVM x402 Micropayment Client`);
 
   console.log("\n" + "=".repeat(75));
   console.log("  ✓ ALL SOLANA INSTITUTIONAL VERIFICATION CHECKS COMPLETED CLEANLY");

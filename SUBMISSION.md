@@ -22,19 +22,19 @@
   Operating carrier: **Delta Air Lines** (non-EU metal ex-USA). Marketing carrier: Air France / Delta codeshare. Arrival delay: 3h 30m at destination (flight data: `FIXTURE`, exceeds the 3-hour statutory threshold). Under EU261 Art. 3(1)(b), flights departing third countries (USA) are only covered if operated by an EU Community carrier. Delta operating metal is excluded regardless of codeshare. Verdict: `INELIGIBLE` ($0 spent, telemetry bypassed).
 
 - **CASE 3: EXTRAORDINARY WEATHER DEFENSE & CONTESTED WORKFLOW (Hypothetical `AF112` ORD → CDG)**  
-  Operating carrier: **Air France** (EU carrier arriving in the EU). Arrival delay: 4h 10m at destination (flight data: `FIXTURE`). Severe blizzard alert active at ORD departure hub (`FIXTURE`). Statutory regime: **EU261**. Verdict: `FAIL_CLOSED_WEATHER` with warning badge (`CONTESTED WEATHER DEFENSE`). Statutory baseline: **€600 (Subject to Art. 5(3) defense)**. Equips passenger with a specialized Contested Claim Template requesting carrier substantiation under *Case C-549/07 Wallentin-Hermann*.
+  Operating carrier: **Air France** (EU carrier arriving in the EU). Arrival delay: 4h 10m at destination (flight data: `FIXTURE`). Severe blizzard alert active at ORD departure hub (`FIXTURE`). Statutory regime: **EU261**. Verdict: `FAIL_CLOSED_WEATHER` with warning badge (`CONTESTED WEATHER DEFENSE`). Statutory baseline: **€600 (Subject to Art. 5(3) defense)**. Equips passenger with a specialized Contested Claim Notice template requesting carrier evidentiary substantiation (informational template, not legal advice).
 
 ### Part B: Multi-Surface Telegram Bot Evaluator Flow
 - **EVALUATOR ZERO-CONFIG SIMULATOR (`npm run bot:sim`):**  
   Evaluators can verify the complete conversational workflow without configuring Telegram API keys. Interactive terminal simulator allows 1-click execution of BA178, DL401, AF112, statutory rights lookups, and real-time corridor telemetry formatting. Live bot runs at `@SkyClaimprobot`.
 
-### Part C: Enterprise Feature: Pre-Settlement Assurance (SolSettle)
+### Part C: Enterprise Feature: Pre-Settlement Assurance Sandbox (SolSettle)
 - **CASE S1: REGULATED PRIME BROKER SETTLEMENT ($250,000 USDC)**  
-  FalconX Custody → Galaxy Institutional Desk. Live GLEIF Open API resolves active LEI registration (`549300VLM128XJ391Z82`), 0 sanctions hits across registries. Verdict: `SETTLEMENT_AUTHORIZED`.
-- **CASE S2: INTERCEPTED SANCTIONED BENEFICIAL OWNER ($100,000 OTC Transfer)**  
-  Treasury Desk → Volga Trading FZE. Flags OFAC SDN designated beneficial owner added in recent watchlist updates. Verdict: `FAIL_CLOSED_SANCTIONS` (Circuit-breaker engaged, $100k preserved).
-- **CASE S3: LIVING RWA RESERVE DISCREPANCY ($500,000 USDY Redemption)**  
-  Ondo USDY → Institutional Redemption Vault. Detects on-chain supply ($452.8M) vs off-chain bank reserves ($450.4M), revealing a $2.4M bank lien pending clarification. Verdict: `FAIL_CLOSED_RESERVE_DISCREPANCY`.
+  FalconX Custody → Galaxy Institutional Desk. Live GLEIF Open API resolves active LEI registration (`9845001C4070E5N07806`, GALAXY DIGITAL INC., status: `ISSUED`). Verdict: `SETTLEMENT_AUTHORIZED`.
+- **CASE S2: INTERCEPTED SANCTIONED BENEFICIAL OWNER ($100,000 OTC Transfer - Simulation Fixture)**  
+  Treasury Desk → Volga Trading FZE (Deterministic Simulation Fixture). Demonstrates fail-closed behavior on simulated sanctions watchlist flags. Verdict: `FAIL_CLOSED_SANCTIONS` (Circuit-breaker engaged).
+- **CASE S3: SIMULATED RWA RESERVE DISCREPANCY ($500,000 Hypothetical SPV Redemption - Simulation Fixture)**  
+  USD-RWA Hypothetical SPV → Institutional Redemption Vault (Deterministic Benchmark Fixture). Detects simulated on-chain token supply ($452.8M) vs simulated custodial bank reserves ($450.4M), highlighting an unverified variance. Verdict: `FAIL_CLOSED_RESERVE_DISCREPANCY`.
 
 ---
 

@@ -81,7 +81,7 @@ export interface FlightDisruptionTelemetry {
   scheduledArrival: string;
   actualArrival: string;
   arrivalDelayMinutes: number; // Statutory basis for EU261
-  delayCategory: "MECHANICAL_OPERATIONAL" | "ON_TIME" | "WEATHER_IMPACTED";
+  delayCategory: "MECHANICAL_OPERATIONAL" | "ON_TIME" | "WEATHER_IMPACTED" | "AIRPORT_CHECK";
   rawStatus: string;
   tag: FlightDataTag;
 }
@@ -91,6 +91,8 @@ export interface SecondaryCrossCheck {
   status: "CONSISTENT" | "DISCREPANCY" | "BYPASS" | "STATION_REPORT";
   departureFltCat?: string; // VFR, MVFR, IFR, LIFR
   arrivalFltCat?: string;
+  departureRawOb?: string;
+  arrivalRawOb?: string;
   details: string;
   confidence: number;
 }

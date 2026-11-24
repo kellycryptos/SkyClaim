@@ -18,7 +18,7 @@ Most consumer claim tools scrape a flight number and file immediately if the fli
 1. It validates the **operating carrier metal** first. Under Regulation (EC) No 261/2004 Article 3(1)(b), flights departing a third country (like the USA) are covered only if operated by an EU Community carrier (or UK carrier under UK261). Non-EU operating carriers (e.g. Delta Air Lines) are excluded by statute regardless of marketing codeshares—SkyClaim skips these with **$0 spent**.
 2. It purchases verified flight disruption and departure corridor weather observations via **Telegraph Protocol** (`TRAVEL_TRANSIT_LOCK_GENERAL`, `TRAVEL_DISRUPTION_GENERAL`, or `STORM_ALERT_GENERAL`) for $0.01 USDC.
 3. If weather was clear, it drafts an evidentiary claim package citing statutory delay grounds.
-4. If weather alerts were active, it issues a **Contested Claim Notice template** referencing CJEU Case C-549/07 (*Wallentin-Hermann*), requesting carrier documentation that reasonable measures could not have avoided the delay.
+4. If weather alerts were active, it issues a **Contested Claim Notice template** (informational template, not legal advice), requesting carrier documentation that reasonable measures could not have avoided the delay.
 
 ---
 
@@ -65,7 +65,7 @@ Most consumer claim tools scrape a flight number and file immediately if the fli
                          ┌───────────────────────────────┐                                 ┌───────────────────────────────┐
                          │      ELIGIBLE_FOR_CLAIM       │                                 │      FAIL_CLOSED_WEATHER      │
                          │   £260–£520 / €600 Claim Pack │                                 │    Contested Claim Notice     │
-                         │    (Airline excuse closed)    │                                 │   (Wallentin-Hermann template)│
+                         │    (Airline excuse closed)    │                                 │    (Contested claim template) │
                          └───────────────────────────────┘                                 └───────────────────────────────┘
 ```
 

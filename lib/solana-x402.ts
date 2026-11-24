@@ -1,5 +1,5 @@
 /**
- * Solana SVM x402 Micropayment Client (Pay.sh & Telegraph SVM scheme)
+ * Solana SVM x402 Micropayment Client (Telegraph SVM scheme)
  * Handles 402 Payment Required challenges on Solana Devnet/Mainnet
  * with Zero-Config Sandbox Resilience fallback.
  * 

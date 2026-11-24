@@ -66,7 +66,7 @@ create_card(
         ("Miner & Observation:", "PREFLIGHT (20260828) -> METAR KJFK 231451Z VFR", True),
         ("BaseScan Tx Proof:", "0x39ce41ca6f9194af13d1955f68cd5bf901291ab5... ($0.01)", True),
         ("Operating Metal Filter:", "Excludes Delta metal ex-USA ($0 spent on DL401)", True),
-        ("Contested Workflow:", "Wallentin-Hermann Art. 5(3) Challenge Notice", False)
+        ("Contested Workflow:", "Art. 5(3) Evidentiary Challenge Notice", False)
     ],
     accent_color=(52, 211, 153),
     tag_text="DATE: NOV 20, 2026"
@@ -80,7 +80,7 @@ create_card(
     details=[
         ("Engine 1 (Base Sepolia):", "Consumer Flight Shield (x402 Weather Telemetry)", False),
         ("Engine 2 (Solana):", "SolSettle Pre-Settlement Firewall (Live GLEIF + OFAC)", True),
-        ("Solana Micropayments:", "Pay.sh SVM x402 Client (@x402/svm & @solana/kit)", True),
+        ("Solana Micropayments:", "Solana SVM x402 Client (@x402/svm & @solana/kit)", True),
         ("Multi-Surface Access:", "Web Cockpit + Telegram Bot (@SkyClaimBot) + CLI", False),
         ("90-Second Quickstart:", "npm install && npm test (13/13 Suites Green)", True)
     ],

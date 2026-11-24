@@ -41,7 +41,7 @@ Documenting technical progress, consensus design, and testnet verification for *
 
 - **The Problem with Single-Source Claim Bots (e.g. Receipts Desk):** Tools that check only a single data source blindly generate claims whenever a flight is late. When an airline rejects the claim under Article 5(3) citing weather, the passenger or corporate desk has wasted weeks of bureaucratic effort on a doomed dispute.
 - **The Takar Consensus Pattern Applied to Claims:** SkyClaim executes parallel x402 purchases across two independent miners:
-  1. `TRAVEL_TRANSIT_LOCK_GENERAL` (`ttl-nws`, Miner `m-106005`): Validates gate arrival telemetry (+4h 00m on AF112 CDG → ORD).
+  1. `TRAVEL_TRANSIT_LOCK_GENERAL` (`TxLens`, Miner `9002` / `PREFLIGHT` `20260828`): Validates gate arrival telemetry (+4h 00m on AF112 CDG → ORD).
   2. `STORM_ALERT_GENERAL` (`SkyWire MET Norway`, Miner `m-79335`): Detects severe winter blizzard ground stop at Chicago ORD.
 - **Fail-Closed Resolution:** When the two miners diverge (delay confirmed, but storm alert active), SkyClaim refuses to file. It issues an explicit **"DO NOT FILE — High Rejection Risk"** verdict, saving the user from filing a doomed claim while preserving the cryptographic receipts as an appeal dossier.
 - **Audit Ledger:** Deployed the live testnet verification ledger tracking automated claims, cryptographic signal hashes, and testnet transaction receipts.

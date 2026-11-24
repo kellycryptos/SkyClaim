@@ -19,6 +19,7 @@ yarn-error.log*
 
 # Production
 /build
+/gitleaks_bin/
 
 # Misc & Keys
 .DS_Store

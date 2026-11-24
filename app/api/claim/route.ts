@@ -32,7 +32,8 @@ export async function POST(req: NextRequest) {
 
     // 2. Validate request input
     const body = await req.json().catch(() => ({}));
-    let { flightNumber, flightDate = "2026-11-20", forceDemo = false, network = "base" } = body;
+    const todayIso = new Date().toISOString().split("T")[0];
+    let { flightNumber, flightDate = todayIso, forceDemo = false, network = "base" } = body;
 
     if (!flightNumber || typeof flightNumber !== "string") {
       return NextResponse.json(

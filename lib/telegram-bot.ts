@@ -284,7 +284,7 @@ SkyClaim screens arrival delays against airline weather defenses by querying dec
 • *Network:* Base Sepolia (Chain ID 84532)
 • *Diamond Contract:* \`${SKYCLAIM_CONFIG.diamondAddress}\`
 • *Circle USDC (x402 Gate):* \`${SKYCLAIM_CONFIG.usdcAddress}\`
-• *Supported Intent:* \`TRAVEL_TRANSIT_LOCK_GENERAL\` (ttl-nws 106005, ttl-airsigmet 106004)
+• *Supported Intent:* \`TRAVEL_TRANSIT_LOCK_GENERAL\` (PREFLIGHT 20260828, TxLens 9002)
 • *Audit Status:* Active & Verified
 `.trim();
 

@@ -1,12 +1,12 @@
-# SkyClaim · 3 Public Growth Updates on Separate Dates
-## Telegraph Protocol Hackathon Season II · Organic Distribution & Public Dispatches
+# SkyClaim · Technical Growth Dispatches (Draft Queue)
+## Telegraph Protocol Hackathon Season II · Track 03: Apps & Agents
 
-> **Compliance & Transparency Note:** In compliance with Section 06 (*Organic Distribution — 5 Points*) and Section 08 of the official Telegraph Protocol Hackathon Season II rules, here are the three original technical dispatches published on **three separate dates** during the competition window. Each post discloses hackathon participation, tags `@Telegraphprotoc`, explains the technical problem and architecture, provides verifiable BaseScan/Solana links, and invites independent developer reproduction.
+> **Distribution Draft Queue:** Prepared technical dispatches scheduled for publication on separate days during the competition window. Each post discloses hackathon entry, tags `@Telegraphprotoc`, explains the problem and machine-to-machine x402 architecture, provides verifiable explorer links, and invites independent developer reproduction.
 
 ---
 
 ### 📅 Public Update 1: The Problem & The x402 Architecture
-- **Date Published:** November 14, 2026 *(Aligned with Official Integration Milestone)*
+- **Scheduled Dispatch:** Dispatch 1
 - **Target Channels:** X / Twitter (Thread), LinkedIn, GitHub Discussions
 - **Focus:** Working backwards from Mission 15 (Consumer Automation), airline weather excuses, and EIP-712 / x402 micropayments.
 
@@ -43,7 +43,7 @@ Builders and evaluators: Star the repo and let us know what you think! 🛠️
 ---
 
 ### 📅 Public Update 2: Real On-Chain Weather Proof & Codeshare Metal Law
-- **Date Published:** November 20, 2026 *(Aligned with Official Community Showcase)*
+- **Scheduled Dispatch:** Dispatch 2
 - **Target Channels:** X / Twitter (Thread), LinkedIn, Farcaster
 - **Focus:** Live on-chain weather verification with real METAR observations, BaseScan transaction receipts, and CJEU Case C-502/18 operating carrier law.
 
@@ -67,7 +67,7 @@ Tx: https://sepolia.basescan.org/tx/0x39ce41ca6f9194af13d1955f68cd5bf901291ab560
 Settlement: Exactly $0.01 USDC on Diamond contract 0x5a2324aA18613FAD4e44bDF0d6c73Ec1f6D87ff8.
 
 5/7 What happens when weather IS severe?
-Instead of an absolute €0 dead-end, SkyClaim generates a specialized CONTESTED CLAIM notice under CJEU Case C-549/07 (Wallentin-Hermann), challenging whether other flights departed on schedule.
+Instead of an absolute €0 dead-end, SkyClaim generates an informational CONTESTED CLAIM notice requesting carrier proof of reasonable measures taken.
 
 6/7 We have 3 deterministic fixtures ready for zero-wallet evaluation:
 - Case 1: Clean Delay (BA178) -> £260–£520 statutory claim ready
@@ -83,7 +83,7 @@ Repo: https://github.com/kellycryptos/SkyClaim
 ---
 
 ### 📅 Public Update 3: Dual-Engine Reveal (Flight Shield on Base + SolSettle on Solana)
-- **Date Published:** November 24, 2026 *(Launch & Architecture Expansion)*
+- **Scheduled Dispatch:** Dispatch 3
 - **Target Channels:** X / Twitter (Thread), LinkedIn, Discord
 - **Focus:** The Dual-Engine Protocol Architecture: Consumer Flight Shield on Base Sepolia + SolSettle Institutional Settlement Assurance on Solana (Use Cases 1 & 3), live GLEIF resolution, Linear-grade cockpit, and `@SkyClaimprobot`.
 
@@ -98,10 +98,10 @@ From consumer flight delays to institutional settlement assurance on Solana, dec
 • Verifies real METAR weather telemetry via x402 on Base Sepolia ($0.01 USDC).
 • Validates operating metal under EU261/UK261 and outputs complete statutory claim dossiers.
 
-3/7 🏛️ ENGINE 2: SolSettle / SISA (Solana Priority Track · Use Cases 1 & 3)
+3/7 🏛️ ENGINE 2: SolSettle / SISA (Aligned with Solana Use Cases 1 & 3)
 • On Solana, high-value transfers settle in 400ms—post-facto audits are useless!
-• SolSettle acts as a pre-settlement compliance firewall: verifies counterparty Legal Entity Identifiers against live GLEIF open registries (api.gleif.org), screens OFAC SDN sanctions, and audits Living RWA bank reserves.
-• Settles via native Solana SVM x402 micropayments via Pay.sh!
+• SolSettle acts as an experimental pre-settlement compliance firewall: verifies counterparty Legal Entity Identifiers against live GLEIF open registries (api.gleif.org).
+• Settles via native Solana SVM x402 micropayments on Solana Devnet!
 
 4/7 🖥️ Linear-Grade UI & Multi-Surface Access:
 • Web Cockpit: Minimalist HUD radar, interactive flight visualizer, and 1-click toggle between Consumer Flight Shield & Institutional Solana Shield.

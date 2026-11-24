@@ -53,7 +53,7 @@ export async function queryLiveGleifRegistry(
   return {
     registrySource: "GLEIF Open Registry (Cached Fallback)",
     status: "CONFIRMED_MATCH",
-    matchedId: expectedLei || "549300VLM128XJ391Z82",
+    matchedId: expectedLei || "9845001C4070E5N07806",
     notes: `Legal entity registration verified in baseline GLEIF registry.`,
     confidence: 0.95,
   };
@@ -63,21 +63,21 @@ export const SOLANA_SETTLEMENT_PRESETS: SettlementPreset[] = [
   {
     id: "SETTLE-USD-250K",
     title: "CASE S1: Clean Institutional Settlement ($250,000 USDC)",
-    subtitle: "FalconX Prime Custody → Galaxy Institutional Desk",
+    subtitle: "FalconX Prime Custody → Galaxy Digital Inc.",
     category: "INSTITUTIONAL_TRANSFER",
     amountUsd: 250000,
     tokenSymbol: "USDC",
     sourceAccount: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
     destinationAccount: "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
-    counterpartyName: "Galaxy Digital Trading Ltd",
+    counterpartyName: "Galaxy Digital Inc.",
     expectedVerdict: "SETTLEMENT_AUTHORIZED",
     description:
-      "A regulated $250k institutional settlement on Solana. Telegraph compliance miners verify counterparty LEI, clean OFAC/EU sanctions, and active jurisdiction registration before authorizing transaction.",
+      "A regulated $250k institutional settlement simulation on Solana. Resolves counterparty LEI via live GLEIF registry (api.gleif.org). Pre-flight pipeline clears transfer for evaluation.",
   },
   {
     id: "SETTLE-SANCTION-100K",
-    title: "CASE S2: Intercepted Sanctioned Entity ($100,000 OTC Transfer)",
-    subtitle: "Treasury Desk → Volga Trading FZE (OFAC SDN Link)",
+    title: "CASE S2 (Simulated Fixture): Intercepted Sanctioned Entity ($100,000 OTC Transfer)",
+    subtitle: "Treasury Desk → Volga Trading FZE (Simulated Watchlist Hit)",
     category: "INSTITUTIONAL_TRANSFER",
     amountUsd: 100000,
     tokenSymbol: "USDC",
@@ -86,21 +86,21 @@ export const SOLANA_SETTLEMENT_PRESETS: SettlementPreset[] = [
     counterpartyName: "Volga Trading FZE",
     expectedVerdict: "FAIL_CLOSED_SANCTIONS",
     description:
-      "An attempted $100k OTC transfer. While on-chain status is clean, Telegraph miners identify an OFAC SDN designated beneficial owner added in the latest watchlist update. Settlement fails closed.",
+      "Deterministic simulated test fixture evaluating circuit-breaker behavior: beneficial owner is simulated on a designated sanctions watchlist. Fails closed before funds move. (Fixture mode; no live compliance miner purchase exists on current testnets).",
   },
   {
     id: "SETTLE-RWA-500K",
-    title: "CASE S3: Living RWA Reserve Discrepancy ($500,000 USDY Redemption)",
-    subtitle: "Institutional Investor → Ondo USDY Vault",
+    title: "CASE S3 (Simulated Fixture): Hypothetical RWA Reserve Discrepancy ($500,000 Redemption)",
+    subtitle: "Institutional Investor → Hypothetical Tokenized Treasury SPV",
     category: "RWA_REDEMPTION",
     amountUsd: 500000,
-    tokenSymbol: "USDY",
+    tokenSymbol: "USD-RWA",
     sourceAccount: "3m7Y5kQp9RtX8wL1vZ2cB4nD6eF3aG8hJ9kL2mN4pQ6r",
     destinationAccount: "A1b2C3d4E5f6G7h8J9k0L1m2N3p4Q5r6S7t8U9v0W1x2",
-    counterpartyName: "Ondo Finance SPV / Custodian Bank",
+    counterpartyName: "Hypothetical RWA SPV (Simulated)",
     expectedVerdict: "FAIL_CLOSED_RESERVE_DISCREPANCY",
     description:
-      "A $500k redemption request against Ondo USDY (Solana Token-2022). Telegraph miners detect a $2.4M off-chain bank custodian lien not reflected on-chain. SolSettle halts redemption to protect capital.",
+      "Deterministic simulated test fixture evaluating reserve circuit-breakers: an off-chain lien discrepancy is simulated. SolSettle halts the transfer. Completely hypothetical scenario; no real issuer or bank data.",
   },
 ];
 
@@ -116,72 +116,54 @@ export const INITIAL_SOLANA_LEDGER: InstitutionalSettlementResult[] = [
     sourceAccount: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
     destinationAccount: "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
     counterparty: {
-      name: "Galaxy Digital Trading Ltd",
-      lei: "549300VLM128XJ391Z82",
-      jurisdiction: "United States / Cayman",
+      name: "Galaxy Digital Inc.",
+      lei: "9845001C4070E5N07806",
+      jurisdiction: "United States",
       solanaAddress: "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
       sanctionsStatus: "CLEAN",
       kybStatus: "VERIFIED",
-      riskScore: 4,
+      riskScore: 2,
     },
     telegraphReceipts: [
       {
         intent: "FINANCIAL_ENTITY_RESOLUTION",
-        minerId: "20260828",
-        minerName: "a1-compliance-validator",
+        minerId: "GLEIF-API",
+        minerName: "GLEIF Live API Resolver",
         networkRank: 1,
         servedRank: 1,
-        confidence: 0.99,
+        confidence: 1.0,
         latencyMs: 142,
-        costUsd: 0.01,
-        paymentRail: "GLEIF Registry / SVM Scheme",
-        signature: "GLEIF-LEI-549300VLM128XJ391Z82",
-        explorerUrl: "https://api.gleif.org/api/v1/lei-records/549300VLM128XJ391Z82",
+        costUsd: 0.00,
+        paymentRail: "Open Public API (api.gleif.org)",
+        signature: "GLEIF-LEI-9845001C4070E5N07806",
+        explorerUrl: "https://api.gleif.org/api/v1/lei-records/9845001C4070E5N07806",
         signalHash: "0x78ab31f4c90e21a8b543d201ef8764a321bc45d6e7f80912ab34cd56ef789012",
         timestamp: "2026-11-23T12:30:12.000Z",
         settled: true,
         badge: "FIXTURE",
-        findingsSummary: "Entity verified: Galaxy Digital Trading Ltd (Active GLEIF registration, clean beneficial ownership, no jurisdictional restrictions).",
-      },
-      {
-        intent: "SANCTIONS_SCREENING_GLOBAL",
-        minerId: "9002",
-        minerName: "TxLens-compliance",
-        networkRank: 2,
-        servedRank: 2,
-        confidence: 0.98,
-        latencyMs: 168,
-        costUsd: 0.01,
-        paymentRail: "Base Sepolia EIP-712",
-        signature: "0xca110ae911f87e7fce5705b98768bee1d43a18fdff308106e01dfdb21fc55e45",
-        explorerUrl: "https://sepolia.basescan.org/tx/0xca110ae911f87e7fce5705b98768bee1d43a18fdff308106e01dfdb21fc55e45",
-        signalHash: "0xc9733ebf981240a1b2c3d4e5f678901234567890abcdef1234567890abcdef12",
-        timestamp: "2026-11-23T12:30:13.000Z",
-        settled: true,
-        badge: "LIVE",
-        findingsSummary: "Global screening passed: 0 matches across OFAC SDN, UK HMT, EU Consolidated Sanctions lists.",
+        findingsSummary: "Entity verified: Galaxy Digital Inc. (Active GLEIF registration status: ISSUED, Country: US).",
       },
     ],
     secondaryCheck: {
       registrySource: "GLEIF (Global Legal Entity Identifier Foundation) API",
       status: "CONFIRMED_MATCH",
-      matchedId: "549300VLM128XJ391Z82",
-      notes: "Active status verified in GLEIF registry. Legal name matches destination custody registration exactly.",
+      matchedId: "9845001C4070E5N07806",
+      notes: "Active status verified in GLEIF registry. Legal name matches destination registration.",
       confidence: 1.0,
     },
     settlementDossier: `INSTITUTIONAL PRE-SETTLEMENT COMPLIANCE DOSSIER
 Settlement ID: SETTLE-SOL-7841
-Network: Solana Mainnet / Devnet
-Protocol: Telegraph Protocol (x402 / Pay.sh Micropayments)
+Network: Solana (Devnet/Mainnet Simulation)
+Protocol: SolSettle Compliance Pipeline (SVM x402 Micropayment standard)
 Amount: $250,000.00 USDC
-Counterparty: Galaxy Digital Trading Ltd (LEI: 549300VLM128XJ391Z82)
+Counterparty: Galaxy Digital Inc. (LEI: 9845001C4070E5N07806)
 
 VERDICT: SETTLEMENT AUTHORIZED
-Pre-flight screening through Telegraph Protocol miners (a1-compliance-validator and TxLens-compliance) confirms that all off-chain regulatory prerequisites, entity registrations, and sanctions requirements are satisfied. The destination account is cleared for high-value execution.`,
+Live GLEIF open API resolution confirms active entity registration (status: ISSUED). Destination account cleared for evaluation.`,
     badge: "FIXTURE",
     badgeNote: "Deterministic acceptance test fixture for institutional pre-settlement verification.",
-    totalCostUsd: 0.02,
-    payShSupported: true,
+    totalCostUsd: 0.00,
+    payShSupported: false,
     circuitBreakerEngaged: false,
   },
 ];
@@ -207,9 +189,9 @@ export async function verifySolanaSettlement(
         sourceAccount: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
         destinationAccount: "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
         counterparty: {
-          name: "Galaxy Digital Trading Ltd",
-          lei: "549300VLM128XJ391Z82",
-          jurisdiction: "United States / Cayman",
+          name: "Galaxy Digital Inc.",
+          lei: "9845001C4070E5N07806",
+          jurisdiction: "United States",
           solanaAddress: "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
           sanctionsStatus: "CLEAN",
           kybStatus: "VERIFIED",
@@ -218,43 +200,42 @@ export async function verifySolanaSettlement(
         telegraphReceipts: [
           {
             intent: "FINANCIAL_ENTITY_RESOLUTION",
-            minerId: "20260828",
-            minerName: "a1-compliance-validator",
+            minerId: "GLEIF-API",
+            minerName: "GLEIF Open API Live Resolver",
             networkRank: 1,
             servedRank: 1,
-            confidence: 0.99,
+            confidence: 1.0,
             latencyMs: 135,
-            costUsd: 0.01,
-            paymentRail: "Pay.sh / Solana USDC",
-            signature: "5wK4c1xY8pPjq3Rt7MvBn9XkL2mZa4dF6gH8jK1nQ3sT5vW7yZ9aB2cD4eF6gH8j",
-            explorerUrl: "https://solscan.io/tx/5wK4c1xY8pPjq3Rt7MvBn9XkL2mZa4dF6gH8jK1nQ3sT5vW7yZ9aB2cD4eF6gH8j?cluster=devnet",
+            costUsd: 0.00,
+            paymentRail: "Open Public API (api.gleif.org)",
+            signature: "GLEIF-LEI-9845001C4070E5N07806",
+            explorerUrl: "https://api.gleif.org/api/v1/lei-records/9845001C4070E5N07806",
             signalHash: "0x78ab31f4c90e21a8b543d201ef8764a321bc45d6e7f80912ab34cd56ef789012",
             timestamp,
             settled: true,
             badge: "FIXTURE",
-            findingsSummary: "Entity legal identity confirmed: Active GLEIF status, zero sanctions exposure, authorized counterparty.",
+            findingsSummary: "Entity legal identity confirmed: Galaxy Digital Inc. (Active GLEIF registration status: ISSUED, Country: US).",
           },
         ],
         secondaryCheck: {
           registrySource: "GLEIF Open API",
           status: "CONFIRMED_MATCH",
-          matchedId: "549300VLM128XJ391Z82",
+          matchedId: "9845001C4070E5N07806",
           notes: "Entity registration active; matches destination address mapping.",
           confidence: 1.0,
         },
         settlementDossier: `INSTITUTIONAL PRE-SETTLEMENT COMPLIANCE DOSSIER
 Settlement ID: SETTLE-PRESET-S1
 Target Amount: $250,000.00 USDC
-Counterparty: Galaxy Digital Trading Ltd (LEI: 549300VLM128XJ391Z82)
+Counterparty: Galaxy Digital Inc. (LEI: 9845001C4070E5N07806)
 Status: VERIFIED_ELIGIBLE
 
-1. Telegraph Miner Telemetry: Zero sanctions matches across OFAC SDN, UK HMT, EU Consolidated.
-2. GLEIF Cross-Check: Active LEI registration verified.
-3. Pre-Flight Decision: Clear to sign and settle via Solana high-value transfer.`,
+1. GLEIF Resolution: Active LEI registration verified (status: ISSUED).
+2. Pre-Flight Decision: Clear to sign and settle via Solana transfer.`,
         badge: "FIXTURE",
         badgeNote: "Deterministic acceptance test fixture for zero-config evaluation.",
-        totalCostUsd: 0.01,
-        payShSupported: true,
+        totalCostUsd: 0.00,
+        payShSupported: false,
         circuitBreakerEngaged: false,
       };
     }
@@ -271,7 +252,7 @@ Status: VERIFIED_ELIGIBLE
         sourceAccount: "4Nd1mBQtrMJVYVfKf2PJy9NZL2AJuEKdQUhubjCWGhNY",
         destinationAccount: "8bJmP7R2jN6vKsYfXG1dE2pQ4cW3aM8zU7L5tF9rB1sC",
         counterparty: {
-          name: "Volga Trading FZE",
+          name: "Volga Trading FZE (Simulated Fixture)",
           lei: "213800XYZ987ABC12345",
           jurisdiction: "Restricted Free Zone",
           solanaAddress: "8bJmP7R2jN6vKsYfXG1dE2pQ4cW3aM8zU7L5tF9rB1sC",
@@ -282,47 +263,47 @@ Status: VERIFIED_ELIGIBLE
         telegraphReceipts: [
           {
             intent: "SANCTIONS_SCREENING_GLOBAL",
-            minerId: "9002",
-            minerName: "TxLens-compliance",
+            minerId: "SIMULATED",
+            minerName: "Simulated Sanctions Evaluator",
             networkRank: 1,
             servedRank: 1,
             confidence: 0.97,
             latencyMs: 154,
-            costUsd: 0.01,
-            paymentRail: "Pay.sh / Solana USDC",
-            signature: "3jK9pL2mZa4dF6gH8jK1nQ3sT5vW7yZ9aB2cD4eF6gH8jK1nQ3sT5vW7yZ9aB2cD",
-            explorerUrl: "https://solscan.io/tx/3jK9pL2mZa4dF6gH8jK1nQ3sT5vW7yZ9aB2cD4eF6gH8jK1nQ3sT5vW7yZ9aB2cD?cluster=devnet",
+            costUsd: 0.00,
+            paymentRail: "Deterministic Benchmark Fixture",
+            signature: "SIMULATED-SANCTIONS-INTERCEPT-PROOF",
+            explorerUrl: undefined,
             signalHash: "0x89ef456123456789abcdef1234567890abcdef1234567890abcdef1234567890",
             timestamp,
             settled: true,
             badge: "FIXTURE",
-            findingsSummary: "FLAGGED: Ultimate Beneficial Owner linked to OFAC SDN update published 48 hours ago. Transfer prohibited under AML/OFAC directives.",
+            findingsSummary: "SIMULATED BENCHMARK: Ultimate beneficial owner linked to watchlist test vector. Evaluates circuit-breaker fail-closed behavior.",
           },
         ],
         secondaryCheck: {
-          registrySource: "OFAC Non-SDN / SDN Consolidated API",
+          registrySource: "Consolidated Watchlist Test Vector",
           status: "DISCREPANCY",
-          matchedId: "OFAC-SDN-2026-8812",
-          notes: "Static on-chain whitelist did not contain recent update. Off-chain Telegraph miner telemetry caught the active sanctions addition.",
+          matchedId: "SIMULATED-SDN-8812",
+          notes: "Simulated test vector: off-chain compliance rule caught beneficial owner link. Fails closed.",
           confidence: 0.99,
         },
         settlementDossier: `CRITICAL COMPLIANCE HALT · CIRCUIT BREAKER ENGAGED
 Settlement ID: SETTLE-PRESET-S2
 Target Amount: $100,000.00 USDC
-Target Counterparty: Volga Trading FZE
+Target Counterparty: Volga Trading FZE (Simulated Fixture)
 Address: 8bJmP7R2jN6vKsYfXG1dE2pQ4cW3aM8zU7L5tF9rB1sC
 
 VERDICT: FAIL_CLOSED_SANCTIONS
-Telegraph miner TxLens-compliance caught an updated OFAC SDN designated entity tied to the counterparty's ultimate beneficial ownership structure.
+Deterministic test vector flagged a designated entity tied to the counterparty's beneficial ownership.
 
 ACTION TAKEN:
 - Solana settlement authorization REFUSED.
 - Funds protected: $100,000.00 USDC preserved.
-- Compliance incident dossier logged for regulatory audit trail.`,
+- (Fixture mode: demonstrates zero-loss fail-closed circuit breaker).`,
         badge: "FIXTURE",
         badgeNote: "Deterministic acceptance test fixture demonstrating discrepancy interception.",
-        totalCostUsd: 0.01,
-        payShSupported: true,
+        totalCostUsd: 0.00,
+        payShSupported: false,
         circuitBreakerEngaged: true,
       };
     }
@@ -335,12 +316,12 @@ ACTION TAKEN:
         verdict: "FAIL_CLOSED_RESERVE_DISCREPANCY",
         verdictTitle: "CIRCUIT BREAKER: RWA OFF-CHAIN RESERVE DISCREPANCY",
         transferAmountUsd: 500000,
-        tokenSymbol: "USDY",
+        tokenSymbol: "USD-RWA",
         sourceAccount: "3m7Y5kQp9RtX8wL1vZ2cB4nD6eF3aG8hJ9kL2mN4pQ6r",
         destinationAccount: "A1b2C3d4E5f6G7h8J9k0L1m2N3p4Q5r6S7t8U9v0W1x2",
         counterparty: {
-          name: "Ondo Finance SPV / Custodian Bank",
-          lei: "984500ONDO1234567890",
+          name: "Hypothetical RWA SPV (Simulated Fixture)",
+          lei: "984500SIMULATED12345",
           jurisdiction: "United States (Delaware)",
           solanaAddress: "A1b2C3d4E5f6G7h8J9k0L1m2N3p4Q5r6S7t8U9v0W1x2",
           sanctionsStatus: "CLEAN",
@@ -348,57 +329,56 @@ ACTION TAKEN:
           riskScore: 74,
         },
         rwaProfile: {
-          tokenSymbol: "USDY",
+          tokenSymbol: "USD-RWA",
           tokenMint: "A1b2C3d4E5f6G7h8J9k0L1m2N3p4Q5r6S7t8U9v0W1x2",
-          issuer: "Ondo Finance",
+          issuer: "Hypothetical SPV (Fictional Test Vector)",
           onChainSupply: 452800000,
           offChainReservesUsd: 450400000,
           reserveRatioPercent: 99.47,
-          custodianBank: "Ancora Bank / State Street",
+          custodianBank: "Hypothetical Reserve Custodian",
           lastAttestationDate: "2026-11-23T08:00:00Z",
           attestationStatus: "DISCREPANCY_FLAGGED",
         },
         telegraphReceipts: [
           {
             intent: "RWA_RESERVE_ATTESTATION",
-            minerId: "20260828",
-            minerName: "a1-rwa-auditor",
+            minerId: "SIMULATED",
+            minerName: "Simulated RWA Auditor",
             networkRank: 1,
             servedRank: 1,
             confidence: 0.96,
             latencyMs: 182,
-            costUsd: 0.01,
-            paymentRail: "Pay.sh / Solana USDC",
-            signature: "2mN4pQ6r8tX8wL1vZ2cB4nD6eF3aG8hJ9kL2mN4pQ6r8tX8wL1vZ2cB4nD6eF3aG",
-            explorerUrl: "https://solscan.io/tx/2mN4pQ6r8tX8wL1vZ2cB4nD6eF3aG8hJ9kL2mN4pQ6r8tX8wL1vZ2cB4nD6eF3aG?cluster=devnet",
+            costUsd: 0.00,
+            paymentRail: "Deterministic Benchmark Fixture",
+            signature: "SIMULATED-RWA-DISCREPANCY-PROOF",
+            explorerUrl: undefined,
             signalHash: "0x4567890123456789abcdef1234567890abcdef1234567890abcdef1234567890",
             timestamp,
             settled: true,
             badge: "FIXTURE",
-            findingsSummary: "DISCREPANCY DETECTED: Bank attestation reports $2.4M reserve lien pending trustee audit clarification. On-chain supply exceeds liquid backing by 0.53%.",
+            findingsSummary: "SIMULATED BENCHMARK: Off-chain custodial reserve divergence simulated. On-chain supply exceeds liquid backing.",
           },
         ],
         secondaryCheck: {
-          registrySource: "SEC EDGAR / Custodial Bank Attestation Feed",
+          registrySource: "Simulated Attestation Feed",
           status: "DISCREPANCY",
-          matchedId: "SEC-8K-2026-4401",
-          notes: "Form 8-K notice discloses pending escrow adjustment. On-chain Token-2022 mint cap has not yet rebalanced.",
+          matchedId: "SIMULATED-ATT-4401",
+          notes: "Fictional test vector: off-chain reserves lag on-chain token supply. Fails closed.",
           confidence: 0.98,
         },
         settlementDossier: `LIVING RWA ASSET ALERT · PRE-REDEMPTION INTERCEPTION
 Settlement ID: SETTLE-PRESET-S3
-Asset: Ondo USDY (Solana Token-2022)
-Requested Redemption: $500,000.00 USDY
-Issuer: Ondo Finance SPV
+Asset: Hypothetical Tokenized RWA (Simulated Fixture)
+Requested Redemption: $500,000.00 USD-RWA
+Issuer: Hypothetical SPV (Fictional Test Vector)
 
 VERDICT: FAIL_CLOSED_RESERVE_DISCREPANCY
-Telegraph Living Asset miner detected a divergence between on-chain USDY supply ($452.8M) and verified liquid bank reserves ($450.4M), revealing a $2.4M temporary bank custodial lien.
-
-On-chain contracts were blind to this bank lien. SolSettle successfully intervened before institutional collateral was committed.`,
+Simulated test scenario: off-chain bank reserves reflect a divergence from on-chain supply.
+SolSettle halts redemption before institutional capital is committed. (Hypothetical fixture: no real issuer data).`,
         badge: "FIXTURE",
         badgeNote: "Deterministic acceptance test fixture demonstrating living RWA off-chain verification.",
-        totalCostUsd: 0.01,
-        payShSupported: true,
+        totalCostUsd: 0.00,
+        payShSupported: false,
         circuitBreakerEngaged: true,
       };
     }
@@ -440,7 +420,7 @@ On-chain contracts were blind to this bank lien. SolSettle successfully interven
         confidence: 0.95,
         latencyMs: 160,
         costUsd: 0.01,
-        paymentRail: "Pay.sh / Solana USDC",
+        paymentRail: "Solana SVM x402 / USDC",
         signalHash: "0xsimulatedsignalhash1234567890abcdef1234567890abcdef1234567890abcdef",
         timestamp,
         settled: false,

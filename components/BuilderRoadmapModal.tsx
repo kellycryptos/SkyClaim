@@ -100,7 +100,7 @@ export function BuilderRoadmapModal({ isOpen, onClose }: BuilderRoadmapModalProp
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400">Verified</span>
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Real on-chain EIP-712 x402 purchases settled on Base Sepolia with Circle USDC + Pay.sh / Solana SVM payment adapter for agent commerce.
+                  Real on-chain EIP-712 x402 purchases settled on Base Sepolia with Circle USDC + native Solana SVM x402 payment adapter for agent commerce.
                 </p>
               </div>
             </div>
@@ -134,7 +134,7 @@ export function BuilderRoadmapModal({ isOpen, onClose }: BuilderRoadmapModalProp
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/10 text-blue-300">Subnet Build</span>
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Living Asset miner parsing trustee custodial bank balances, SEC Form 8-K / 10-Q disclosures, and UCC liens in real-time for Solana RWA issuers (Ondo USDY, Securitize, Credix).
+                  Living Asset miner parsing trustee custodial bank balances, SEC Form 8-K disclosures, and UCC liens in real-time for tokenized RWA assets and institutional escrow vaults.
                 </p>
               </div>
 

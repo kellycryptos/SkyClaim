@@ -23,7 +23,7 @@ async function runSolanaTests() {
   assert.strictEqual(res1.counterparty.sanctionsStatus, "CLEAN", "Sanctions must be CLEAN");
   assert.strictEqual(res1.circuitBreakerEngaged, false, "Circuit breaker must not engage");
   assert(res1.telegraphReceipts.length > 0, "Must have Telegraph telemetry receipts");
-  assert.strictEqual(res1.payShSupported, true, "Must support Pay.sh settlement");
+  assert.strictEqual(res1.counterparty.lei, "9845001C4070E5N07806", "Must resolve verified Galaxy Digital LEI");
   console.log(`  ✓ Case S1 passed: ${res1.verdict} ($${res1.transferAmountUsd.toLocaleString()} ${res1.tokenSymbol}) [${res1.badge}]`);
 
   // 3. Scenario S2: Sanctioned Beneficial Owner Interception ($100k Transfer)
@@ -34,18 +34,18 @@ async function runSolanaTests() {
   assert.strictEqual(res2.counterparty.sanctionsStatus, "BLOCKED", "Counterparty must be BLOCKED");
   assert.strictEqual(res2.circuitBreakerEngaged, true, "Circuit breaker must be engaged");
   assert(res2.settlementDossier.includes("CIRCUIT BREAKER"), "Dossier must document halt");
-  console.log(`  ✓ Case S2 passed: ${res2.verdict} (Beneficial owner flagged in updated OFAC SDN list) [${res2.badge}]`);
+  console.log(`  ✓ Case S2 passed: ${res2.verdict} (Simulated sanctions watchlist hit caught) [${res2.badge}]`);
 
-  // 4. Scenario S3: Living RWA Reserve Discrepancy ($500k USDY Redemption)
-  console.log("[4/5] Testing Case S3: Living RWA Off-Chain Reserve Discrepancy ($500k USDY)...");
+  // 4. Scenario S3: Living RWA Reserve Discrepancy ($500k Redemption)
+  console.log("[4/5] Testing Case S3: Living RWA Off-Chain Reserve Discrepancy ($500k)...");
   const res3 = await verifySolanaSettlement("SETTLE-RWA-500K", true);
   assert.strictEqual(res3.verdict, "FAIL_CLOSED_RESERVE_DISCREPANCY", "S3 must trigger FAIL_CLOSED_RESERVE_DISCREPANCY");
   assert.strictEqual(res3.badge, "FIXTURE", "Must carry FIXTURE badge");
   assert(res3.rwaProfile !== undefined, "Must include RWA asset profile");
   assert.strictEqual(res3.rwaProfile?.attestationStatus, "DISCREPANCY_FLAGGED", "Attestation status must be DISCREPANCY_FLAGGED");
   assert.strictEqual(res3.circuitBreakerEngaged, true, "Circuit breaker must engage on reserve gap");
-  assert(res3.settlementDossier.includes("FAIL_CLOSED_RESERVE_DISCREPANCY"), "Dossier must detail bank lien");
-  console.log(`  ✓ Case S3 passed: ${res3.verdict} (Off-chain $2.4M bank lien caught prior to redemption) [${res3.badge}]`);
+  assert(res3.settlementDossier.includes("FAIL_CLOSED_RESERVE_DISCREPANCY"), "Dossier must detail reserve gap");
+  console.log(`  ✓ Case S3 passed: ${res3.verdict} (Hypothetical off-chain reserve discrepancy simulated) [${res3.badge}]`);
 
   // 5. Scenario S4: Honest Data Boundaries for Free-Input Queries
   console.log("[5/5] Testing Free-Input Simulation & Honest Data Boundaries...");
