@@ -153,10 +153,10 @@ export function Header({
             <Cpu className="h-4 w-4" />
           </button>
 
-          {/* Mobile Menu Toggle Button (Visible on mobile/tablet) */}
+          {/* Mobile Menu Toggle Button (hidden on md+ where nav is in the top bar) */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="h-8 w-8 flex items-center justify-center rounded-xl text-slate-300 hover:text-white bg-white/[0.04] border border-white/[0.08] transition cursor-pointer ml-0.5"
+            className="md:hidden h-8 w-8 flex items-center justify-center rounded-xl text-slate-300 hover:text-white bg-white/[0.04] border border-white/[0.08] transition cursor-pointer ml-0.5"
             aria-label="Toggle navigation menu"
           >
             {mobileMenuOpen ? (
