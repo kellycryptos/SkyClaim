@@ -116,10 +116,10 @@ Live GLEIF Resolution: Verified GALAXY DIGITAL INC. (LEI: 9845001C4070E5N07806) 
 6/7 🛠️ Try it in 90 seconds (0 gas / 0 env needed):
 git clone https://github.com/kellycryptos/SkyClaim.git
 cd SkyClaim && npm install
-npm test                  # 100% green across Base & Solana
-npm run purchase:live     # Live Base Sepolia x402 check
-npm run purchase:solana   # Live Solana GLEIF assurance check
-npm run bot:sim           # Mobile Telegram terminal simulator
+npm test                         # 100% green across Base & Solana
+npm run purchase:live            # Live Base Sepolia x402 check
+npm run purchase:consumer-solana # Live Solana Devnet x402 flight check
+npm run bot:sim                  # Mobile Telegram terminal simulator
 
 7/7 Architecture & Tutorial Guide: https://github.com/kellycryptos/SkyClaim/blob/main/TUTORIAL.md
 Independent Testers Dossier: https://github.com/kellycryptos/SkyClaim/blob/main/INDEPENDENT_TESTERS.md

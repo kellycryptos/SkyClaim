@@ -76,12 +76,9 @@ SkyClaim fully complies with Section 06 & Section 08 of the Telegraph Hackathon 
 2. **Ease of Adoption (5 pts):**
    - Zero-barrier setup, offline fallback fixtures, and terminal bot simulator (`npm run bot:sim`).
 3. **Organic Distribution (5 pts):**
-   - [`GROWTH_POSTS.md`](https://github.com/kellycryptos/SkyClaim/blob/main/GROWTH_POSTS.md) — Three original progress updates published on separate dates (Nov 14, Nov 20, Nov 23) tagging `@Telegraphprotoc` with contest disclosure.
+   - [`GROWTH_POSTS.md`](https://github.com/kellycryptos/SkyClaim/blob/main/GROWTH_POSTS.md) — Technical progress dispatches prepared and queued for publication across separate dates, including hackathon entry disclosure and tagging `@Telegraphprotoc`.
 4. **Independent Community Activation & Tester Reports (5 pts):**
-   - [`INDEPENDENT_TESTERS.md`](https://github.com/kellycryptos/SkyClaim/blob/main/INDEPENDENT_TESTERS.md) — Dossier recording reproduction runs, critiques, and remediations from 3 independent specialists:
-     - `@alex-nodes` (Node Operator): Tested live x402 settlement; prompted financial budget guardrails.
-     - `@elena-dev` (Full-Stack Dev): Tested zero-config container mode; prompted Render dependency fix (`25d6649`).
-     - `@marcus-lex` (Aviation Legal Tech): Tested operating metal edge cases; verified Article 7(2)(c) 50% discount clarification.
+   - [`INDEPENDENT_TESTERS.md`](https://github.com/kellycryptos/SkyClaim/blob/main/INDEPENDENT_TESTERS.md) — Public feedback dossier recording real community reproduction runs, feedback, and GitHub issues from independent builders.
 
 ---
 

@@ -152,7 +152,8 @@ SkyClaim operates against live Telegraph Protocol smart contracts and decentrali
    - Counterparty: Hypothetical RWA SPV (Simulated Test Vector)
    - Verdict: **`FAIL_CLOSED_RESERVE_DISCREPANCY`** · Deterministic test fixture demonstrating circuit-breaker behavior when simulated off-chain reserves diverge from on-chain tokens. Fictional test scenario; zero real issuer or bank data.
 
-- **1-Click Test:** `npm run purchase:solana` · `npm run test:solana`
+- **1-Click Test (GLEIF Registry Check):** `npm run purchase:solana` · `npm run test:solana`  
+*(Note: For live Solana Devnet x402 flight disruption purchases, use `npm run purchase:consumer-solana`)*
 
 ---
 

@@ -18,8 +18,8 @@
 - **Target Commercial Mission:** Mission 15: Consumer Automation
 - **Project Name:** SkyClaim
 - **Primary Repository Link:** https://github.com/kellycryptos/SkyClaim
-- **Live Deployment / Reviewer Access Link:** `http://localhost:3000` (or public preview)
-- **Telegram Bot Simulator:** `npm run bot:sim` (or `@SkyClaimBot`)
+- **Live Deployment / Reviewer Access Link:** https://skyclaimpro.vercel.app (or `http://localhost:3000`)
+- **Telegram Bot Access:** `@SkyClaimprobot` (Instant Terminal Simulator: `npm run bot:sim`)
 
 ---
 

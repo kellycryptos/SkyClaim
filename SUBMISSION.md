@@ -62,10 +62,12 @@
 Passengers and corporate travel departments gain instant, legally grounded flight claim compensation dossiers (£260–£520 under UK261, €300–€600 under EU261) right from their phone or browser, preventing airlines from quietly pocketing billions in unclaimed statutory compensation.
 
 ### Question 5: How can someone try it?
-1. Run `npm install && npm test` (Executes deterministic test vectors with 100% pass rate).
+1. Run `npm install && npm test` (Executes deterministic test vectors with 100% pass rate across Base and Solana).
 2. Run `npm run bot:sim` to test the Telegram bot flow in terminal.
-3. Run `npm run purchase:live` to verify live Telegraph node x402 settlement.
-4. Open `http://localhost:3000` to inspect the Web Terminal.
+3. Run `npm run purchase:live` to verify live Base Sepolia Telegraph node x402 settlement.
+4. Run `npm run purchase:consumer-solana` to verify live Solana Devnet x402 settlement (signatures `5P4mbeGF...`, `wepS4cfT...`).
+5. Run `npm run purchase:solana` to test live open GLEIF entity resolution (`api.gleif.org`) for institutional compliance.
+6. Open `http://localhost:3000` to inspect the Web Terminal (or visit https://skyclaimpro.vercel.app).
 
 ---
 
