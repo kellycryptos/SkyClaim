@@ -29,40 +29,36 @@
 > *“SkyClaim checks the airline's most common excuse. When a flight is delayed 3+ hours, it verifies weather alerts for the departure airport through Telegraph Protocol. If a severe alert is active, it flags the claim as high risk; otherwise, it drafts a UK261 or EU261 claim with the receipt attached. Draft template only, not legal advice. Coverage: US departures to Europe on UK/EU carriers. Testnet only.”*
 
 ### Question 1: Who is it for?
-Passengers, corporate travel desks, and claims managers dealing with transatlantic flights on UK/EU carriers departing US airports. Under UK261 and EU261, delays exceeding 3 hours entitle passengers to statutory compensation (£260–£520 under UK261, €300–€600 under EU261), but airlines routinely reject claims citing extraordinary weather circumstances.
+Air passengers on long-haul flights who are delayed 3 hours or more and told the cause was weather or air traffic control. Secondary users are claim-help services and travel assistants that need dated evidence for each case.
 
 ### Question 2: What does it improve?
-Eliminates bureaucratic delays and false rejections. Instead of passengers blindly disputing an airline's weather defense weeks later, SkyClaim purchases timestamped departure weather and operational disruption intelligence through Telegraph for $0.01 USDC at the moment of disruption, establishing whether severe storm alerts actually existed.
+Airlines can defend a compensation claim by pointing to weather or air traffic restrictions. Passengers rarely have dated evidence either way, and weather records are hard to get later. SkyClaim captures independent evidence while the delay is happening.
 
 ### Question 3: What does it do today?
-1. Evaluates arrival delay duration against the 3-hour statutory threshold (CJEU *Sturgeon v Condor* standard).
-2. Verifies operating carrier metal under Regulation (EC) No 261/2004 Article 3(1)(b) (excluding US metal ex-USA).
-3. If arrival delay $\ge$ 3 hours and operating carrier qualifies, purchases live weather alert intelligence for the US departure airport via Telegraph (`TRAVEL_TRANSIT_LOCK_GENERAL` and `TRAVEL_DISRUPTION_GENERAL`).
-4. Adjudicates 3 explicit outcomes:
-   - **Case 1 (Clean Delay under UK261):** Arrival delay $\ge$ 3h + Weather clear $\to$ `ELIGIBLE_FOR_CLAIM` (£260–£520 under UK261 Article 7(2)).
-   - **Case 2 (Operating Metal Exclusion):** Arrival delay $\ge$ 3h + Non-EU carrier metal $\to$ `INELIGIBLE` ($0 spent, telemetry bypassed).
-   - **Case 3 (Weather Defense):** Arrival delay $\ge$ 3h + Severe weather alert active $\to$ `FAIL_CLOSED_WEATHER` with Contested Notice Template under Article 5(3).
-5. Settles gasless x402 micro-payments on Base Sepolia (`84532`) in Circle USDC.
+You enter a flight. SkyClaim checks whether the flight is covered under UK261 or EU261 (operating carrier and distance rules), then buys FAA airspace status from the PREFLIGHT miner and METAR observations from the TxLens miner through Telegraph, at $0.01 testnet USDC per purchase. It shows a verdict, the compensation range, the receipt and a draft claim letter when the evidence supports a claim. Payments settle over x402 on Base Sepolia and Solana Devnet. Past dates and non-US airports return INSUFFICIENT_EVIDENCE and spend $0. Available as a web app and a Telegram bot.
 
 ### Question 4: Why would someone adopt it?
-Corporate travel management desks save hundreds of hours of doomed dispute labor by failing closed on valid weather defenses, while securing timestamped cryptographic evidence packs that force airlines to settle viable claims immediately.
+A claim can be worth £260 to £520 or more, while the evidence costs one cent. A dated, purchased record at the time of the delay is something a passenger or claim service can attach to a claim. The pay-per-check model also creates recurring demand for the specialist miners it buys from.
 
 ### Question 5: How can someone try it?
-1. Clone the repository and run:
-   ```bash
-   git clone https://github.com/kellycryptos/SkyClaim.git
-   cd SkyClaim
-   npm install && npm test && npm run build && npm start
-   ```
-2. Open `http://localhost:3000` to run the 3 labeled evaluator presets (`BA178`, `DL401`, `AF112`) or query any US airport.
-3. Test terminal simulator: `npm run bot:sim`.
+Web: https://skyclaimpro.vercel.app  
+Telegram: t.me/SkyClaimprobot  
+Code and run steps: https://github.com/kellycryptos/SkyClaim  
+
+Limits: testnet only. Live miners return current conditions for US airports only. The delay duration comes from the passenger or a fixture, not a verified source. Not legal advice. No paying users yet. Community feedback logged in `INDEPENDENT_TESTERS.md`.
 
 ---
 
-## 3. Demo Video Specification (2 to 5 Minutes)
-- **Video Link:** `[VIDEO_URL_PLACEHOLDER]` *(To be recorded: 2–5 min)*
-- **Video Script Outline:**
-  - `0:00 - 0:20`: **The Problem:** Statutory compensation claims rejected by airlines claiming "weather" when departure skies were clear.
+## 3. Demo Video Specification (About 3 Minutes)
+- **Video Link:** `[VIDEO_URL_PLACEHOLDER]` *(To be recorded: ~3 min)*
+- **Demo Video Script:**
+  - `0:00 to 0:20`: **Problem.** Airlines blame weather or air traffic control, and passengers have no proof. SkyClaim buys that evidence while the delay is happening.
+  - `0:20 to 1:20`: **Live purchase.** Enter JFK today on the site. Show the loading steps, then the result: verdict, the METAR line, FAA status, miner IDs, $0.01 cost. Click the BaseScan link and show the transaction.
+  - `1:20 to 1:50`: **Fail closed.** Enter LHR with a past date. Show INSUFFICIENT_EVIDENCE and $0 spent. Say why: the miners only serve current US conditions.
+  - `1:50 to 2:20`: **Solana.** Show the Solana rail and the Solscan devnet link for the settled purchase (`5P4mbeGF...`). Say the same flow works on both chains.
+  - `2:20 to 2:40`: **Telegram.** Show the bot answering one query on a phone.
+  - `2:40 to 3:00`: **Limits and close.** Testnet, current US conditions only, delay time entered by the passenger. Show the repo link. Mention SolSettle in one sentence as experimental.
+  *(Guideline: Record with real input, not just presets. Say "fixture" aloud whenever you click a sample case, so nobody mistakes it for a live purchase.)*
   - `0:20 - 1:15`: **Live Web Terminal Demo:**
     - Click **Preset 1 (BA178):** 3h 42m clean delay, weather clear, UK261 £260–£520 eligible, draft claim template generated.
     - Click **Preset 2 (DL401):** 3h 30m delay, non-EU operating metal under Art. 3(1)(b), `INELIGIBLE` ($0 spent).

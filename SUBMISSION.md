@@ -41,33 +41,26 @@
 ## 3. Short Commercial Summary (Season II Official 5 Questions)
 
 ### Question 1: Who is it for?
-1. **Air Passengers & Corporate Travel Desks:** Travelers facing transatlantic delays on UK/EU carriers, eliminating spurious airline weather excuses with statutory proof.
-2. **Mobile Users:** Frequent fliers accessing instant claim audits directly on Telegram via `@SkyClaimprobot`.
-3. **Enterprise Desks (Feature):** Asset managers and corporate treasuries requiring pre-authorization entity verification (LEI) before high-value settlements execute.
+Air passengers on long-haul flights who are delayed 3 hours or more and told the cause was weather or air traffic control. Secondary users are claim-help services and travel assistants that need dated evidence for each case.
 
 ### Question 2: What does it improve?
-1. **Evidentiary Ground-Truth:** Replaces ambiguous airline denials with cryptographically verifiable meteorological telemetry and operating metal validation.
-2. **Multi-Surface Accessibility:** Bridges Web3 protocol intelligence to ordinary consumers via web dashboard and native Telegram chat.
-3. **Zero-Gas Consumer Experience:** Settles machine-to-machine micropayments gaslessly using EIP-712 x402 on Base Sepolia.
+Airlines can defend a compensation claim by pointing to weather or air traffic restrictions. Passengers rarely have dated evidence either way, and weather records are hard to get later. SkyClaim captures independent evidence while the delay is happening.
 
 ### Question 3: What does it do today?
-1. **Operating Carrier Filtering:** Distinguishes marketing codeshares from operating aircraft under Regulation (EC) No 261/2004 Art. 3(1)(b).
-2. **Departure Weather & Disruption Telemetry:** Queries Telegraph miners with secondary NOAA/FAA METAR cross-checking.
-3. **Multi-Surface Interface:** Full web application plus interactive Telegram bot (`@SkyClaimprobot` / `npm run bot:sim`).
-4. **Gasless On-Chain Settlement:** Executes EIP-712 x402 micropayments on Base Sepolia (`84532`) with Circle USDC ($0.01 USDC/call).
-5. **Enterprise Compliance Feature:** Live GLEIF LEI lookup (`api.gleif.org`) and settlement assurance architecture.
-6. **Verifiable Public Ledger:** Features live completed on-chain purchases on BaseScan alongside labeled benchmark fixtures.
+You enter a flight. SkyClaim checks whether the flight is covered under UK261 or EU261 (operating carrier and distance rules), then buys FAA airspace status from the PREFLIGHT miner and METAR observations from the TxLens miner through Telegraph, at $0.01 testnet USDC per purchase. It shows a verdict, the compensation range, the receipt and a draft claim letter when the evidence supports a claim. Payments settle over x402 on Base Sepolia and Solana Devnet. Past dates and non-US airports return INSUFFICIENT_EVIDENCE and spend $0. Available as a web app and a Telegram bot.
 
 ### Question 4: Why would someone adopt it?
-Passengers and corporate travel departments gain instant, legally grounded flight claim compensation dossiers (£260–£520 under UK261, €300–€600 under EU261) right from their phone or browser, preventing airlines from quietly pocketing billions in unclaimed statutory compensation.
+A claim can be worth £260 to £520 or more, while the evidence costs one cent. A dated, purchased record at the time of the delay is something a passenger or claim service can attach to a claim. The pay-per-check model also creates recurring demand for the specialist miners it buys from.
 
-### Question 5: How can someone try it?
-1. Run `npm install && npm test` (Executes deterministic test vectors with 100% pass rate across Base and Solana).
-2. Run `npm run bot:sim` to test the Telegram bot flow in terminal.
-3. Run `npm run purchase:live` to verify live Base Sepolia Telegraph node x402 settlement.
-4. Run `npm run purchase:consumer-solana` to verify live Solana Devnet x402 settlement (signatures `5P4mbeGF...`, `wepS4cfT...`).
-5. Run `npm run purchase:solana` to test live open GLEIF entity resolution (`api.gleif.org`) for institutional compliance.
-6. Open `http://localhost:3000` to inspect the Web Terminal (or visit https://skyclaimpro.vercel.app).
+### Question 5: How can it be tried?
+- **Web App:** https://skyclaimpro.vercel.app
+- **Telegram Bot:** https://t.me/SkyClaimprobot (Simulator: `npm run bot:sim`)
+- **Code & Run Steps:** https://github.com/kellycryptos/SkyClaim
+- **Run Locally:** `npm install && npm test && npm start`
+- **Live Base Sepolia Purchase:** `npm run purchase:live`
+- **Live Solana Devnet Purchase:** `npm run purchase:consumer-solana`
+
+*Limits:* Testnet only. Live miners return current conditions for US airports only. The delay duration comes from the passenger or a fixture, not a verified source. Not legal advice. No paying users yet. Community feedback logged in [`INDEPENDENT_TESTERS.md`](INDEPENDENT_TESTERS.md).
 
 ---
 
