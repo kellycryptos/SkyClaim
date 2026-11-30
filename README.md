@@ -21,6 +21,14 @@
 > 
 > Each query costs **$0.01 in testnet USDC** paid over HTTP 402 (`x402`), settled on **Base Sepolia** (primary evidenced rail) or **Solana Devnet** (native SVM x402 payment rail).
 
+<p align="center">
+  <img src="public/screenshots/flight-shield-hero.png" alt="SkyClaim Flight Shield — Dual-Rail Flight Lookup & Benchmark Cases" width="100%">
+</p>
+
+<p align="center">
+  <img src="public/screenshots/flight-shield-verdict.png" alt="SkyClaim Boarding Pass — Statutory Verdict & Cryptographic Proof" width="100%">
+</p>
+
 ---
 
 ## ⏱️ 90-Second Human Judge Quickstart (Zero-Config)
@@ -79,14 +87,13 @@ SkyClaim strictly enforces honest data boundaries. No preset or simulated mode e
 | **`FIXTURE`** | Deterministic acceptance benchmark vectors | **None** (No simulated receipts) | **$0.00** | Pre-configured test vectors for instant zero-config reviewer verification. |
 
 ### Core Rules & Limits:
-1. **Contemporaneous METAR Observations:** Extracted from Telegraph miner `TxLens`. The miner's own answer field indicates that private booking locks are unverified (since booking time limits are proprietary airline PNR data); SkyClaim extracts and uses only the METAR station observations.
-2. **FAA Airspace Restrictions:** Extracted from Telegraph miner `PREFLIGHT`, querying the FAA National Airspace System in real time for ground stops, GDP programs, and arrival/departure delay averages.
-3. **Secondary Reference Feed:** Open disclosure: `aviationweather.gov/api/data/metar` is queried as an independent reference station feed to verify consensus (`CONSISTENT` vs `DISCREPANCY`).
-4. **Delay Verification Scope:** SkyClaim audits whether an airline's *extraordinary circumstances / weather defense* holds up against contemporaneous station observations. The flight delay duration itself (e.g. 3h 42m arrival delay) is provided by passenger input, airline schedule status, or test fixtures — SkyClaim does not run a proprietary ADS-B flight tracker.
-5. **The Fail-Closed Rule ($0 Spent on Past Dates):** Live Telegraph miners index active, current conditions only. When a user queries a flight date in the past or an unindexed non-US departure airport, SkyClaim blocks the query **before payment**, spending **$0.00** and returning `INSUFFICIENT_EVIDENCE` rather than guessing or fabricating historical weather.
-6. **Operating Metal Jurisdiction (Art. 3(1)(b)):** Under CJEU Case C-502/18 (*České aerolinie*), flights departing third countries (USA) are only covered under EU261 if operated by an EU Community carrier (or UK carrier under UK261). Ex-US flights on US metal (Delta, American, United) are ineligible regardless of codeshare ticketing. SkyClaim skips telemetry purchases for non-EU metal ex-USA ($0 spent).
-7. **UK261 Statutory Precision:** For long-haul flights (>3,500 km), standard UK261 compensation is **£520**. If the carrier offers alternative routing and arrival delay is between 3 and 4 hours, statutory compensation is reduced by 50% under Article 7(2)(c) to **£260** (the £260 – £520 statutory range for UK carriers like British Airways).
-8. **Contested Claim Template (Informational Template, Not Legal Advice):** For severe weather conditions (Case 3), SkyClaim generates an informational contested claim draft requesting carrier proof of reasonable measures, clearly disclaimed as informational and not legal advice.
+1. **Testnet Only:** All live purchases settle on **Base Sepolia** and **Solana Devnet** using testnet USDC ($0.01 per live query). No mainnet funds are used.
+2. **Current US Conditions Only ($0 Spent on Past Dates or Non-US Hubs):** Live Telegraph miners index active, contemporaneous US airspace and weather conditions only. Past dates or non-US departure airports fail closed to `INSUFFICIENT_EVIDENCE` before payment (**$0.00** spent).
+3. **Delay Time Entered by the User:** SkyClaim audits whether an airline's extraordinary-circumstances weather defense holds up against contemporaneous observations. Flight delay duration (e.g., `3h 42m`) is entered by the user or provided by test fixtures — SkyClaim does not run an ADS-B flight tracker.
+4. **Not Legal Advice:** Statutory assessments and contested claim drafts are informational templates only and do not constitute legal advice.
+5. **Contemporaneous METAR & FAA Telemetry:** Queries Telegraph Protocol (`TRAVEL_DISRUPTION_GENERAL` / `TRAVEL_TRANSIT_LOCK_GENERAL`) and cross-checks against `aviationweather.gov/api/data/metar` (`CONSISTENT` vs `DISCREPANCY`).
+6. **Operating Metal Jurisdiction (Art. 3(1)(b)):** Ex-US departures are covered under EU261/UK261 only if operated by an EU or UK carrier. Non-EU metal ex-USA (e.g., `DL401`) is blocked before payment (**$0.00** spent).
+7. **UK261 Statutory Precision:** Long-haul flights (>3,500 km) on UK carriers carry a £260 – £520 statutory range (50% reduction under Art. 7(2)(c) for 3h–4h arrival delays).
 
 ---
 
@@ -118,44 +125,32 @@ Reviewers can verify all 3 benchmark cases in 1-click on the web UI or via `npm 
 
 ## 🏆 Protocol Receipt Box & Verified On-Chain Transactions
 
-SkyClaim operates against live Telegraph Protocol smart contracts and decentralized node rails. All transactions have been independently verified via RPC:
+SkyClaim operates against live Telegraph Protocol smart contracts and decentralized node rails. All 10 live purchases below were executed against `https://skyclaimpro.vercel.app/api/claim` and verified directly on-chain (full log in [`evidence/live-test-log.md`](evidence/live-test-log.md)):
 
-| Protocol Component | Network / Environment | Identifier / Address | Verification Proof / Explorer Link |
-| :--- | :--- | :--- | :--- |
-| **Telegraph Diamond Contract** | Base Sepolia (`84532`) | `0x5a2324aA18613FAD4e44bDF0d6c73Ec1f6D87ff8` | [Basescan Explorer](https://sepolia.basescan.org/address/0x5a2324aA18613FAD4e44bDF0d6c73Ec1f6D87ff8) |
-| **Circle USDC (x402 Gate)** | Base Sepolia (`84532`) | `0x036CbD53842c5426634e7929541eC2318f3dCF7e` | [Basescan Explorer](https://sepolia.basescan.org/token/0x036CbD53842c5426634e7929541eC2318f3dCF7e) |
-| **Live Telegraph Node Engine** | HTTP Node Rail | `http://13.237.89.59:7044` | [Healthz Endpoint](http://13.237.89.59:7044/miner-dispatcher/healthz) · [Miners Index](http://13.237.89.59:7044/engine/v1/subnets) |
-| **Solana SVM x402 Client** | Solana Devnet | `@x402/svm` + `@solana/kit` | Source: [`lib/solana-x402.ts`](lib/solana-x402.ts) (Native SVM challenge client) |
-| **Live On-Chain Settlement (JFK)** | Base Sepolia (`84532`) | `0x84ab1cc501a8b125202e524ca4cae7dff02b7a112b95a9caf7ff3dda517b8145` | [Basescan Tx Link](https://sepolia.basescan.org/tx/0x84ab1cc501a8b125202e524ca4cae7dff02b7a112b95a9caf7ff3dda517b8145) · Block 62041390: $0.01 USDC to Telegraph dispatcher |
-| **Live On-Chain Settlement (Today JFK)** | Base Sepolia (`84532`) | `0xae55641f71da3bdb358cf9609462436609e0df067e7ed381cf3ea9cc4a1f9494` | [Basescan Tx Link](https://sepolia.basescan.org/tx/0xae55641f71da3bdb358cf9609462436609e0df067e7ed381cf3ea9cc4a1f9494) · Block 62927069: $0.01 USDC to Telegraph dispatcher |
-| **Live On-Chain Settlement (ORD)** | Base Sepolia (`84532`) | `0x1af69d658b1475570501718972e5787f6d9d930b1600705c1aaee8368ccb2e18` | [Basescan Tx Link](https://sepolia.basescan.org/tx/0x1af69d658b1475570501718972e5787f6d9d930b1600705c1aaee8368ccb2e18) · Block 62041618: $0.01 USDC to Telegraph dispatcher |
-| **Live On-Chain Settlement (FAA NAS)** | Base Sepolia (`84532`) | `0xe7667435800dd7b8ff7aed2f3246a131e1fe98c95cf22f00bc455c1ebb830002` | [Basescan Tx Link](https://sepolia.basescan.org/tx/0xe7667435800dd7b8ff7aed2f3246a131e1fe98c95cf22f00bc455c1ebb830002) · Block 62040318: $0.01 USDC to Telegraph dispatcher |
-| **Protocol Research Probe (x402)** | Base Sepolia (`84532`) | `0xe08fd142ee4e3ad4a353e074615682c3b5c19c71b5d34a301ba81c9e6064d9db` | [Basescan Tx Link](https://sepolia.basescan.org/tx/0xe08fd142ee4e3ad4a353e074615682c3b5c19c71b5d34a301ba81c9e6064d9db) · Research probe: $0.01 USDC transfer to Telegraph dispatcher, Block 62567078 |
-| **Consumer Solana x402 Rail (Live 1)** | Solana Devnet | `5P4mbeGFaggKaFNoz1mbH9XWM9RJ8Yz7exKYg9oTrhi1hKp6VuLdXF3Dk2Eep1UAccyq6UMMx8DX6E84pCWRKyR5` | [Solscan Tx Link](https://solscan.io/tx/5P4mbeGFaggKaFNoz1mbH9XWM9RJ8Yz7exKYg9oTrhi1hKp6VuLdXF3Dk2Eep1UAccyq6UMMx8DX6E84pCWRKyR5?cluster=devnet) · Slot 525713958: $0.01 Devnet USDC to Telegraph receiver |
-| **Consumer Solana x402 Rail (Live 2)** | Solana Devnet | `wepS4cfTJaKvpJbC56iHzYjTrHSw53V3u4r2V2TVogYWB4HQ65NZx97Y9Vy1dN834kd937ERMwCRnoY8MTr5BhU` | [Solscan Tx Link](https://solscan.io/tx/wepS4cfTJaKvpJbC56iHzYjTrHSw53V3u4r2V2TVogYWB4HQ65NZx97Y9Vy1dN834kd937ERMwCRnoY8MTr5BhU?cluster=devnet) · Slot 525723553: $0.01 Devnet USDC to Telegraph receiver |
-| **Secondary Weather Station Feed** | NOAA / FAA METAR | `aviationweather.gov/api/data/metar` | Ground station METAR feed cross-check against Telegraph telemetry |
+| Chain / Component | Miner (Name & ID) | What Was Bought | Cost | Tx Hash / Address & Explorer Link |
+| :--- | :--- | :--- | :--- | :--- |
+| **Telegraph Diamond Contract** (`Base Sepolia`) | — | x402 Protocol Contract | — | [`0x5a2324...87ff8`](https://sepolia.basescan.org/address/0x5a2324aA18613FAD4e44bDF0d6c73Ec1f6D87ff8) |
+| **Circle USDC** (`Base Sepolia`) | — | Settlement Asset | — | [`0x036CbD...dCF7e`](https://sepolia.basescan.org/token/0x036CbD53842c5426634e7929541eC2318f3dCF7e) |
+| **Base Sepolia (x402)** | `ChainSight` (`302`) | `TRAVEL_DISRUPTION_GENERAL` · `JFK` | $0.01 | [`0xa04824dc...563f81`](https://sepolia.basescan.org/tx/0xa04824dc5df74d40ad7c4ba6581da21a05a81a1637e799886a1f3ab069563f81) |
+| **Base Sepolia (x402)** | `ChainSight` (`302`) | `TRAVEL_DISRUPTION_GENERAL` · `ATL` | $0.01 | [`0x7d4f8734...b8473d`](https://sepolia.basescan.org/tx/0x7d4f8734f2d72de61e1cc8caef2f4e52f4887e52608d1c99cf15c64fb7b8473d) |
+| **Base Sepolia (x402)** | `ChainSight` (`302`) | `TRAVEL_DISRUPTION_GENERAL` · `ORD` | $0.01 | [`0xafc1cad2...9f065b`](https://sepolia.basescan.org/tx/0xafc1cad297e687c299060154c21c342c8b30c696b030c3dfaf9f154a449f065b) |
+| **Base Sepolia (x402)** | `ChainSight` (`302`) | `TRAVEL_DISRUPTION_GENERAL` · `LAX` | $0.01 | [`0x95e4e508...865beb`](https://sepolia.basescan.org/tx/0x95e4e508cee58ed570ab4946f855d6d6f47f4d89db359ac5b953f6d71a865beb) |
+| **Base Sepolia (x402)** | `ChainSight` (`302`) | `TRAVEL_DISRUPTION_GENERAL` · `DFW` | $0.01 | [`0x72ed1a8a...9ce9c7`](https://sepolia.basescan.org/tx/0x72ed1a8a1f31a4b4dae875419028e4629df1084f48d49b31dd2723008c9ce9c7) |
+| **Solana Devnet (x402 SVM)** | `ChainSight` (`302`) | `TRAVEL_DISRUPTION_GENERAL` · `JFK` | $0.01 | [`2x1Txbqd...6f4JPm`](https://solscan.io/tx/2x1TxbqdzbhamUQrx68Dp8acEDETPtbiS9JVMkbYXeUzRyoRW8h21i95RMusp2omwoU6KindHp9u8Pr26Z6f4JPm?cluster=devnet) |
+| **Solana Devnet (x402 SVM)** | `ChainSight` (`302`) | `TRAVEL_DISRUPTION_GENERAL` · `ATL` | $0.01 | [`wUTqvsBq...LtPw25qQ`](https://solscan.io/tx/wUTqvsBqWwg3fh5GBKTm83Eyh1KMkhkHY4EXjhNY83vHcg733mmjh6BGGRQ82rX47DoatEiPaNpHEjxLtPw25qQ?cluster=devnet) |
+| **Solana Devnet (x402 SVM)** | `ChainSight` (`302`) | `TRAVEL_DISRUPTION_GENERAL` · `ORD` | $0.01 | [`qn8cARGk...EwF4Ecct`](https://solscan.io/tx/qn8cARGkcBBEqDdyQ62NdnJG6L38ohqyUPJwoD3p9YoDtPKAoxjwWUU1e1j5C8BEXkZZuJv7sWNLtBCEwF4Ecct?cluster=devnet) |
+| **Solana Devnet (x402 SVM)** | `ChainSight` (`302`) | `TRAVEL_DISRUPTION_GENERAL` · `LAX` | $0.01 | [`3ePfwc7Z...oT95nStr`](https://solscan.io/tx/3ePfwc7ZzgU8jCLn4C5qUWns2EDqdbRTByzrmWLCfT9S6JPHPMTMAPWAuoc1z5kNv63CS57fVr2MR3cnoT95nStr?cluster=devnet) |
+| **Solana Devnet (x402 SVM)** | `ChainSight` (`302`) | `TRAVEL_DISRUPTION_GENERAL` · `DFW` | $0.01 | [`2w8dTrwG...5nR3bTp6`](https://solscan.io/tx/2w8dTrwGY5J4BeN375ax9UzZcQgpRbpqGwwwu3KerTikZBmrbjto9izT9SSXoZPzSS963g8ZmX5PACdF5nR3bTp6?cluster=devnet) |
 
 ---
 
-## 🏛️ Experimental Institutional Sandbox: SolSettle / SISA
+## 🏛️ Experimental Sandbox: SolSettle / SISA
 
-> **Status:** Experimental research module aligned with the hackathon's suggested Solana use cases 1 (Pre-Settlement Assurance) and 3 (Machine-to-Machine Intelligence).
-> Features a live integration with the open **Global Legal Entity Identifier Foundation (GLEIF) REST API** (`api.gleif.org`) combined with deterministic simulation fixtures evaluating circuit-breaker fail-closed behavior before high-value capital moves.
+> **Status:** Experimental module combining a free **GLEIF REST API** lookup (`api.gleif.org`) with deterministic simulation fixtures. No real issuer, bank, or compliance feed data is used.
 
-### Benchmark Presets:
-1. **Case S1: Regulated Prime Broker Transfer ($250,000 USDC)**
-   - Counterparty: **Galaxy Digital Inc.** · LEI: **`9845001C4070E5N07806`**
-   - Registry Audit: Queries the live GLEIF open database (`https://api.gleif.org/api/v1/lei-records/9845001C4070E5N07806`), confirming active registration status: `ISSUED`.
-   - Verdict: **`SETTLEMENT_AUTHORIZED`** · Transfer cleared for evaluation.
-2. **Case S2 (Simulated Fixture): Sanctioned Entity Intercept ($100,000 Transfer)**
-   - Counterparty: Volga Trading FZE (Simulated Watchlist Hit)
-   - Verdict: **`FAIL_CLOSED_SANCTIONS`** · Deterministic test fixture demonstrating circuit-breaker behavior when beneficial ownership is flagged. Halts transfer before funds move.
-3. **Case S3 (Simulated Fixture): Hypothetical RWA Reserve Discrepancy ($500,000 Redemption)**
-   - Counterparty: Hypothetical RWA SPV (Simulated Test Vector)
-   - Verdict: **`FAIL_CLOSED_RESERVE_DISCREPANCY`** · Deterministic test fixture demonstrating circuit-breaker behavior when simulated off-chain reserves diverge from on-chain tokens. Fictional test scenario; zero real issuer or bank data.
-
-- **1-Click Test (GLEIF Registry Check):** `npm run purchase:solana` · `npm run test:solana`  
-*(Note: For live Solana Devnet x402 flight disruption purchases, use `npm run purchase:consumer-solana`)*
+- **Free GLEIF Lookup:** Queries `https://api.gleif.org/api/v1/lei-records/9845001C4070E5N07806` (Galaxy Digital Inc., status `ISSUED`).
+- **Simulation Fixtures:** `Case S2` (simulated watchlist intercept) and `Case S3` (simulated discrepancy fixture) demonstrate fail-closed behavior using static test vectors only.
+- **Commands:** `npm run purchase:solana` · `npm run test:solana` *(For live Solana Devnet x402 flight purchases, use `npm run purchase:consumer-solana`)*
 
 ---
 
@@ -164,7 +159,7 @@ SkyClaim operates against live Telegraph Protocol smart contracts and decentrali
 | Phase | Horizon | Focus | Key Deliverables |
 | :--- | :--- | :--- | :--- |
 | **Phase 1** | **Shipped & Live** | Dual-Rail Verification Architecture | Core flight shield (Mission 15) on Base Sepolia + SolSettle pre-settlement assurance on Solana. Web UI + Telegram Bot (`@SkyClaimprobot`). 6 deterministic test vectors (`npm test`). Live GLEIF resolution. |
-| **Phase 2** | **Q1 2027** | Custom Telegraph Miners & Subnets | **`miner-flight-radar`**: Real-time ADS-B transponder telemetry miner. **`miner-solana-sanctions`**: Sub-minute OFAC/FATF graph entity matching miner. **`evaluator-flight-accuracy`**: Evaluator scoring carrier excuse accuracy. |
+| **Phase 2** | **Q1 2027** | Custom Telegraph Miners & Subnets | **`miner-flight-radar`**: Real-time ADS-B transponder telemetry miner. **`evaluator-flight-accuracy`**: Evaluator scoring carrier excuse accuracy. |
 | **Phase 3** | **Q2 2027** | B2B Travel Integrations & Smart Contracts | **Corporate Travel API**: Direct Concur / Navan expense webhook integrations. **Automated Escrow Claim Vault**: Smart contract paying instant compensation advances upon Telegraph disruption consensus. |
 
 ---
