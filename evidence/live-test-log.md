@@ -135,3 +135,12 @@
 | Past date with US airport (JFK) | 200 | `INSUFFICIENT_EVIDENCE` | `LIVE` | $0.00 | No |
 | DL401 (non-EU metal) | 200 | `INELIGIBLE` | `FIXTURE` | $0.00 | No |
 | Invalid input (INVALID99999) | 400 | `Invalid flight number or airport code. Examples: BA178, DL401, AF112, or US departure hubs JFK, ORD, BOS, KEWR.` | `N/A` | $0.00 | No |
+
+---
+
+## Post-Fix Verification: Direct `PREFLIGHT (20260828)` Purchases (Both Rails Match)
+
+| # | Chain & Rail | Query | Timestamp (UTC) | Miner (Name & ID) | What Was Bought | Verdict & Status | Cost | Explorer Link |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 11 | Base Sepolia (x402 EIP-712) | `JFK` (2026-11-30) | `2026-11-30T08:58:39Z` | PREFLIGHT Infrastructure Signals (`20260828`) | PREFLIGHT, FAA status, $0.01 | `AIRPORT_EVIDENCE` · `METAR shows light rain, rapidly falling pressure (PRESFR). The purchased miner reports Normal operations (unverified).` | $0.01 | [BaseScan](https://sepolia.basescan.org/tx/0x77d0b7de07500b107370a526f1af9a7945582b9c619b51e428d5c49ea67f3719) |
+| 12 | Solana Devnet (x402 SVM) | `JFK` (2026-11-30) | `2026-11-30T08:58:45Z` | PREFLIGHT Infrastructure Signals (`20260828`) | PREFLIGHT, FAA status, $0.01 | `AIRPORT_EVIDENCE` · `METAR shows light rain, rapidly falling pressure (PRESFR). The purchased miner reports Normal operations (unverified).` | $0.01 | [Solscan](https://solscan.io/tx/4mhfq77T9jMikWV7C66o8MYKATk1Wafv27cMKoCyTJbcGQf3TcbFx46nFgMSkTxP1WKXq4md9oxyMvwR7KmB1A5w?cluster=devnet) |
