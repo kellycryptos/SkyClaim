@@ -563,7 +563,13 @@ export default function SkyClaimHome() {
             route: isAirportOnly ? `${data.flight.origin} Airspace` : `${data.flight.origin} → ${data.flight.destination}`,
             delayText: isAirportOnly
               ? data.verdict === "FAIL_CLOSED_WEATHER"
-                ? "FAA or weather disruption reported"
+                ? data.weather?.citesFaaData
+                  ? "FAA or weather disruption reported"
+                  : "Miner reports a disruption (unverified)"
+                : data.verdict === "INSUFFICIENT_EVIDENCE"
+                ? data.weather?.isConflict
+                  ? "Conflict (miner vs METAR)"
+                  : "Insufficient evidence"
                 : "No adverse conditions reported"
               : `+${Math.floor(data.flight.arrivalDelayMinutes / 60)}h ${(data.flight.arrivalDelayMinutes % 60).toString().padStart(2, "0")}m`,
             verdict: data.verdict,

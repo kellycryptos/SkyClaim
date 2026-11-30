@@ -168,8 +168,8 @@ async function runTests() {
   );
   console.log(`  ✓ Historical non-US fail-closed verified: ${resPast.verdict} (${resPast.eligibleCompensationRange})`);
 
-  // 10. Test Base vs Solana Rail Parity with mocked disrupted=true response
-  console.log("[10/12] Testing Base vs Solana Rail Parity (mocked disrupted=true)...");
+  // 10. Test Conflict Rule (disrupted=true vs clear VFR >=5SM METAR) + Base/Solana Parity
+  console.log("[10/14] Testing Conflict Rule & Base/Solana Parity (disrupted=true vs VFR 10SM METAR)...");
   const { formatClaimReport } = await import("../lib/telegram-bot");
   const todayStr = new Date().toISOString().split("T")[0];
   const mockedDisruptedNode = {
@@ -186,19 +186,90 @@ async function runTests() {
       reason: "Ongoing severe thunderstorms in the New York area are causing runway closures at JFK Airport.",
     },
   };
-  const baseDisrupted = await verifyFlightDisruption("JFK", todayStr, false, 15, true, "base", mockedDisruptedNode);
-  const solDisrupted = await verifyFlightDisruption("JFK", todayStr, false, 15, true, "solana", mockedDisruptedNode);
-  assert.strictEqual(baseDisrupted.verdict, "FAIL_CLOSED_WEATHER", "Base disrupted=true must return FAIL_CLOSED_WEATHER");
-  assert.strictEqual(solDisrupted.verdict, baseDisrupted.verdict, "Solana and Base must produce identical verdict when disrupted=true");
-  assert.strictEqual(solDisrupted.weather.hasSevereStormAlert, true, "Solana must flag hasSevereStormAlert=true when disrupted=true");
-  assert(baseDisrupted.recommendationText.includes("FAA or weather disruption reported"), "Base airport disruption must say 'FAA or weather disruption reported'");
-  assert(solDisrupted.recommendationText.includes("FAA or weather disruption reported"), "Solana airport disruption must say 'FAA or weather disruption reported'");
-  assert(!baseDisrupted.eligibleCompensationRange.includes("€") && !baseDisrupted.eligibleCompensationRange.includes("£"), "Airport check must hide compensation range");
-  assert(!solDisrupted.eligibleCompensationRange.includes("€") && !solDisrupted.eligibleCompensationRange.includes("£"), "Solana airport check must hide compensation range");
-  console.log(`  ✓ Rail parity passed: Base=${baseDisrupted.verdict}, Solana=${solDisrupted.verdict}`);
+  const vfrClearMetar = {
+    source: "aviationweather.gov (FAA / NOAA Station Feeds)",
+    status: "CONSISTENT" as const,
+    departureFltCat: "VFR",
+    arrivalFltCat: "VFR",
+    departureVisibSm: 10,
+    departureWxString: "",
+    departureRawOb: "METAR KJFK 300651Z 17014KT 10SM BKN095 BKN110 OVC200 14/12 A2983 RMK RAB45",
+    arrivalRawOb: "METAR EGLL 300720Z 20009KT 9999 NCD 09/09 Q1023",
+    details: "Secondary METAR verification: KJFK [VFR] · EGLL [VFR].",
+    confidence: 0.98,
+  };
+  const ifrHazardMetar = {
+    source: "aviationweather.gov (FAA / NOAA Station Feeds)",
+    status: "CONSISTENT" as const,
+    departureFltCat: "IFR",
+    arrivalFltCat: "VFR",
+    departureVisibSm: 2,
+    departureWxString: "+TSRA",
+    departureRawOb: "METAR KJFK 300651Z 17025G35KT 2SM +TSRA OVC008 14/12 A2960",
+    arrivalRawOb: "METAR EGLL 300720Z 20009KT 9999 NCD 09/09 Q1023",
+    details: "Secondary METAR verification: KJFK [IFR +TSRA] · EGLL [VFR].",
+    confidence: 0.98,
+  };
 
-  // 11. Test Airport-Only Evidence Summary (no ELIGIBLE wording or compensation range) on API + Telegram Bot
-  console.log("[11/12] Testing Airport-Only Evidence Summary (clear conditions, Base & Solana + Bot)...");
+  const baseConflict = await verifyFlightDisruption("JFK", todayStr, false, 15, true, "base", mockedDisruptedNode, vfrClearMetar);
+  const solConflict = await verifyFlightDisruption("JFK", todayStr, false, 15, true, "solana", mockedDisruptedNode, vfrClearMetar);
+  assert.strictEqual(baseConflict.verdict, "INSUFFICIENT_EVIDENCE", "Conflict with VFR 10SM METAR must return INSUFFICIENT_EVIDENCE");
+  assert.strictEqual(solConflict.verdict, baseConflict.verdict, "Solana and Base must produce identical conflict verdict");
+  assert.strictEqual(
+    baseConflict.recommendationText,
+    "Purchased answer reports a disruption, but the METAR shows normal conditions. Conflict, not treated as evidence either way."
+  );
+  assert.strictEqual(solConflict.recommendationText, baseConflict.recommendationText, "Solana conflict text must match Base");
+  assert(Boolean(baseConflict.receipt?.txHash) && Boolean(solConflict.receipt?.txHash), "Conflict result must still include receipt");
+  assert(!baseConflict.eligibleCompensationRange.includes("€") && !baseConflict.eligibleCompensationRange.includes("£"), "Airport conflict must hide compensation range");
+  const botConflictMsg = formatClaimReport(baseConflict);
+  assert(botConflictMsg.includes("Conflict, not treated as evidence either way"), "Bot conflict message must include conflict notice");
+  assert(botConflictMsg.includes("Purchased from Telegraph (ChainSight — Universal Intelligence & Data Oracle 302):"), "Bot conflict must show purchased block");
+  assert(botConflictMsg.includes("Free cross-check (aviationweather.gov):"), "Bot conflict must show free METAR block");
+  console.log(`  ✓ Conflict rule & parity passed: Base=${baseConflict.verdict}, Solana=${solConflict.verdict}`);
+
+  // 11. Test Abstain Rule (disrupted=null / unable to determine) + Base/Solana Parity
+  console.log("[11/14] Testing Abstain Rule & Base/Solana Parity (disrupted=null / unable to determine)...");
+  const mockedAbstainNode = {
+    miner_id: "302",
+    miner_name: "ChainSight — Universal Intelligence & Data Oracle",
+    intent: "TRAVEL_DISRUPTION_GENERAL",
+    cost_usd: 0.01,
+    signal_hash: "0xmocksignalabstain",
+    result: {
+      route_or_flight: "JFK",
+      disrupted: null,
+      status: "Unable to determine",
+      delay_minutes: null,
+      reason: "Current flight-status information for JFK requires live airline or airport feeds, which I don't have access to.",
+    },
+  };
+  const baseAbstain = await verifyFlightDisruption("JFK", todayStr, false, 15, true, "base", mockedAbstainNode, vfrClearMetar);
+  const solAbstain = await verifyFlightDisruption("JFK", todayStr, false, 15, true, "solana", mockedAbstainNode, vfrClearMetar);
+  assert.strictEqual(baseAbstain.verdict, "INSUFFICIENT_EVIDENCE", "Abstain must return INSUFFICIENT_EVIDENCE");
+  assert.strictEqual(solAbstain.verdict, baseAbstain.verdict, "Solana and Base must produce identical abstain verdict");
+  assert.strictEqual(
+    baseAbstain.recommendationText,
+    "METAR shows normal conditions. The purchased miner could not determine airspace status."
+  );
+  assert(!baseAbstain.recommendationText.includes("No adverse conditions reported"), "Abstain must never write No adverse conditions reported");
+  assert(!formatClaimReport(solAbstain).includes("No adverse conditions reported"), "Bot abstain must never write No adverse conditions reported");
+  assert(formatClaimReport(solAbstain).includes("The purchased miner could not determine airspace status"), "Bot abstain must explain miner could not determine status");
+  console.log(`  ✓ Abstain rule & parity passed: Base=${baseAbstain.verdict}, Solana=${solAbstain.verdict}`);
+
+  // 12. Test Confirmed Disruption (disrupted=true + IFR hazard METAR) + Unverified Miner Wording
+  console.log("[12/14] Testing Base vs Solana Parity when METAR confirms hazard (IFR +TSRA)...");
+  const baseDisrupted = await verifyFlightDisruption("JFK", todayStr, false, 15, true, "base", mockedDisruptedNode, ifrHazardMetar);
+  const solDisrupted = await verifyFlightDisruption("JFK", todayStr, false, 15, true, "solana", mockedDisruptedNode, ifrHazardMetar);
+  assert.strictEqual(baseDisrupted.verdict, "FAIL_CLOSED_WEATHER", "Base disrupted=true with IFR hazard METAR must return FAIL_CLOSED_WEATHER");
+  assert.strictEqual(solDisrupted.verdict, baseDisrupted.verdict, "Solana and Base must produce identical verdict");
+  assert.strictEqual(solDisrupted.weather.hasSevereStormAlert, true, "Solana must flag hasSevereStormAlert=true");
+  assert(baseDisrupted.recommendationText.includes("Miner reports a disruption (unverified)"), "Non-FAA miner disruption must say 'Miner reports a disruption (unverified)'");
+  assert(solDisrupted.recommendationText.includes("Miner reports a disruption (unverified)"), "Solana non-FAA miner disruption must say 'Miner reports a disruption (unverified)'");
+  console.log(`  ✓ Confirmed disruption & unverified wording passed: Base=${baseDisrupted.verdict}, Solana=${solDisrupted.verdict}`);
+
+  // 13. Test Airport-Only Evidence Summary (no ELIGIBLE wording or compensation range) on API + Telegram Bot
+  console.log("[13/14] Testing Airport-Only Evidence Summary (clear conditions, Base & Solana + Bot)...");
   const mockedClearNode = {
     miner_id: "302",
     miner_name: "ChainSight — Universal Intelligence & Data Oracle",
@@ -213,8 +284,8 @@ async function runTests() {
       reason: "Current weather and air-traffic conditions at ATL are normal.",
     },
   };
-  const baseClear = await verifyFlightDisruption("ATL", todayStr, false, 15, true, "base", mockedClearNode);
-  const solClear = await verifyFlightDisruption("ATL", todayStr, false, 15, true, "solana", mockedClearNode);
+  const baseClear = await verifyFlightDisruption("ATL", todayStr, false, 15, true, "base", mockedClearNode, vfrClearMetar);
+  const solClear = await verifyFlightDisruption("ATL", todayStr, false, 15, true, "solana", mockedClearNode, vfrClearMetar);
   assert.strictEqual(baseClear.verdict, "AIRPORT_EVIDENCE", "Clear airport-only query must return AIRPORT_EVIDENCE");
   assert.strictEqual(solClear.verdict, "AIRPORT_EVIDENCE", "Solana clear airport-only query must also return AIRPORT_EVIDENCE");
   assert(!baseClear.verdict.includes("ELIGIBLE"), "Airport-only verdict must not contain ELIGIBLE");
@@ -232,11 +303,11 @@ async function runTests() {
   assert(botClearMsg.includes("No adverse conditions reported at ATL"), "Telegram bot airport-only reply must show evidence summary");
   console.log(`  ✓ Airport-only evidence summary passed across Base, Solana, and Telegram bot formatter`);
 
-  // 12. Test Flight Check with disrupted=true uses FAA or weather disruption wording + keeps compensation range
-  console.log("[12/12] Testing Flight Check with FAA disrupted=true wording...");
-  const flightDisrupted = await verifyFlightDisruption("BA179", todayStr, false, 15, true, "base", mockedDisruptedNode);
-  assert.strictEqual(flightDisrupted.verdict, "FAIL_CLOSED_WEATHER", "Disrupted flight check must return FAIL_CLOSED_WEATHER");
-  assert(flightDisrupted.recommendationText.includes("FAA or weather disruption reported"), "Flight disruption must say 'FAA or weather disruption reported'");
+  // 14. Test Flight Check with disrupted=true + IFR METAR uses unverified miner disruption wording + keeps compensation range
+  console.log("[14/14] Testing Flight Check with disrupted=true + IFR METAR wording...");
+  const flightDisrupted = await verifyFlightDisruption("BA179", todayStr, false, 15, true, "base", mockedDisruptedNode, ifrHazardMetar);
+  assert.strictEqual(flightDisrupted.verdict, "FAIL_CLOSED_WEATHER", "Disrupted flight check with matching IFR METAR must return FAIL_CLOSED_WEATHER");
+  assert(flightDisrupted.recommendationText.includes("Miner reports a disruption (unverified)"), "Flight disruption must say 'Miner reports a disruption (unverified)'");
   assert(flightDisrupted.eligibleCompensationRange.includes("£260 – £520"), "Flight check with carrier must preserve statutory range");
   console.log(`  ✓ Live flight disruption wording passed: ${flightDisrupted.verdict}`);
 

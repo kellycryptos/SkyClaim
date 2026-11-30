@@ -70,14 +70,18 @@ export function formatClaimReport(res: SkyClaimResult): string {
     ? `🔗 *Oracle Settlement:* [${isSolana ? "Solana Devnet Proof" : "Base Sepolia Proof"}](${explorerUrl})\n• *Miner:* ${res.receipt.minerName} (ID: ${res.receipt.minerId})\n• *Cost:* $${res.receipt.costUsd || 0.01} USDC\n• *Tx Hash:* \`${res.receipt.txHash}\``
     : `🔗 *Evidentiary Standard:* Telegraph Protocol (${res.badge})`;
 
+  const disruptionLabel = w.citesFaaData
+    ? "FAA or weather disruption reported"
+    : "Miner reports a disruption (unverified)";
+
   if (isAirportCheck) {
     const isDisrupted = res.verdict === "FAIL_CLOSED_WEATHER";
     const isInsufficient = res.verdict === "INSUFFICIENT_EVIDENCE";
     const icon = isInsufficient ? "⚪" : isDisrupted ? "🟡" : "ℹ️";
     const statusText = isInsufficient
-      ? "INSUFFICIENT EVIDENCE"
+      ? res.recommendationText || "INSUFFICIENT EVIDENCE"
       : isDisrupted
-      ? "FAA or weather disruption reported"
+      ? disruptionLabel
       : `No adverse conditions reported at ${f.origin}`;
     const checkedTime = res.timestamp ? res.timestamp.replace("T", " ").slice(0, 19) + " UTC" : f.flightDate;
 
@@ -111,19 +115,26 @@ _Airport-only check: enter a flight code and arrival delay to evaluate EU261/UK2
       : "Arrival delay is below statutory 3-hour threshold";
   } else if (res.verdict === "FAIL_CLOSED_WEATHER") {
     badgeEmoji = "🟡";
-    verdictHeader = res.badge === "LIVE" ? "CONTESTED · FAA OR WEATHER DISRUPTION" : "CONTESTED · WEATHER DEFENSE RISK";
+    verdictHeader =
+      res.badge === "LIVE"
+        ? w.citesFaaData
+          ? "CONTESTED · FAA OR WEATHER DISRUPTION"
+          : "CONTESTED · MINER REPORTS DISRUPTION (UNVERIFIED)"
+        : "CONTESTED · WEATHER DEFENSE RISK";
     defenseVerdict =
       res.badge === "LIVE"
-        ? "FAA or weather disruption reported · Airline may assert Art. 5(3) defense"
+        ? `${disruptionLabel} · Airline may assert Art. 5(3) defense`
         : "Severe weather condition identified · Airline will assert Art. 5(3) defense";
   } else if (res.verdict === "INSUFFICIENT_EVIDENCE") {
     badgeEmoji = "⚪";
-    verdictHeader = "UNDER REVIEW · INSUFFICIENT TELEMETRY";
-    defenseVerdict = res.verdictRationale?.includes("past")
+    verdictHeader = w.isConflict ? "INSUFFICIENT EVIDENCE · CONFLICT" : "UNDER REVIEW · INSUFFICIENT TELEMETRY";
+    defenseVerdict = w.isConflict
+      ? res.recommendationText
+      : res.verdictRationale?.includes("past")
       ? "Historical weather unavailable on live miners · Telemetry streams inconclusive"
       : res.verdictRationale?.includes("outside")
       ? "Non-US departure airport unindexed by NWS stations · Live coverage is US-only"
-      : "Telemetry streams inconclusive · Station cross-check required";
+      : res.recommendationText || "Telemetry streams inconclusive · Station cross-check required";
   }
 
   let compensation = res.eligibleCompensationRange

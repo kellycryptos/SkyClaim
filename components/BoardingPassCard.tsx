@@ -67,7 +67,13 @@ export function BoardingPassCard({
     : isIneligible
     ? "Non-EU operating carrier on US departure (excluded under EU261 Art. 3(1)(b))"
     : claim.badge === "LIVE"
-    ? "FAA or weather disruption reported · Art. 5(3) extraordinary circumstances risk"
+    ? claim.weather?.isConflict
+      ? "Purchased answer reports a disruption, but the METAR shows normal conditions. Conflict, not treated as evidence either way."
+      : claim.verdict === "INSUFFICIENT_EVIDENCE"
+      ? claim.recommendationText
+      : claim.weather?.citesFaaData
+      ? "FAA or weather disruption reported · Art. 5(3) extraordinary circumstances risk"
+      : "Miner reports a disruption (unverified) · Art. 5(3) extraordinary circumstances risk"
     : "Departure storm alert flagged · Art. 5(3) extraordinary circumstances risk";
 
   const isSolana =
@@ -260,8 +266,12 @@ export function BoardingPassCard({
                     Airport Evidence Summary
                   </div>
                   <div className="text-sm font-bold font-mono text-white leading-snug">
-                    {isContested
-                      ? `FAA or weather disruption reported at ${claim.flight.origin}`
+                    {claim.verdict === "INSUFFICIENT_EVIDENCE"
+                      ? claim.recommendationText
+                      : isContested
+                      ? claim.weather?.citesFaaData
+                        ? `FAA or weather disruption reported at ${claim.flight.origin}`
+                        : `Miner reports a disruption (unverified) at ${claim.flight.origin}`
                       : `No adverse conditions reported at ${claim.flight.origin}`}
                   </div>
                   <div className="text-[11px] font-mono text-slate-400">
@@ -466,8 +476,10 @@ export function BoardingPassCard({
                 <span>Airport Evidence Record ({claim.flight.origin})</span>
               </h4>
               <p className="text-xs text-slate-400 font-sans mt-0.5">
-                {isContested
-                  ? "FAA or weather disruption reported. Enter a flight code and arrival delay to evaluate EU261/UK261 eligibility."
+                {claim.verdict === "INSUFFICIENT_EVIDENCE"
+                  ? claim.recommendationText
+                  : isContested
+                  ? `${claim.weather?.citesFaaData ? "FAA or weather disruption reported." : "Miner reports a disruption (unverified)."} Enter a flight code and arrival delay to evaluate EU261/UK261 eligibility.`
                   : `No adverse conditions reported at ${claim.flight.origin}. Enter a flight code and arrival delay to evaluate EU261/UK261 eligibility.`}
               </p>
             </div>
@@ -601,12 +613,20 @@ export function BoardingPassCard({
             <div className="space-y-1">
               <h4 className="text-sm font-mono font-semibold text-white">
                 {claim.badge === "LIVE"
-                  ? "Why this claim is on hold: FAA or weather disruption reported"
+                  ? claim.weather?.isConflict
+                    ? "Why this claim is on hold: Miner vs METAR Conflict"
+                    : claim.verdict === "INSUFFICIENT_EVIDENCE"
+                    ? "Why this claim is on hold: Insufficient Evidence"
+                    : claim.weather?.citesFaaData
+                    ? "Why this claim is on hold: FAA or weather disruption reported"
+                    : "Why this claim is on hold: Miner reports a disruption (unverified)"
                   : "Why this claim is on hold: Convective Weather Alert Flagged"}
               </h4>
               <p className="text-xs text-slate-300 leading-relaxed font-sans">
                 {claim.badge === "LIVE"
-                  ? "An FAA or weather disruption was reported at the departure corridor. The carrier may invoke Article 5(3) extraordinary circumstances. Claim letter generation is suspended until peer departure records verify whether other flights operated on schedule."
+                  ? claim.verdict === "INSUFFICIENT_EVIDENCE"
+                    ? claim.recommendationText
+                    : `${claim.weather?.citesFaaData ? "An FAA or weather disruption was reported" : "The purchased miner reported a disruption (unverified)"} at the departure corridor. The carrier may invoke Article 5(3) extraordinary circumstances. Claim letter generation is suspended until peer departure records verify whether other flights operated on schedule.`
                   : "A severe meteorological alert was recorded at the departure corridor. The carrier will invoke Article 5(3) extraordinary circumstances. Claim letter generation is suspended until secondary peer airport departure records verify whether other flights operated on schedule."}
               </p>
               <div className="pt-2 text-xs text-slate-400 font-sans border-t border-white/[0.06]">

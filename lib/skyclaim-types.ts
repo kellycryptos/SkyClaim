@@ -93,6 +93,8 @@ export interface SecondaryCrossCheck {
   status: "CONSISTENT" | "DISCREPANCY" | "BYPASS" | "STATION_REPORT";
   departureFltCat?: string; // VFR, MVFR, IFR, LIFR
   arrivalFltCat?: string;
+  departureVisibSm?: number;
+  departureWxString?: string;
   departureRawOb?: string;
   arrivalRawOb?: string;
   details: string;
@@ -114,6 +116,8 @@ export interface WeatherScreening {
   secondaryCrossCheck: SecondaryCrossCheck;
   extraordinaryCircumstancesRisk: "NONE" | "HIGH_AIRLINE_DEFENSE";
   isInconclusive?: boolean;
+  isConflict?: boolean;
+  citesFaaData?: boolean;
   tag: WeatherDataTag;
 }
 
