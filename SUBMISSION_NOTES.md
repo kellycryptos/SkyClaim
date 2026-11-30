@@ -53,7 +53,7 @@ Limits: testnet only. Live miners return current conditions for US airports only
 - **Video Link:** `https://x.com/kellycryptos/status/2127290312879952237`
 - **Demo Video Script:**
   - `0:00 to 0:20`: **Problem.** Airlines blame weather or air traffic control, and passengers have no proof. SkyClaim buys that evidence while the delay is happening.
-  - `0:20 to 1:20`: **Live purchase.** Enter JFK today on the site. Show the loading steps, then the result: verdict, the METAR line, FAA status, miner IDs, $0.01 cost. Click the BaseScan link and show the transaction.
+  - `0:20 to 1:20`: **Live purchase.** Enter JFK today on the site. Show the loading steps, then the result: the two split evidence blocks (`Purchased from Telegraph` showing the miner's answer, and `Free cross-check (aviationweather.gov)` showing the METAR line), miner IDs, $0.01 cost, and Conflict/Abstain handling when the miner's answer conflicts with clear VFR METAR or cannot determine status. Click the BaseScan link and show the transaction.
   - `1:20 to 1:50`: **Fail closed.** Enter LHR with a past date. Show INSUFFICIENT_EVIDENCE and $0 spent. Say why: the miners only serve current US conditions.
   - `1:50 to 2:20`: **Solana.** Show the Solana rail and the Solscan devnet link for the settled purchase (`5P4mbeGF...`). Say the same flow works on both chains.
   - `2:20 to 2:40`: **Telegram.** Show the bot answering one query on a phone.
