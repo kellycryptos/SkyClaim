@@ -15,9 +15,11 @@
 > 
 > When transatlantic flights are delayed, airlines routinely allege "extraordinary weather circumstances" or air traffic control restrictions to deny EU261/UK261 claims. Passengers rarely have proof either way, and historical weather records are difficult to obtain months later.
 > 
-> Telegraph routes each purchase to the top-ranked miner for the intent (`TRAVEL_DISRUPTION_GENERAL` or `TRAVEL_TRANSIT_LOCK_GENERAL`), and SkyClaim splits the returned evidence into two labeled blocks in every receipt:
-> 1. **Purchased from Telegraph (`[miner name] [id]`):** the miner's exact unedited returned text (e.g., `ChainSight 302`, `PREFLIGHT 20260828`, or `TxLens 9002`).
+> SkyClaim queries Telegraph Protocol directly for **`PREFLIGHT` (`20260828`)** via `/miner-dispatcher/v1/20260828/travel-disruption` (live FAA National Airspace System status, `$0.01` testnet USDC on Base Sepolia or Solana Devnet, falling back to `/engine/v1/ask` if unavailable) and splits the evidence into two labeled blocks in every receipt:
+> 1. **Purchased from Telegraph (`[miner name] [id]`):** the miner's exact unedited returned text.
 > 2. **Free cross-check (`aviationweather.gov`):** the independent station METAR line.
+>
+> **Honesty & Reliability Finding:** Earlier testing via `/engine/v1/ask` routed to `ChainSight (302)`, which gave three different answers for JFK in one morning (disrupted with heavy rain, unable to determine, then on time). A model without live feeds isn't independent evidence. The hard data in SkyClaim is the free station METAR (`aviationweather.gov`), live FAA NAS status from `PREFLIGHT (20260828)`, and the Conflict/Abstain/Hazard guardrails: if a miner answer conflicts with a clear METAR, omits the structured `disrupted` field, or claims no disruption while the METAR shows gusts >= 25 kt, precipitation, low ceiling/visibility, `PRESFR`, or thunderstorm, SkyClaim fails closed rather than trusting the prose.
 > 
 > Each query costs **$0.01 in testnet USDC** paid over HTTP 402 (`x402`), settled on **Base Sepolia** (primary evidenced rail) or **Solana Devnet** (native SVM x402 payment rail).
 
