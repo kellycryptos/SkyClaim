@@ -132,7 +132,7 @@ function buildClaimActionKeyboard(flightNumber: string, isEligibleOrContested: b
 export async function handleClaimExecution(
   ctx: any,
   flightNumber: string,
-  flightDate: string = "2026-11-23"
+  flightDate: string = new Date().toISOString().split("T")[0]
 ) {
   const cleanFlight = flightNumber.trim().toUpperCase().replace(/\s+/g, "");
 
@@ -256,7 +256,7 @@ SkyClaim screens arrival delays against airline weather defenses by querying dec
     const text = ctx.message?.text || "";
     const parts = text.split(/\s+/).slice(1);
     const flightNumber = parts[0] || "BA178";
-    const flightDate = parts[1] || "2026-11-23";
+    const flightDate = parts[1] || new Date().toISOString().split("T")[0];
     await handleClaimExecution(ctx, flightNumber, flightDate);
   });
 
@@ -350,7 +350,7 @@ Select a flight corridor below or send any flight number (e.g. \`BA178\`, \`AF11
 
     const parts = text.split(/\s+/);
     const flight = parts[0].toUpperCase();
-    const flightDate = parts[1] && /^\d{4}-\d{2}-\d{2}$/.test(parts[1]) ? parts[1] : "2026-11-23";
+    const flightDate = parts[1] && /^\d{4}-\d{2}-\d{2}$/.test(parts[1]) ? parts[1] : new Date().toISOString().split("T")[0];
 
     if (flight.length >= 3) {
       await handleClaimExecution(ctx, flight, flightDate);
