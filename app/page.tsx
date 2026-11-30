@@ -570,6 +570,8 @@ export default function SkyClaimHome() {
                 ? data.weather?.isConflict
                   ? "Conflict (miner vs METAR)"
                   : "Insufficient evidence"
+                : data.weather?.metarHazards && data.weather.metarHazards.length > 0
+                ? `METAR: ${data.weather.metarHazards.join(", ")}`
                 : "No adverse conditions reported"
               : `+${Math.floor(data.flight.arrivalDelayMinutes / 60)}h ${(data.flight.arrivalDelayMinutes % 60).toString().padStart(2, "0")}m`,
             verdict: data.verdict,

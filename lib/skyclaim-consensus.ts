@@ -292,6 +292,8 @@ export interface LiveTelegraphWeatherResult {
   isInconclusive?: boolean;
   isConflict?: boolean;
   citesFaaData?: boolean;
+  missingStructuredDisrupted?: boolean;
+  minerStatus?: string;
   summary: string;
   depSummary: string;
   arrSummary: string;
@@ -326,11 +328,100 @@ export function parseMetarVisibilitySm(visibRaw: any, rawOb?: string): number | 
   return undefined;
 }
 
+function describeMetarWxToken(token: string): string {
+  const t = token.trim().toUpperCase();
+  const isLight = t.startsWith("-");
+  const isHeavy = t.startsWith("+");
+  const prefix = isLight ? "light " : isHeavy ? "heavy " : "";
+  if (t.includes("TS")) return `${prefix}thunderstorm`.trim();
+  if (t.includes("RA")) return `${prefix}rain`.trim();
+  if (t.includes("SN")) return `${prefix}snow`.trim();
+  if (t.includes("DZ")) return `${prefix}drizzle`.trim();
+  if (t.includes("PL")) return `${prefix}ice pellets`.trim();
+  if (t.includes("GR") || t.includes("GS")) return `${prefix}hail`.trim();
+  if (t.includes("SG") || t.includes("IC") || t.includes("UP")) return `${prefix}precipitation`.trim();
+  return token;
+}
+
+/**
+ * Detects METAR hazards:
+ * - gusts >= 25 kt
+ * - precipitation (RA, DZ, SN, PL, GS, GR, SG, IC, UP)
+ * - visibility < 5 SM
+ * - ceiling < 3000 ft (BKN/OVC/VV below 030)
+ * - PRESFR (rapidly falling pressure)
+ * - thunderstorm (TS / VCTS)
+ */
+export function detectMetarHazards(secondary?: SecondaryCrossCheck): string[] {
+  if (!secondary) return [];
+  const hazards: string[] = [];
+  const raw = secondary.departureRawOb || "";
+  const body = raw.split(/\bRMK\b/)[0] || "";
+
+  // 1. Gusts >= 25 kt
+  const gustMatch = body.match(/\b(?:\d{3}|VRB)\d{2,3}G(\d{2,3})KT\b/);
+  if (gustMatch) {
+    const gustKt = Number(gustMatch[1]);
+    if (Number.isFinite(gustKt) && gustKt >= 25) {
+      hazards.push(`gusts to ${gustKt} kt`);
+    }
+  }
+
+  // 2. Thunderstorm and/or precipitation
+  const wxSource = (secondary.departureWxString || "").trim();
+  const wxTokens = wxSource
+    ? wxSource.split(/\s+/).filter(Boolean)
+    : (body.match(/\b[-+]?(?:VC)?(?:TS|SH|FZ|BL)?(?:RA|DZ|SN|PL|GS|GR|SG|IC|UP|TS)\b/g) || []);
+  let hasTs = false;
+  let hasPrecip = false;
+  for (const tok of wxTokens) {
+    if (/TS/.test(tok)) {
+      hasTs = true;
+      if (!hazards.includes(describeMetarWxToken(tok))) {
+        hazards.push(describeMetarWxToken(tok));
+      }
+    } else if (/(?:RA|DZ|SN|PL|GS|GR|SG|IC|UP)/.test(tok)) {
+      hasPrecip = true;
+      const desc = describeMetarWxToken(tok);
+      if (!hazards.includes(desc)) hazards.push(desc);
+    }
+  }
+  void hasTs;
+  void hasPrecip;
+
+  // 3. Visibility < 5 SM
+  const visibSm = parseMetarVisibilitySm(secondary.departureVisibSm, raw);
+  if (visibSm !== undefined && visibSm < 5) {
+    hazards.push(`visibility ${visibSm} SM`);
+  }
+
+  // 4. Ceiling < 3000 ft (BKN / OVC / VV < 030)
+  const ceilMatches = Array.from(body.matchAll(/\b(?:BKN|OVC|VV)(\d{3})\b/g));
+  let lowestCeilFt: number | undefined;
+  for (const m of ceilMatches) {
+    const ft = Number(m[1]) * 100;
+    if (Number.isFinite(ft) && ft < 3000) {
+      if (lowestCeilFt === undefined || ft < lowestCeilFt) lowestCeilFt = ft;
+    }
+  }
+  if (lowestCeilFt !== undefined) {
+    hazards.push(`ceiling ${lowestCeilFt} ft`);
+  }
+
+  // 5. PRESFR (pressure falling rapidly)
+  if (/\bPRESFR\b/.test(raw)) {
+    hazards.push("rapidly falling pressure (PRESFR)");
+  }
+
+  return hazards;
+}
+
 export function isMetarNormalVfr(secondary: SecondaryCrossCheck): boolean {
   if (!secondary || secondary.status !== "CONSISTENT") return false;
   if (secondary.departureFltCat !== "VFR") return false;
   const visibSm = parseMetarVisibilitySm(secondary.departureVisibSm, secondary.departureRawOb);
   if (visibSm === undefined || visibSm < 5) return false;
+  if (detectMetarHazards(secondary).length > 0) return false;
   const wx = (secondary.departureWxString || "").trim();
   if (wx.length > 0) return false;
   if (secondary.departureWxString === undefined && secondary.departureRawOb) {
@@ -340,6 +431,29 @@ export function isMetarNormalVfr(secondary: SecondaryCrossCheck): boolean {
     }
   }
   return true;
+}
+
+export function normalizeDirectPreflightResponse(raw: any, depClean: string, txHash: string): any {
+  if (raw?.result) return raw;
+  return {
+    miner_id: "20260828",
+    miner_name: "PREFLIGHT Infrastructure Signals",
+    intent: "TRAVEL_DISRUPTION_GENERAL",
+    cost_usd: 0.01,
+    timestamp: raw?.checked_at || new Date().toISOString(),
+    signal_hash: raw?.signal_hash || txHash,
+    sources: raw?.source ? [{ miner: "a1-preflight", source: raw.source }] : [],
+    result: {
+      route_or_flight: raw?.route_or_flight || depClean,
+      disrupted: raw?.disrupted,
+      status: raw?.status || "Normal operations",
+      delay_minutes: raw?.delay_minutes ?? 0,
+      reason: raw?.reason,
+      verdict: raw?.verdict,
+      source: raw?.source,
+    },
+    raw_direct_response: raw,
+  };
 }
 
 /**
@@ -354,7 +468,7 @@ export function getExactMinerReturnedText(receipt?: TelegraphReceipt, fallbackTe
   if (receipt?.rawReceiptJson) {
     try {
       const parsed = JSON.parse(receipt.rawReceiptJson);
-      const reason = parsed?.result?.reason || parsed?.result?.summary;
+      const reason = parsed?.result?.reason || parsed?.result?.summary || parsed?.reason;
       if (typeof reason === "string" && reason.trim().length > 0) return reason.trim();
     } catch {}
   }
@@ -420,6 +534,8 @@ export function buildLiveTelegraphResultFromNodePayload(
     Boolean(result?.result) &&
     (result.result.disrupted === null || result.result.disrupted === undefined);
 
+  const missingStructuredDisrupted = !reportsDisruption && hasNullDisrupted;
+
   const isAbstained =
     result?.result?.verdict === "INCONCLUSIVE" ||
     result?.verdict === "INCONCLUSIVE" ||
@@ -470,6 +586,8 @@ export function buildLiveTelegraphResultFromNodePayload(
     isInconclusive: isAbstained,
     isConflict,
     citesFaaData,
+    missingStructuredDisrupted,
+    minerStatus: String(minerStatus),
     summary,
     depSummary,
     arrSummary,
@@ -586,14 +704,42 @@ export async function queryLiveTelegraphWeather(
     };
   }
 
+  const preflightUrl = `${SKYCLAIM_CONFIG.nodeUrl}/miner-dispatcher/v1/20260828/travel-disruption?query=${encodeURIComponent(
+    `Is ${depClean} disrupted right now?`
+  )}&route_or_flight=${encodeURIComponent(depClean)}`;
+
   // PATH 0: Solana SVM x402 signing on Solana Devnet (solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1)
   if (settlementRail === "solana") {
     const solKey = process.env.SOLANA_PRIVATE_KEY?.trim();
     if (solKey && solKey.length >= 64) {
       try {
-        const { createSolanaPaymentFetch, extractSolanaTxSignature, SOLANA_DEVNET_CAIP2, SOLANA_DEVNET_USDC } = await import("./solana-x402");
+        const { createSolanaPaymentFetch, extractSolanaTxSignature } = await import("./solana-x402");
         const paymentFetch = await createSolanaPaymentFetch();
 
+        // Primary: direct PREFLIGHT (20260828) FAA NAS endpoint ($0.01)
+        try {
+          const directRes = await paymentFetch(preflightUrl, {
+            method: "GET",
+            signal: AbortSignal.timeout(20000),
+          });
+          if (directRes.ok) {
+            const raw = await directRes.json();
+            const paymentResponseHdr = directRes.headers.get("payment-response");
+            const sig = paymentResponseHdr ? extractSolanaTxSignature(paymentResponseHdr) : undefined;
+            const txHash = sig || raw?.signal_hash || "0x...";
+            const normalized = normalizeDirectPreflightResponse(raw, depClean, txHash);
+            const secondary = await secondaryCrossCheckPromise;
+            return buildLiveTelegraphResultFromNodePayload("solana", normalized, depClean, arrClean, secondary, {
+              txHash,
+              signalHash: normalized.signal_hash || txHash,
+              solanaSignature: sig,
+            });
+          }
+        } catch (directErr: any) {
+          console.warn("Solana direct PREFLIGHT notice, falling back to /engine/v1/ask:", directErr?.message);
+        }
+
+        // Fallback: /engine/v1/ask
         const askReqBody = {
           intent: "TRAVEL_DISRUPTION_GENERAL",
           params: { route_or_flight: depClean },
@@ -633,6 +779,45 @@ export async function queryLiveTelegraphWeather(
       const { decodeChallenge, signPayment } = await import("./x402");
       const wallet = new ethers.Wallet(privateKey.startsWith("0x") ? privateKey : "0x" + privateKey);
 
+      // Primary: direct PREFLIGHT (20260828) FAA NAS endpoint ($0.01)
+      try {
+        const directProbe = await fetch(preflightUrl, { signal: AbortSignal.timeout(12000) });
+        if (directProbe.status === 402) {
+          const chHdr = directProbe.headers.get("Payment-Required");
+          if (chHdr) {
+            const challenge = decodeChallenge(chHdr);
+            const signed = await signPayment(challenge, wallet, SKYCLAIM_CONFIG.chainId);
+            const directPaid = await fetch(preflightUrl, {
+              headers: { "Payment-Signature": signed.header },
+              signal: AbortSignal.timeout(20000),
+            });
+            if (directPaid.ok) {
+              const raw = await directPaid.json();
+              let txHash = raw?.signal_hash || "0x...";
+              const paymentResponseHdr = directPaid.headers.get("payment-response");
+              if (paymentResponseHdr) {
+                try {
+                  const decoded = JSON.parse(Buffer.from(paymentResponseHdr, "base64").toString("utf-8"));
+                  if (decoded.transaction && typeof decoded.transaction === "string" && decoded.transaction.startsWith("0x")) {
+                    txHash = decoded.transaction;
+                  }
+                } catch {}
+              }
+              const normalized = normalizeDirectPreflightResponse(raw, depClean, txHash);
+              const secondary = await secondaryCrossCheckPromise;
+              return buildLiveTelegraphResultFromNodePayload("base", normalized, depClean, arrClean, secondary, {
+                txHash,
+                signalHash: normalized.signal_hash || txHash,
+                payerAddress: wallet.address,
+              });
+            }
+          }
+        }
+      } catch (directErr: any) {
+        console.warn("Base direct PREFLIGHT notice, falling back to /engine/v1/ask:", directErr?.message);
+      }
+
+      // Fallback: /engine/v1/ask
       const askReqBody = {
         intent: "TRAVEL_DISRUPTION_GENERAL",
         params: { route_or_flight: depClean },
@@ -1023,9 +1208,14 @@ export async function verifyFlightDisruption(
       const minerLabel = receipt ? `${receipt.minerName} ${receipt.minerId}` : "Telegraph Corridor Adapter";
       const exactMinerText = getExactMinerReturnedText(receipt, liveCheck.depSummary);
       const metarIsNormalVfr = isMetarNormalVfr(liveCheck.secondaryCrossCheck);
+      const metarHazards = detectMetarHazards(liveCheck.secondaryCrossCheck);
+      const hazardSummary = metarHazards.join(", ");
       const disruptionLabel = liveCheck.citesFaaData
         ? "FAA or weather disruption reported"
         : "Miner reports a disruption (unverified)";
+      const missingFieldLine = liveCheck.missingStructuredDisrupted
+        ? " The miner returned text but no structured disruption field, so SkyClaim does not treat it as a finding."
+        : "";
 
       if (liveCheck.secondaryCrossCheck.status === "DISCREPANCY") {
         verdict = "INSUFFICIENT_EVIDENCE";
@@ -1058,9 +1248,13 @@ export async function verifyFlightDisruption(
           verdictRationale =
             "The Telegraph Protocol weather miner abstained or returned an inconclusive verdict. Under SkyClaim evidentiary rules, missing telemetry or miner abstention is never assumed to be clear weather. Claim remains under review.";
         } else {
-          recommendationText = metarIsNormalVfr
-            ? "METAR shows normal conditions. The purchased miner could not determine airspace status."
-            : "The purchased miner could not determine airspace status.";
+          const baseAbstain =
+            metarHazards.length > 0
+              ? `METAR shows ${hazardSummary}. The purchased miner could not determine airspace status.`
+              : metarIsNormalVfr
+              ? "METAR shows normal conditions. The purchased miner could not determine airspace status."
+              : "The purchased miner could not determine airspace status.";
+          recommendationText = `${baseAbstain}${missingFieldLine}`;
           verdictRationale =
             `${recommendationText} Purchased from Telegraph (${minerLabel}): ${exactMinerText}. Free cross-check (aviationweather.gov): ${metarRaw || liveCheck.secondaryCrossCheck?.details || "N/A"}.`;
         }
@@ -1089,7 +1283,10 @@ export async function verifyFlightDisruption(
         if (isAirportCheck) {
           verdict = "AIRPORT_EVIDENCE";
           recommendation = "EVIDENCE_LOGGED";
-          recommendationText = `No adverse conditions reported at ${airport} — checked via ${minerLabel} with free aviationweather.gov cross-check at ${checkedAtUtc}.`;
+          recommendationText =
+            metarHazards.length > 0
+              ? `METAR shows ${hazardSummary}. The purchased miner reports ${liveCheck.minerStatus || "no disruption"} (unverified).`
+              : `No adverse conditions reported at ${airport} — checked via ${minerLabel} with free aviationweather.gov cross-check at ${checkedAtUtc}.`;
           verdictRationale =
             `Airport check for ${airport} at ${checkedAtUtc}. Purchased from Telegraph (${minerLabel}): ${exactMinerText}. Free cross-check (aviationweather.gov): ${metarRaw || liveCheck.secondaryCrossCheck?.details || "N/A"}. Enter a flight code and arrival delay to evaluate EU261/UK261 claim eligibility.`;
           eligibleCompensationRange = "Not evaluated (airport evidence check only)";
@@ -1101,9 +1298,14 @@ export async function verifyFlightDisruption(
           // Extract time from METAR observation string e.g. "240751Z" -> "07:51Z"
           const obsTimeMatch = liveCheck.depSummary.match(/\b\d{2}(\d{4})Z\b/);
           const obsTime = obsTimeMatch ? `${obsTimeMatch[1].slice(0, 2)}:${obsTimeMatch[1].slice(2, 4)}Z` : checkedAtUtc;
-          recommendationText = `Draft Claim Ready — No adverse conditions reported at ${airport} (checked at ${obsTime}).`;
+          recommendationText =
+            metarHazards.length > 0
+              ? `METAR shows ${hazardSummary}. The purchased miner reports ${liveCheck.minerStatus || "no disruption"} (unverified).`
+              : `Draft Claim Ready — No adverse conditions reported at ${airport} (checked at ${obsTime}).`;
           verdictRationale =
-            "Arrival delay at destination exceeds 3-hour statutory threshold. The miner's answer and free aviationweather.gov METAR cross-check confirm no adverse conditions at departure. Operating carrier is EU/UK airline. Fully eligible for compensation review.";
+            metarHazards.length > 0
+              ? `Arrival delay exceeds 3-hour threshold, but station METAR shows ${hazardSummary}. The purchased miner reports ${liveCheck.minerStatus || "no disruption"} (unverified). Review METAR hazards against any carrier weather defense.`
+              : "Arrival delay at destination exceeds 3-hour statutory threshold. The miner's answer and free aviationweather.gov METAR cross-check confirm no adverse conditions at departure. Operating carrier is EU/UK airline. Fully eligible for compensation review.";
           eligibleCompensationRange = isUKRoute ? "£260 – £520" : "€300 – €600";
           compensationNote = isUKRoute
             ? "Statutory arrival delay is 3h 42m (>3h threshold). Under UK261 Article 7(2)(c), for flights > 3,500 km with arrival delays between 3 and 4 hours, carrier may apply a 50% reduction down to £260 (full compensation is £520)."
@@ -1176,6 +1378,8 @@ export async function verifyFlightDisruption(
       isInconclusive: liveCheck.isInconclusive,
       isConflict: liveCheck.isConflict,
       citesFaaData: liveCheck.citesFaaData,
+      missingStructuredDisrupted: liveCheck.missingStructuredDisrupted,
+      metarHazards: detectMetarHazards(liveCheck.secondaryCrossCheck),
       tag: badge === "LIVE" ? "LIVE" : "SIMULATED",
     } : {
       departureAirport: airport,
@@ -1434,6 +1638,8 @@ export async function verifyFlightDisruption(
         ? "Conflict — Purchased answer reports a disruption, but the METAR shows normal conditions. Conflict, not treated as evidence either way."
         : verdict === "INSUFFICIENT_EVIDENCE"
         ? recommendationText || "Insufficient evidence"
+        : (weather!.metarHazards && weather!.metarHazards.length > 0) || (recommendationText && recommendationText.startsWith("METAR shows"))
+        ? recommendationText
         : "No adverse conditions reported";
     draftClaimLetter = `SkyClaim Airport Evidence Summary
 Airport: ${flight.origin}

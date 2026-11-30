@@ -77,11 +77,14 @@ export function formatClaimReport(res: SkyClaimResult): string {
   if (isAirportCheck) {
     const isDisrupted = res.verdict === "FAIL_CLOSED_WEATHER";
     const isInsufficient = res.verdict === "INSUFFICIENT_EVIDENCE";
-    const icon = isInsufficient ? "⚪" : isDisrupted ? "🟡" : "ℹ️";
+    const hasMetarHazards = Boolean(w.metarHazards && w.metarHazards.length > 0);
+    const icon = isInsufficient ? "⚪" : isDisrupted || hasMetarHazards ? "🟡" : "ℹ️";
     const statusText = isInsufficient
       ? res.recommendationText || "INSUFFICIENT EVIDENCE"
       : isDisrupted
       ? disruptionLabel
+      : hasMetarHazards
+      ? res.recommendationText
       : `No adverse conditions reported at ${f.origin}`;
     const checkedTime = res.timestamp ? res.timestamp.replace("T", " ").slice(0, 19) + " UTC" : f.flightDate;
 

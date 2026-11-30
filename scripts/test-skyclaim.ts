@@ -5,6 +5,8 @@ async function runTests() {
 
   const {
     verifyFlightDisruption,
+    normalizeDirectPreflightResponse,
+    detectMetarHazards,
     SKYCLAIM_PRESETS,
     SKYCLAIM_CONFIG,
     INITIAL_LEDGER,
@@ -250,11 +252,12 @@ async function runTests() {
   assert.strictEqual(solAbstain.verdict, baseAbstain.verdict, "Solana and Base must produce identical abstain verdict");
   assert.strictEqual(
     baseAbstain.recommendationText,
-    "METAR shows normal conditions. The purchased miner could not determine airspace status."
+    "METAR shows normal conditions. The purchased miner could not determine airspace status. The miner returned text but no structured disruption field, so SkyClaim does not treat it as a finding."
   );
   assert(!baseAbstain.recommendationText.includes("No adverse conditions reported"), "Abstain must never write No adverse conditions reported");
   assert(!formatClaimReport(solAbstain).includes("No adverse conditions reported"), "Bot abstain must never write No adverse conditions reported");
   assert(formatClaimReport(solAbstain).includes("The purchased miner could not determine airspace status"), "Bot abstain must explain miner could not determine status");
+  assert(formatClaimReport(solAbstain).includes("The miner returned text but no structured disruption field, so SkyClaim does not treat it as a finding."), "Bot abstain must include missing-field explanation");
   console.log(`  ✓ Abstain rule & parity passed: Base=${baseAbstain.verdict}, Solana=${solAbstain.verdict}`);
 
   // 12. Test Confirmed Disruption (disrupted=true + IFR hazard METAR) + Unverified Miner Wording
@@ -304,12 +307,76 @@ async function runTests() {
   console.log(`  ✓ Airport-only evidence summary passed across Base, Solana, and Telegram bot formatter`);
 
   // 14. Test Flight Check with disrupted=true + IFR METAR uses unverified miner disruption wording + keeps compensation range
-  console.log("[14/14] Testing Flight Check with disrupted=true + IFR METAR wording...");
+  console.log("[14/16] Testing Flight Check with disrupted=true + IFR METAR wording...");
   const flightDisrupted = await verifyFlightDisruption("BA179", todayStr, false, 15, true, "base", mockedDisruptedNode, ifrHazardMetar);
   assert.strictEqual(flightDisrupted.verdict, "FAIL_CLOSED_WEATHER", "Disrupted flight check with matching IFR METAR must return FAIL_CLOSED_WEATHER");
   assert(flightDisrupted.recommendationText.includes("Miner reports a disruption (unverified)"), "Flight disruption must say 'Miner reports a disruption (unverified)'");
   assert(flightDisrupted.eligibleCompensationRange.includes("£260 – £520"), "Flight check with carrier must preserve statutory range");
   console.log(`  ✓ Live flight disruption wording passed: ${flightDisrupted.verdict}`);
+
+  // 15. Test METAR Hazard Detection (gusts >= 25kt, precip, PRESFR, ceiling < 3000ft, vis < 5SM, TS)
+  console.log("[15/16] Testing METAR Hazard Detector when miner says On time...");
+  const gustRainPresfrMetar = {
+    source: "aviationweather.gov (FAA / NOAA Station Feeds)",
+    status: "CONSISTENT" as const,
+    departureFltCat: "VFR",
+    arrivalFltCat: "VFR",
+    departureVisibSm: 6,
+    departureWxString: "-RA",
+    departureRawOb: "METAR KJFK 300751Z 21023G34KT 6SM -RA FEW046 OVC060 12/09 A2983 RMK PRESFR",
+    arrivalRawOb: "METAR EGLL 300750Z 19008KT 9999 FEW026 10/09 Q1023",
+    details: "Secondary METAR verification: KJFK [VFR -RA] · EGLL [VFR].",
+    confidence: 0.98,
+  };
+  const hazardResBase = await verifyFlightDisruption("JFK", todayStr, false, 15, true, "base", mockedClearNode, gustRainPresfrMetar);
+  const hazardResSol = await verifyFlightDisruption("JFK", todayStr, false, 15, true, "solana", mockedClearNode, gustRainPresfrMetar);
+  assert(!hazardResBase.recommendationText.includes("No adverse conditions reported"), "Hazard METAR must never say No adverse conditions reported");
+  assert(hazardResBase.recommendationText.startsWith("METAR shows "), "Hazard METAR must start with METAR shows ...");
+  assert(hazardResBase.recommendationText.includes("gusts to 34 kt"), "Must detect >= 25kt gusts");
+  assert(hazardResBase.recommendationText.includes("light rain"), "Must detect precipitation");
+  assert(hazardResBase.recommendationText.includes("PRESFR"), "Must detect PRESFR");
+  assert(hazardResBase.recommendationText.includes("The purchased miner reports On time (unverified)."), "Must state miner status is unverified");
+  assert.strictEqual(hazardResSol.recommendationText, hazardResBase.recommendationText, "Solana and Base must match on METAR hazard text");
+  const botHazard = formatClaimReport(hazardResBase);
+  assert(!botHazard.includes("No adverse conditions reported"), "Telegram bot must not say No adverse conditions reported when METAR has hazards");
+  assert(botHazard.includes("METAR shows"), "Telegram bot must show METAR hazards");
+  const lowCeilVisTsHazards = detectMetarHazards({
+    source: "aviationweather.gov",
+    status: "CONSISTENT",
+    departureFltCat: "IFR",
+    departureVisibSm: 3,
+    departureWxString: "TSRA",
+    departureRawOb: "METAR KORD 300751Z 25018KT 3SM TSRA BKN018 OVC025 10/09 A2970",
+    details: "test",
+    confidence: 0.98,
+  });
+  assert(lowCeilVisTsHazards.some((h) => h.includes("thunderstorm")), "Must detect thunderstorm");
+  assert(lowCeilVisTsHazards.some((h) => h.includes("visibility 3 SM")), "Must detect visibility < 5 SM");
+  assert(lowCeilVisTsHazards.some((h) => h.includes("ceiling 1800 ft")), "Must detect ceiling < 3000 ft");
+  console.log("  ✓ METAR hazard detector passed for gusts, precip, PRESFR, visibility, ceiling, and thunderstorm");
+
+  // 16. Test Direct PREFLIGHT (20260828) normalization
+  console.log("[16/16] Testing Direct PREFLIGHT (20260828) FAA NAS normalization...");
+  const preflightNorm = normalizeDirectPreflightResponse(
+    {
+      airports: ["JFK"],
+      checked_at: "2026-11-30T08:50:01.872Z",
+      delay_minutes: 0,
+      disrupted: false,
+      reason: "No ground stop, ground delay, arrival or departure delay or closure is reported for JFK in the FAA's National Airspace System status (FAA status updated Mon Nov 30 08:49:28 2026 GMT).",
+      route_or_flight: "JFK",
+      source: "https://nasstatus.faa.gov/",
+      status: "Normal operations",
+      verdict: "found",
+    },
+    "JFK",
+    "0xtest"
+  );
+  const preflightCheck = await verifyFlightDisruption("JFK", todayStr, false, 15, true, "base", preflightNorm, vfrClearMetar);
+  assert.strictEqual(preflightCheck.receipt?.minerId, "20260828", "Must preserve PREFLIGHT miner ID 20260828");
+  assert.strictEqual(preflightCheck.weather.citesFaaData, true, "Must detect FAA data citation from PREFLIGHT");
+  assert.strictEqual(preflightCheck.verdict, "AIRPORT_EVIDENCE", "Clear PREFLIGHT + clear VFR METAR must return AIRPORT_EVIDENCE");
+  console.log("  ✓ Direct PREFLIGHT (20260828) normalization passed");
 
   console.log("\n=== ALL SKYCLAIM ACCEPTANCE TESTS PASSED DETERMINISTICALLY (100% GREEN) ===");
 }

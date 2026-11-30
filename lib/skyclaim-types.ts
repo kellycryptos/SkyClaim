@@ -118,6 +118,8 @@ export interface WeatherScreening {
   isInconclusive?: boolean;
   isConflict?: boolean;
   citesFaaData?: boolean;
+  missingStructuredDisrupted?: boolean;
+  metarHazards?: string[];
   tag: WeatherDataTag;
 }
 

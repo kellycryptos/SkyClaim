@@ -38,6 +38,8 @@ export async function GET() {
       solana: hasSolanaKey,
     },
     mode: hasEvmKey || hasSolanaKey ? "live-settlement-ready" : "zero-config-fixture-sandbox",
+    primaryMiner: "PREFLIGHT (20260828)",
+    verdictSafety: "conflict-abstain-metar-hazard",
     sandboxResilience: true,
     timestamp: new Date().toISOString(),
   });

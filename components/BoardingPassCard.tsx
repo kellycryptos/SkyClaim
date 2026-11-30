@@ -272,6 +272,8 @@ export function BoardingPassCard({
                       ? claim.weather?.citesFaaData
                         ? `FAA or weather disruption reported at ${claim.flight.origin}`
                         : `Miner reports a disruption (unverified) at ${claim.flight.origin}`
+                      : claim.weather?.metarHazards && claim.weather.metarHazards.length > 0
+                      ? claim.recommendationText
                       : `No adverse conditions reported at ${claim.flight.origin}`}
                   </div>
                   <div className="text-[11px] font-mono text-slate-400">
@@ -480,6 +482,8 @@ export function BoardingPassCard({
                   ? claim.recommendationText
                   : isContested
                   ? `${claim.weather?.citesFaaData ? "FAA or weather disruption reported." : "Miner reports a disruption (unverified)."} Enter a flight code and arrival delay to evaluate EU261/UK261 eligibility.`
+                  : claim.weather?.metarHazards && claim.weather.metarHazards.length > 0
+                  ? `${claim.recommendationText} Enter a flight code and arrival delay to evaluate EU261/UK261 eligibility.`
                   : `No adverse conditions reported at ${claim.flight.origin}. Enter a flight code and arrival delay to evaluate EU261/UK261 eligibility.`}
               </p>
             </div>
