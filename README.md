@@ -16,8 +16,8 @@
 > When transatlantic flights are delayed, airlines routinely allege "extraordinary weather circumstances" or air traffic control restrictions to deny EU261/UK261 claims. Passengers rarely have proof either way, and historical weather records are difficult to obtain months later.
 > 
 > SkyClaim queries decentralized Telegraph Protocol miners at the exact moment of disruption to secure immutable, on-chain evidence:
-> - **FAA Airspace & Ground Delays** from miner **`PREFLIGHT`** (ID: `20260828`, intent `TRAVEL_DISRUPTION_GENERAL`)
-> - **Contemporaneous Airport METAR Observations** from miner **`TxLens`** (ID: `9002`, intent `TRAVEL_TRANSIT_LOCK_GENERAL`)
+> - **FAA Airspace Disruption Status** (and METAR where the miner returns it) from **`ChainSight`** (ID: `302`) and **`PREFLIGHT`** (ID: `20260828`) on intent `TRAVEL_DISRUPTION_GENERAL`
+> - **Corridor Transit & Station Cross-Check** from **`TxLens`** (ID: `9002`, intent `TRAVEL_TRANSIT_LOCK_GENERAL`) plus independent station METAR feeds from `aviationweather.gov/api/data/metar`
 > 
 > Each query costs **$0.01 in testnet USDC** paid over HTTP 402 (`x402`), settled on **Base Sepolia** (primary evidenced rail) or **Solana Devnet** (native SVM x402 payment rail).
 
@@ -91,9 +91,10 @@ SkyClaim strictly enforces honest data boundaries. No preset or simulated mode e
 2. **Current US Conditions Only ($0 Spent on Past Dates or Non-US Hubs):** Live Telegraph miners index active, contemporaneous US airspace and weather conditions only. Past dates or non-US departure airports fail closed to `INSUFFICIENT_EVIDENCE` before payment (**$0.00** spent).
 3. **Delay Time Entered by the User:** SkyClaim audits whether an airline's extraordinary-circumstances weather defense holds up against contemporaneous observations. Flight delay duration (e.g., `3h 42m`) is entered by the user or provided by test fixtures — SkyClaim does not run an ADS-B flight tracker.
 4. **Not Legal Advice:** Statutory assessments and contested claim drafts are informational templates only and do not constitute legal advice.
-5. **Contemporaneous METAR & FAA Telemetry:** Queries Telegraph Protocol (`TRAVEL_DISRUPTION_GENERAL` / `TRAVEL_TRANSIT_LOCK_GENERAL`) and cross-checks against `aviationweather.gov/api/data/metar` (`CONSISTENT` vs `DISCREPANCY`).
-6. **Operating Metal Jurisdiction (Art. 3(1)(b)):** Ex-US departures are covered under EU261/UK261 only if operated by an EU or UK carrier. Non-EU metal ex-USA (e.g., `DL401`) is blocked before payment (**$0.00** spent).
-7. **UK261 Statutory Precision:** Long-haul flights (>3,500 km) on UK carriers carry a £260 – £520 statutory range (50% reduction under Art. 7(2)(c) for 3h–4h arrival delays).
+5. **FAA Airspace Status & METAR Cross-Check:** Live `/api/claim` queries purchase FAA airspace status (`disrupted`, `status`, `reason`) from `ChainSight` (ID `302`) on `TRAVEL_DISRUPTION_GENERAL` (and `TxLens` ID `9002` on `TRAVEL_TRANSIT_LOCK_GENERAL` via `npm run purchase:consumer-solana`), cross-checked against `aviationweather.gov/api/data/metar` (`CONSISTENT` vs `DISCREPANCY`).
+6. **Airport-Only Queries Show Evidence Summary Only:** Entering an airport code without a flight code and delay (e.g., `JFK`) returns an airport evidence summary (airport, UTC time checked, FAA status/METAR, miner, and receipt) without statutory eligibility or compensation ranges.
+7. **Operating Metal Jurisdiction (Art. 3(1)(b)):** Ex-US departures are covered under EU261/UK261 only if operated by an EU or UK carrier. Non-EU metal ex-USA (e.g., `DL401`) is blocked before payment (**$0.00** spent).
+8. **UK261 Statutory Precision:** Long-haul flights (>3,500 km) on UK carriers carry a £260 – £520 statutory range (50% reduction under Art. 7(2)(c) for 3h–4h arrival delays).
 
 ---
 
