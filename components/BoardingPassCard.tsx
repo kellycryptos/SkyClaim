@@ -31,24 +31,42 @@ export function BoardingPassCard({
   const [showRawJson, setShowRawJson] = useState(false);
   const [jsonCopied, setJsonCopied] = useState(false);
 
-  const isEligible = claim.verdict === "ELIGIBLE_FOR_CLAIM";
+  const isAirportCheck =
+    claim.verdict === "AIRPORT_EVIDENCE" ||
+    claim.flight.delayCategory === "AIRPORT_CHECK";
+  const isEligible = !isAirportCheck && claim.verdict === "ELIGIBLE_FOR_CLAIM";
   const isContested = claim.verdict === "FAIL_CLOSED_WEATHER";
   const isIneligible = claim.verdict === "INELIGIBLE";
+  const isEvidenceClear = isAirportCheck && claim.verdict === "AIRPORT_EVIDENCE";
 
-  // Map verdict to the 3 canonical stamps
-  const stamp = isEligible ? "CLEARED" : isIneligible ? "DENIED" : "HOLD";
+  // Map verdict to canonical stamps
+  const stamp = isAirportCheck
+    ? isContested
+      ? "DISRUPTED"
+      : claim.verdict === "INSUFFICIENT_EVIDENCE"
+      ? "HOLD"
+      : "CHECKED"
+    : isEligible
+    ? "CLEARED"
+    : isIneligible
+    ? "DENIED"
+    : "HOLD";
 
-  const stampColor = isEligible
+  const stampColor = isEligible || isEvidenceClear
     ? "border-[#34D399] text-[#34D399] bg-[#34D399]/10 shadow-[#34D399]/10"
     : isIneligible
     ? "border-[#F87171] text-[#F87171] bg-[#F87171]/10 shadow-[#F87171]/10"
     : "border-[#FBBF24] text-[#FBBF24] bg-[#FBBF24]/10 shadow-[#FBBF24]/10";
 
   // Format one-line reason
-  const oneLineReason = isEligible
+  const oneLineReason = isAirportCheck
+    ? claim.recommendationText
+    : isEligible
     ? "No adverse weather at departure in the contemporaneous METAR"
     : isIneligible
     ? "Non-EU operating carrier on US departure (excluded under EU261 Art. 3(1)(b))"
+    : claim.badge === "LIVE"
+    ? "FAA or weather disruption reported · Art. 5(3) extraordinary circumstances risk"
     : "Departure storm alert flagged · Art. 5(3) extraordinary circumstances risk";
 
   const isSolana =
@@ -234,24 +252,40 @@ export function BoardingPassCard({
                 </p>
               </div>
 
-              {/* Compensation Amount */}
-              <div className="pt-2 border-t border-white/[0.08] space-y-1">
-                <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                  {claim.statutoryRegulation === "UK261"
-                    ? "UK261 Statutory Claim (GBP)"
-                    : "EU261 Statutory Claim (EUR)"}
+              {/* Compensation Amount (Hidden on airport-only evidence checks) */}
+              {isAirportCheck ? (
+                <div className="pt-2 border-t border-white/[0.08] space-y-1.5">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                    Airport Evidence Summary
+                  </div>
+                  <div className="text-sm font-bold font-mono text-white leading-snug">
+                    {isContested
+                      ? `FAA or weather disruption reported at ${claim.flight.origin}`
+                      : `No adverse conditions reported at ${claim.flight.origin}`}
+                  </div>
+                  <div className="text-[11px] font-mono text-slate-400">
+                    Checked {claim.timestamp ? claim.timestamp.replace("T", " ").slice(0, 19) + " UTC" : claim.flight.flightDate} · Enter flight &amp; delay for eligibility
+                  </div>
                 </div>
-                <div className="text-3xl sm:text-4xl font-extrabold font-mono text-white tracking-tight tabular-nums">
-                  {claim.eligibleCompensationRange}
+              ) : (
+                <div className="pt-2 border-t border-white/[0.08] space-y-1">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                    {claim.statutoryRegulation === "UK261"
+                      ? "UK261 Statutory Claim (GBP)"
+                      : "EU261 Statutory Claim (EUR)"}
+                  </div>
+                  <div className="text-3xl sm:text-4xl font-extrabold font-mono text-white tracking-tight tabular-nums">
+                    {claim.eligibleCompensationRange}
+                  </div>
+                  <div className="text-[11px] font-mono text-slate-400">
+                    {isEligible
+                      ? "Statutory Payout (Art. 7)"
+                      : isIneligible
+                      ? "$0 spent · Telemetry bypassed"
+                      : "Subject to Art. 5(3) airline defense"}
+                  </div>
                 </div>
-                <div className="text-[11px] font-mono text-slate-400">
-                  {isEligible
-                    ? "Statutory Payout (Art. 7)"
-                    : isIneligible
-                    ? "$0 spent · Telemetry bypassed"
-                    : "Subject to Art. 5(3) airline defense"}
-                </div>
-              </div>
+              )}
             </div>
 
             {/* Decorative Barcode Stub */}
@@ -328,7 +362,7 @@ export function BoardingPassCard({
           <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.04]">
             <span className="text-[10px] text-slate-500 uppercase block">Miner ID</span>
             <span className="text-white font-medium truncate block mt-0.5">
-              {claim.receipt?.minerName || (isLive ? "TxLens (9002)" : "PREFLIGHT (20260828)")}
+              {claim.receipt ? `${claim.receipt.minerName} (${claim.receipt.minerId})` : "PREFLIGHT (20260828)"}
             </span>
           </div>
 
@@ -421,7 +455,55 @@ export function BoardingPassCard({
       </div>
 
       {/* ── ACTION FOOTER / HONESTY EXPLANATION ── */}
-      {isEligible ? (
+      {isAirportCheck ? (
+        /* AIRPORT-ONLY CHECK: Evidence summary only (no eligibility or compensation range) */
+        <div className="rounded-2xl bg-[#0A0F1F] border border-cyan-500/20 p-5 shadow-xl space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h4 className="text-sm font-mono font-semibold text-white flex items-center gap-2">
+                <span className={`h-2 w-2 rounded-full ${isContested ? "bg-[#FBBF24]" : "bg-[#34D399]"}`} />
+                <span>Airport Evidence Record ({claim.flight.origin})</span>
+              </h4>
+              <p className="text-xs text-slate-400 font-sans mt-0.5">
+                {isContested
+                  ? "FAA or weather disruption reported. Enter a flight code and arrival delay to evaluate EU261/UK261 eligibility."
+                  : `No adverse conditions reported at ${claim.flight.origin}. Enter a flight code and arrival delay to evaluate EU261/UK261 eligibility.`}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2.5 shrink-0">
+              <button
+                onClick={onCopyLetter}
+                className="flex items-center gap-1.5 py-2 px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.1] text-xs font-semibold text-white transition cursor-pointer"
+              >
+                {letterCopied ? (
+                  <>
+                    <Check className="h-4 w-4 text-[#34D399]" />
+                    <span className="text-[#34D399]">Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-4 w-4 text-slate-400" />
+                    <span>Copy Evidence</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                onClick={onDownloadPackage}
+                className="flex items-center gap-1.5 py-2 px-4 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-black font-semibold text-xs transition shadow-lg shadow-cyan-600/30 cursor-pointer"
+              >
+                <Download className="h-4 w-4 text-black" />
+                <span>Download Evidence</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-[#070B14] border border-white/[0.06] p-4 text-xs font-mono text-slate-300 max-h-56 overflow-y-auto whitespace-pre-wrap leading-relaxed">
+            {claim.draftClaimLetter || claim.verdictRationale}
+          </div>
+        </div>
+      ) : isEligible ? (
         /* CLEARED FLIGHT: Show Copy Claim Letter & Download Package */
         <div className="rounded-2xl bg-[#0A0F1F] border border-[#34D399]/20 p-5 shadow-xl space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -493,10 +575,14 @@ export function BoardingPassCard({
             <AlertTriangle className="h-5 w-5 text-[#FBBF24] shrink-0 mt-0.5" />
             <div className="space-y-1">
               <h4 className="text-sm font-mono font-semibold text-white">
-                Why this claim is on hold: Convective Weather Alert Flagged
+                {claim.badge === "LIVE"
+                  ? "Why this claim is on hold: FAA or weather disruption reported"
+                  : "Why this claim is on hold: Convective Weather Alert Flagged"}
               </h4>
               <p className="text-xs text-slate-300 leading-relaxed font-sans">
-                A severe meteorological alert was recorded at the departure corridor. The carrier will invoke Article 5(3) extraordinary circumstances. Claim letter generation is suspended until secondary peer airport departure records verify whether other flights operated on schedule.
+                {claim.badge === "LIVE"
+                  ? "An FAA or weather disruption was reported at the departure corridor. The carrier may invoke Article 5(3) extraordinary circumstances. Claim letter generation is suspended until peer departure records verify whether other flights operated on schedule."
+                  : "A severe meteorological alert was recorded at the departure corridor. The carrier will invoke Article 5(3) extraordinary circumstances. Claim letter generation is suspended until secondary peer airport departure records verify whether other flights operated on schedule."}
               </p>
               <div className="pt-2 text-xs text-slate-400 font-sans border-t border-white/[0.06]">
                 <strong className="text-slate-200">What would change the verdict:</strong> Demonstrating that other commercial flights departed the same corridor within the scheduled window without cancellation creates grounds to challenge the airline&apos;s Article 5(3) extraordinary circumstances defense.

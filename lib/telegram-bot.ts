@@ -48,13 +48,54 @@ export async function callClaimApi(
 }
 
 /**
- * Formats a clean, executive Telegram audit card.
+ * Formats a clean, executive Telegram audit card (or airport evidence summary when no flight/delay is provided).
  */
-function formatClaimReport(res: SkyClaimResult): string {
+export function formatClaimReport(res: SkyClaimResult): string {
   const f = res.flight;
   const w = res.weather;
   const delayH = Math.floor(f.arrivalDelayMinutes / 60);
   const delayM = f.arrivalDelayMinutes % 60;
+  const isAirportCheck = res.verdict === "AIRPORT_EVIDENCE" || f.delayCategory === "AIRPORT_CHECK";
+
+  const depWeather = cleanTelegramText(w.departureWeather) || "No adverse conditions reported";
+  const arrWeather = cleanTelegramText(w.arrivalWeather) || "Clear corridor";
+  const metarLine = w.secondaryCrossCheck?.departureRawOb || arrWeather;
+  const authority = cleanTelegramText(w.sourceAuthority) || "Telegraph Protocol";
+  const isSolana = res.receipt?.network === "solana";
+  const explorerUrl = res.receipt?.explorerUrl || res.receipt?.basescanUrl;
+  const receiptBlock = res.receipt?.txHash
+    ? `🔗 *Oracle Settlement:* [${isSolana ? "Solana Devnet Proof" : "Base Sepolia Proof"}](${explorerUrl})\n• *Miner:* ${res.receipt.minerName} (ID: ${res.receipt.minerId})\n• *Cost:* $${res.receipt.costUsd || 0.01} USDC\n• *Tx Hash:* \`${res.receipt.txHash}\``
+    : `🔗 *Evidentiary Standard:* Telegraph Protocol (${res.badge})`;
+
+  if (isAirportCheck) {
+    const isDisrupted = res.verdict === "FAIL_CLOSED_WEATHER";
+    const isInsufficient = res.verdict === "INSUFFICIENT_EVIDENCE";
+    const icon = isInsufficient ? "⚪" : isDisrupted ? "🟡" : "ℹ️";
+    const statusText = isInsufficient
+      ? "INSUFFICIENT EVIDENCE"
+      : isDisrupted
+      ? "FAA or weather disruption reported"
+      : `No adverse conditions reported at ${f.origin}`;
+    const checkedTime = res.timestamp ? res.timestamp.replace("T", " ").slice(0, 19) + " UTC" : f.flightDate;
+
+    return `
+${icon} *SkyClaim Airport Evidence Summary*
+*Data Badge:* \`${res.badge}\`
+
+*Airport:* \`${f.origin}\`
+*Time Checked:* \`${checkedTime}\`
+*Status:* *${statusText}*
+
+🌤 *FAA Airspace & METAR Evidence:*
+• *FAA Status (${w.departureAirport}):* ${depWeather}
+• *METAR (${w.secondaryCrossCheck?.source || "NOAA/FAA"}):* \`${metarLine}\`
+• *Authority:* ${authority}
+
+${receiptBlock}
+
+_Airport-only check: enter a flight code and arrival delay to evaluate EU261/UK261 eligibility._
+`.trim();
+  }
 
   let badgeEmoji = "🟢";
   let verdictHeader = "ELIGIBLE FOR STATUTORY COMPENSATION";
@@ -68,8 +109,11 @@ function formatClaimReport(res: SkyClaimResult): string {
       : "Arrival delay is below statutory 3-hour threshold";
   } else if (res.verdict === "FAIL_CLOSED_WEATHER") {
     badgeEmoji = "🟡";
-    verdictHeader = "CONTESTED · WEATHER DEFENSE RISK";
-    defenseVerdict = "Severe weather condition identified · Airline will assert Art. 5(3) defense";
+    verdictHeader = res.badge === "LIVE" ? "CONTESTED · FAA OR WEATHER DISRUPTION" : "CONTESTED · WEATHER DEFENSE RISK";
+    defenseVerdict =
+      res.badge === "LIVE"
+        ? "FAA or weather disruption reported · Airline may assert Art. 5(3) defense"
+        : "Severe weather condition identified · Airline will assert Art. 5(3) defense";
   } else if (res.verdict === "INSUFFICIENT_EVIDENCE") {
     badgeEmoji = "⚪";
     verdictHeader = "UNDER REVIEW · INSUFFICIENT TELEMETRY";
@@ -79,10 +123,6 @@ function formatClaimReport(res: SkyClaimResult): string {
       ? "Non-US departure airport unindexed by NWS stations · Live coverage is US-only"
       : "Telemetry streams inconclusive · Station cross-check required";
   }
-
-  const depWeather = cleanTelegramText(w.departureWeather) || "Clear corridor";
-  const arrWeather = cleanTelegramText(w.arrivalWeather) || "Clear corridor";
-  const authority = cleanTelegramText(w.sourceAuthority) || "Telegraph Atmospheric Telemetry";
 
   let compensation = res.eligibleCompensationRange
     .replace(/\(to be checked under Art. 7\(2\)\)/g, "(Art. 7(2) 50% rule)")
@@ -103,12 +143,12 @@ ${badgeEmoji} *SkyClaim Telemetry & Statutory Audit*
 • *Entitlement:* \`${compensation}\`
 • *Carrier Defense:* ${defenseVerdict}
 
-🌤 *METAR Observations & Corridor Audit:*
+🌤 *FAA Airspace & METAR Observations:*
 • *Departure (${w.departureAirport}):* ${depWeather}
 • *Arrival (${w.arrivalAirport}):* ${arrWeather}
 • *Authority:* ${authority}
 
-${res.receipt?.txHash ? `🔗 *Oracle Settlement:* [Base Sepolia Proof](${res.receipt.basescanUrl})\n• *Miner:* ${res.receipt.minerName} (ID: ${res.receipt.minerId})\n• *Cost:* $${res.receipt.costUsd || 0.01} USDC\n• *Tx Hash:* \`${res.receipt.txHash}\`` : `🔗 *Evidentiary Standard:* Telegraph Protocol (${res.badge})`}
+${receiptBlock}
 `.trim();
 }
 
@@ -143,8 +183,10 @@ export async function handleClaimExecution(
     // Fast-path evaluation
     const res = await verifyFlightDisruption(cleanFlight, flightDate);
     const reportText = formatClaimReport(res);
+    const isAirportCheck = res.verdict === "AIRPORT_EVIDENCE" || res.flight.delayCategory === "AIRPORT_CHECK";
     const isEligibleOrContested =
-      res.verdict === "ELIGIBLE_FOR_CLAIM" || res.verdict === "FAIL_CLOSED_WEATHER";
+      !isAirportCheck &&
+      (res.verdict === "ELIGIBLE_FOR_CLAIM" || res.verdict === "FAIL_CLOSED_WEATHER");
 
     const keyboard = buildClaimActionKeyboard(cleanFlight, isEligibleOrContested);
 
@@ -284,7 +326,7 @@ SkyClaim screens arrival delays against airline weather defenses by querying dec
 • *Network:* Base Sepolia (Chain ID 84532)
 • *Diamond Contract:* \`${SKYCLAIM_CONFIG.diamondAddress}\`
 • *Circle USDC (x402 Gate):* \`${SKYCLAIM_CONFIG.usdcAddress}\`
-• *Supported Intent:* \`TRAVEL_TRANSIT_LOCK_GENERAL\` (PREFLIGHT 20260828, TxLens 9002)
+• *Supported Intents:* \`TRAVEL_DISRUPTION_GENERAL\` (ChainSight 302, PREFLIGHT 20260828) · \`TRAVEL_TRANSIT_LOCK_GENERAL\` (TxLens 9002)
 • *Audit Status:* Active & Verified
 `.trim();
 

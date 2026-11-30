@@ -168,6 +168,73 @@ async function runTests() {
   );
   console.log(`  ✓ Historical non-US fail-closed verified: ${resPast.verdict} (${resPast.eligibleCompensationRange})`);
 
+  // 10. Test Base vs Solana Rail Parity with mocked disrupted=true response
+  console.log("[10/12] Testing Base vs Solana Rail Parity (mocked disrupted=true)...");
+  const { formatClaimReport } = await import("../lib/telegram-bot");
+  const todayStr = new Date().toISOString().split("T")[0];
+  const mockedDisruptedNode = {
+    miner_id: "302",
+    miner_name: "ChainSight — Universal Intelligence & Data Oracle",
+    intent: "TRAVEL_DISRUPTION_GENERAL",
+    cost_usd: 0.01,
+    signal_hash: "0xmocksignaldisrupted",
+    result: {
+      route_or_flight: "JFK",
+      disrupted: true,
+      status: "Delayed",
+      delay_minutes: null,
+      reason: "Ongoing severe thunderstorms in the New York area are causing runway closures at JFK Airport.",
+    },
+  };
+  const baseDisrupted = await verifyFlightDisruption("JFK", todayStr, false, 15, true, "base", mockedDisruptedNode);
+  const solDisrupted = await verifyFlightDisruption("JFK", todayStr, false, 15, true, "solana", mockedDisruptedNode);
+  assert.strictEqual(baseDisrupted.verdict, "FAIL_CLOSED_WEATHER", "Base disrupted=true must return FAIL_CLOSED_WEATHER");
+  assert.strictEqual(solDisrupted.verdict, baseDisrupted.verdict, "Solana and Base must produce identical verdict when disrupted=true");
+  assert.strictEqual(solDisrupted.weather.hasSevereStormAlert, true, "Solana must flag hasSevereStormAlert=true when disrupted=true");
+  assert(baseDisrupted.recommendationText.includes("FAA or weather disruption reported"), "Base airport disruption must say 'FAA or weather disruption reported'");
+  assert(solDisrupted.recommendationText.includes("FAA or weather disruption reported"), "Solana airport disruption must say 'FAA or weather disruption reported'");
+  assert(!baseDisrupted.eligibleCompensationRange.includes("€") && !baseDisrupted.eligibleCompensationRange.includes("£"), "Airport check must hide compensation range");
+  assert(!solDisrupted.eligibleCompensationRange.includes("€") && !solDisrupted.eligibleCompensationRange.includes("£"), "Solana airport check must hide compensation range");
+  console.log(`  ✓ Rail parity passed: Base=${baseDisrupted.verdict}, Solana=${solDisrupted.verdict}`);
+
+  // 11. Test Airport-Only Evidence Summary (no ELIGIBLE wording or compensation range) on API + Telegram Bot
+  console.log("[11/12] Testing Airport-Only Evidence Summary (clear conditions, Base & Solana + Bot)...");
+  const mockedClearNode = {
+    miner_id: "302",
+    miner_name: "ChainSight — Universal Intelligence & Data Oracle",
+    intent: "TRAVEL_DISRUPTION_GENERAL",
+    cost_usd: 0.01,
+    signal_hash: "0xmocksignalclear",
+    result: {
+      route_or_flight: "ATL",
+      disrupted: false,
+      status: "On time",
+      delay_minutes: 0,
+      reason: "Current weather and air-traffic conditions at ATL are normal.",
+    },
+  };
+  const baseClear = await verifyFlightDisruption("ATL", todayStr, false, 15, true, "base", mockedClearNode);
+  const solClear = await verifyFlightDisruption("ATL", todayStr, false, 15, true, "solana", mockedClearNode);
+  assert.strictEqual(baseClear.verdict, "AIRPORT_EVIDENCE", "Clear airport-only query must return AIRPORT_EVIDENCE");
+  assert.strictEqual(solClear.verdict, "AIRPORT_EVIDENCE", "Solana clear airport-only query must also return AIRPORT_EVIDENCE");
+  assert(!baseClear.verdict.includes("ELIGIBLE"), "Airport-only verdict must not contain ELIGIBLE");
+  assert(!baseClear.eligibleCompensationRange.includes("€") && !baseClear.eligibleCompensationRange.includes("£"), "Clear airport check must hide € / £ compensation range");
+  assert(!baseClear.draftClaimLetter.includes("Eligible Compensation"), "Airport-only summary must not include statutory compensation demand text");
+  assert(baseClear.recommendationText.includes("No adverse conditions reported at ATL"), "Airport-only summary must state no adverse conditions reported");
+  const botClearMsg = formatClaimReport(baseClear);
+  assert(!botClearMsg.includes("ELIGIBLE FOR STATUTORY"), "Telegram bot airport-only reply must hide ELIGIBLE wording");
+  assert(!botClearMsg.includes("Entitlement:"), "Telegram bot airport-only reply must hide Entitlement compensation range");
+  assert(botClearMsg.includes("No adverse conditions reported at ATL"), "Telegram bot airport-only reply must show evidence summary");
+  console.log(`  ✓ Airport-only evidence summary passed across Base, Solana, and Telegram bot formatter`);
+
+  // 12. Test Flight Check with disrupted=true uses FAA or weather disruption wording + keeps compensation range
+  console.log("[12/12] Testing Flight Check with FAA disrupted=true wording...");
+  const flightDisrupted = await verifyFlightDisruption("BA179", todayStr, false, 15, true, "base", mockedDisruptedNode);
+  assert.strictEqual(flightDisrupted.verdict, "FAIL_CLOSED_WEATHER", "Disrupted flight check must return FAIL_CLOSED_WEATHER");
+  assert(flightDisrupted.recommendationText.includes("FAA or weather disruption reported"), "Flight disruption must say 'FAA or weather disruption reported'");
+  assert(flightDisrupted.eligibleCompensationRange.includes("£260 – £520"), "Flight check with carrier must preserve statutory range");
+  console.log(`  ✓ Live flight disruption wording passed: ${flightDisrupted.verdict}`);
+
   console.log("\n=== ALL SKYCLAIM ACCEPTANCE TESTS PASSED DETERMINISTICALLY (100% GREEN) ===");
 }
 

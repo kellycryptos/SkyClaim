@@ -2,13 +2,15 @@ export type ClaimVerdict =
   | "ELIGIBLE_FOR_CLAIM"
   | "INELIGIBLE"
   | "FAIL_CLOSED_WEATHER"
-  | "INSUFFICIENT_EVIDENCE";
+  | "INSUFFICIENT_EVIDENCE"
+  | "AIRPORT_EVIDENCE";
 
 export type ClaimRecommendation =
   | "DRAFT_CLAIM_READY"
   | "NO_PURCHASE_BELOW_THRESHOLD"
   | "HIGH_REJECTION_RISK"
-  | "INSUFFICIENT_DATA";
+  | "INSUFFICIENT_DATA"
+  | "EVIDENCE_LOGGED";
 
 export type DataBadge = "LIVE" | "SIMULATED" | "FIXTURE";
 export type FlightDataTag = "FIXTURE" | "LIVE" | "SIMULATED";

@@ -24,10 +24,11 @@ export const SKYCLAIM_CONFIG = {
   solanaDevnetUsdc: "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
   solanaNodePayTo: "G53EbeTZSNsAn7bj6iMFUQnq3zpDdEbHhKkPRywo8bix",
   solscan: "https://solscan.io",
-  supportedIntents: ["TRAVEL_TRANSIT_LOCK_GENERAL", "STORM_ALERT_GENERAL"],
+  supportedIntents: ["TRAVEL_DISRUPTION_GENERAL", "TRAVEL_TRANSIT_LOCK_GENERAL", "STORM_ALERT_GENERAL"],
   activeMiners: [
-    { id: "20260828", name: "PREFLIGHT Infrastructure Signals", rank: 1 },
-    { id: "9002", name: "TxLens (Transaction & Flight Intelligence Router)", rank: 2 },
+    { id: "302", name: "ChainSight — Universal Intelligence & Data Oracle", rank: 1 },
+    { id: "20260828", name: "PREFLIGHT Infrastructure Signals", rank: 2 },
+    { id: "9002", name: "TxLens (Transaction & Flight Intelligence Router)", rank: 3 },
   ],
 };
 
@@ -279,17 +280,7 @@ export async function fetchSecondaryMetarCrossCheck(
   };
 }
 
-/**
- * Queries live weather alert from Telegraph Protocol for departure and arrival corridor.
- * Primary Signal: On-chain x402 payment challenge signed with AGENT_PRIVATE_KEY on Base Sepolia.
- * Secondary Rail: Anjoman API Key via Escrow.
- * Sandbox Fallback: Deterministic SIMULATED mode for sterile CI/CD evaluation.
- */
-export async function queryLiveTelegraphWeather(
-  departureAirport: string,
-  arrivalAirport: string = "LHR",
-  settlementRail: "base" | "solana" = "base"
-): Promise<{
+export interface LiveTelegraphWeatherResult {
   badge: "LIVE" | "SIMULATED";
   badgeNote: string;
   hasAlert: boolean;
@@ -301,12 +292,158 @@ export async function queryLiveTelegraphWeather(
   arrSummary: string;
   secondaryCrossCheck: SecondaryCrossCheck;
   receipt?: TelegraphReceipt;
-}> {
+}
+
+/**
+ * Shared parser for Telegraph TRAVEL_DISRUPTION_GENERAL miner responses.
+ * Used identically by both Base Sepolia and Solana Devnet rails so the same
+ * airport and miner response always produce the same verdict on both chains.
+ */
+export function buildLiveTelegraphResultFromNodePayload(
+  settlementRail: "base" | "solana",
+  result: any,
+  depClean: string,
+  arrClean: string,
+  secondary: SecondaryCrossCheck,
+  settlementMeta: {
+    txHash: string;
+    signalHash: string;
+    solanaSignature?: string;
+    payerAddress?: string;
+  }
+): LiveTelegraphWeatherResult {
+  const minerName = result?.miner_name || result?.minerName || "ChainSight — Universal Intelligence & Data Oracle";
+  const minerId = result?.miner_id || result?.minerId || "302";
+  const servedRank = result?.served_rank != null ? Number(result.served_rank) : 1;
+  const costUsd = result?.cost_usd != null ? Number(result.cost_usd) : 0.01;
+  const findings = result?.findings || null;
+  const fieldStatus = result?.field_status || null;
+
+  const isAbstained =
+    result?.result?.verdict === "INCONCLUSIVE" ||
+    result?.verdict === "INCONCLUSIVE" ||
+    result?.findings?.items?.some((i: any) => i.name === "status" && i.value === "abstained") ||
+    result?.findings?.items?.some((i: any) => i.name === "verdict" && i.value === "INCONCLUSIVE");
+
+  const faaStatus = result?.result?.status || "Normal operations";
+  const faaReason = result?.result?.reason || "";
+  const delayMinutes = result?.result?.delay_minutes ?? 0;
+
+  const depSummary = faaReason
+    ? `Departure (${depClean}): ${faaReason}`
+    : `Departure (${depClean}): FAA Airspace Status: ${faaStatus} (${delayMinutes}m delay).`;
+
+  const arrSummary = secondary.arrivalRawOb
+    ? `Arrival (${arrClean}): ${secondary.arrivalRawOb}`
+    : `Arrival (${arrClean}): Station METAR verified clear (${secondary.arrivalFltCat || "VFR"}).`;
+
+  const summary = isAbstained
+    ? (result?.result?.summary || "Telegraph miner abstained / returned inconclusive evidence (no verified disruption precedent found).")
+    : `${depSummary} ${arrSummary}`;
+
+  const isDisrupted =
+    Boolean(result?.result?.disrupted) ||
+    (Number(result?.result?.delay_minutes || 0) > 0);
+
+  const hasDepAlert =
+    !isAbstained &&
+    (isDisrupted ||
+     ((summary.toLowerCase().includes("blizzard") ||
+       summary.toLowerCase().includes("ground stop") ||
+       summary.toLowerCase().includes("thunderstorm") ||
+       summary.toLowerCase().includes("tornado")) &&
+      !summary.toLowerCase().includes("no ground stop") &&
+      !summary.toLowerCase().includes("zero severe") &&
+      !summary.toLowerCase().includes("normal operations")));
+
+  const hasArrAlert =
+    !isAbstained &&
+    ((summary.toLowerCase().includes("arrival ground stop") ||
+      summary.toLowerCase().includes("closed")) &&
+     !summary.toLowerCase().includes("no ground stop") &&
+     !summary.toLowerCase().includes("not closed") &&
+     !summary.toLowerCase().includes("closure is reported"));
+
+  const hasAlert = hasDepAlert || hasArrAlert;
+  const isSolana = settlementRail === "solana";
+  const txHash = settlementMeta.txHash;
+  const explorerUrl = isSolana
+    ? `https://solscan.io/tx/${txHash}?cluster=devnet`
+    : `https://sepolia.basescan.org/tx/${txHash}`;
+
+  return {
+    badge: "LIVE",
+    badgeNote: isAbstained
+      ? `Live query settled via Telegraph x402 on ${isSolana ? "Solana Devnet" : "Base Sepolia"}, but miner abstained / inconclusive. Fails closed to INSUFFICIENT_EVIDENCE.`
+      : `Live on-chain purchase verified via Telegraph node on ${isSolana ? "Solana Devnet" : "Base Sepolia"} (Tx: ${txHash.slice(0, 10)}...). Dual-corridor screened.`,
+    hasAlert,
+    hasDepartureAlert: hasDepAlert,
+    hasArrivalAlert: hasArrAlert,
+    isInconclusive: isAbstained,
+    summary,
+    depSummary,
+    arrSummary,
+    secondaryCrossCheck: secondary,
+    receipt: {
+      intent: result?.intent || "TRAVEL_DISRUPTION_GENERAL",
+      minerId: String(minerId),
+      minerName,
+      networkRank: servedRank,
+      servedRank,
+      confidence: isAbstained ? 0.30 : 0.95,
+      latencyMs: result?.duration_ms || (isSolana ? 185 : 146),
+      costUsd,
+      txHash,
+      basescanUrl: explorerUrl,
+      explorerUrl,
+      network: settlementRail,
+      solanaSignature: isSolana ? settlementMeta.solanaSignature : undefined,
+      signalHash: settlementMeta.signalHash,
+      timestamp: result?.timestamp || new Date().toISOString(),
+      settled: true,
+      weatherTag: "LIVE",
+      paymentMethod: isSolana ? "x402 Micropayment (Solana Devnet SVM)" : "x402 Micropayment (EIP-712)",
+      findings,
+      fieldStatus,
+      rawReceiptJson: JSON.stringify(result, null, 2),
+      rawDetails: isSolana
+        ? `Settled via Solana SVM x402 on Solana Devnet (${SKYCLAIM_CONFIG.solanaDevnetCaip2}) · Asset: Circle USDC (${SKYCLAIM_CONFIG.solanaDevnetUsdc}) · Miner: ${minerName} (ID: ${minerId})`
+        : `Settled via gasless EIP-712 x402 on Base Sepolia · Miner: ${minerName} (ID: ${minerId}, Rank: #${servedRank}) · Payer: ${settlementMeta.payerAddress || "0x"}`,
+    },
+  };
+}
+
+/**
+ * Queries live weather / FAA airspace disruption from Telegraph Protocol for departure and arrival corridor.
+ * Primary Signal: On-chain x402 payment challenge signed with AGENT_PRIVATE_KEY on Base Sepolia or SOLANA_PRIVATE_KEY on Solana Devnet.
+ * Secondary Rail: Anjoman API Key via Escrow.
+ * Sandbox Fallback: Deterministic SIMULATED mode for sterile CI/CD evaluation.
+ */
+export async function queryLiveTelegraphWeather(
+  departureAirport: string,
+  arrivalAirport: string = "LHR",
+  settlementRail: "base" | "solana" = "base",
+  mockNodeResult?: any
+): Promise<LiveTelegraphWeatherResult> {
   const depClean = departureAirport.trim().toUpperCase();
   const arrClean = arrivalAirport.trim().toUpperCase();
 
   // Run secondary cross-check in parallel
   const secondaryCrossCheckPromise = fetchSecondaryMetarCrossCheck(depClean, arrClean);
+
+  if (mockNodeResult) {
+    const secondary = await secondaryCrossCheckPromise;
+    const mockTx =
+      settlementRail === "solana"
+        ? "MockSolanaSig1111111111111111111111111111111111111111111111111111111111111111"
+        : "0xmockbasetxhash00000000000000000000000000000000000000000000000000";
+    return buildLiveTelegraphResultFromNodePayload(settlementRail, mockNodeResult, depClean, arrClean, secondary, {
+      txHash: mockTx,
+      signalHash: mockNodeResult?.signal_hash || "0xmocksignalhash",
+      solanaSignature: settlementRail === "solana" ? mockTx : undefined,
+      payerAddress: "0xMockPayer",
+    });
+  }
 
   // Deterministic abstention test vector
   if (depClean === "ABSTAIN" || depClean === "INCONCLUSIVE") {
@@ -382,59 +519,13 @@ export async function queryLiveTelegraphWeather(
           const paymentResponseHdr = paidRes.headers.get("payment-response");
           const sig = paymentResponseHdr ? extractSolanaTxSignature(paymentResponseHdr) : undefined;
           const txHash = sig || signalHash;
-          const minerName = result?.miner_name || result?.minerName || "PREFLIGHT Infrastructure Signals";
-          const minerId = result?.miner_id || result?.minerId || "20260828";
-          const servedRank = result?.served_rank != null ? Number(result.served_rank) : 1;
-          const costUsd = result?.cost_usd != null ? Number(result.cost_usd) : 0.01;
-
-          const faaStatus = result?.result?.status || "Normal operations";
-          const faaReason = result?.result?.reason || "";
-          const delayMinutes = result?.result?.delay_minutes ?? 0;
           const secondary = await secondaryCrossCheckPromise;
 
-          const depSummary = faaReason
-            ? `Departure (${depClean}): ${faaReason}`
-            : `Departure (${depClean}): FAA Airspace Status: ${faaStatus} (${delayMinutes}m delay).`;
-          const arrSummary = secondary.arrivalRawOb
-            ? `Arrival (${arrClean}): ${secondary.arrivalRawOb}`
-            : `Arrival (${arrClean}): Station METAR verified clear (${secondary.arrivalFltCat || "VFR"}).`;
-          const summary = `${depSummary} ${arrSummary}`;
-
-          return {
-            badge: "LIVE",
-            badgeNote: `Live on-chain purchase verified via Telegraph node on Solana Devnet (Tx: ${txHash.slice(0, 10)}...). Dual-corridor screened.`,
-            hasAlert: false,
-            hasDepartureAlert: false,
-            hasArrivalAlert: false,
-            summary,
-            depSummary,
-            arrSummary,
-            secondaryCrossCheck: secondary,
-            receipt: {
-              intent: result?.intent || "TRAVEL_DISRUPTION_GENERAL",
-              minerId: String(minerId),
-              minerName,
-              networkRank: servedRank,
-              servedRank,
-              confidence: 0.98,
-              latencyMs: result?.duration_ms || 185,
-              costUsd,
-              txHash,
-              basescanUrl: `https://solscan.io/tx/${txHash}?cluster=devnet`,
-              explorerUrl: `https://solscan.io/tx/${txHash}?cluster=devnet`,
-              network: "solana",
-              solanaSignature: sig,
-              signalHash,
-              timestamp: result?.timestamp || new Date().toISOString(),
-              settled: true,
-              weatherTag: "LIVE",
-              paymentMethod: "x402 Micropayment (Solana Devnet SVM)",
-              findings: result?.findings,
-              fieldStatus: result?.field_status,
-              rawReceiptJson: JSON.stringify(result, null, 2),
-              rawDetails: `Settled via Solana SVM x402 on Solana Devnet (${SOLANA_DEVNET_CAIP2}) · Asset: Circle USDC (${SOLANA_DEVNET_USDC}) · Miner: ${minerName}`,
-            },
-          };
+          return buildLiveTelegraphResultFromNodePayload("solana", result, depClean, arrClean, secondary, {
+            txHash,
+            signalHash,
+            solanaSignature: sig,
+          });
         }
       } catch (err: any) {
         console.warn("Solana x402 node payment query notice:", err?.message);
@@ -504,98 +595,12 @@ export async function queryLiveTelegraphWeather(
               }
             }
 
-            const minerName = result?.miner_name || result?.minerName || "PREFLIGHT Infrastructure Signals";
-            const minerId = result?.miner_id || result?.minerId || "20260828";
-            const servedRank = result?.served_rank != null ? Number(result.served_rank) : 1;
-            const costUsd = result?.cost_usd != null ? Number(result.cost_usd) : 0.01;
-            const findings = result?.findings || null;
-            const fieldStatus = result?.field_status || null;
-
-            // Check if miner abstained or returned inconclusive evidence
-            const isAbstained =
-              result?.result?.verdict === "INCONCLUSIVE" ||
-              result?.verdict === "INCONCLUSIVE" ||
-              result?.findings?.items?.some((i: any) => i.name === "status" && i.value === "abstained") ||
-              result?.findings?.items?.some((i: any) => i.name === "verdict" && i.value === "INCONCLUSIVE");
-
-            const faaStatus = result?.result?.status || "Normal operations";
-            const faaReason = result?.result?.reason || "";
-            const delayMinutes = result?.result?.delay_minutes ?? 0;
             const secondary = await secondaryCrossCheckPromise;
-
-            const depSummary = faaReason
-              ? `Departure (${depClean}): ${faaReason}`
-              : `Departure (${depClean}): FAA Airspace Status: ${faaStatus} (${delayMinutes}m delay).`;
-
-            const arrSummary = secondary.arrivalRawOb
-              ? `Arrival (${arrClean}): ${secondary.arrivalRawOb}`
-              : `Arrival (${arrClean}): Station METAR verified clear (${secondary.arrivalFltCat || "VFR"}).`;
-
-            const summary = isAbstained
-              ? (result?.result?.summary || "Telegraph miner abstained / returned inconclusive evidence (no verified weather disruption precedent found).")
-              : `${depSummary} ${arrSummary}`;
-
-            const isDisrupted =
-              Boolean(result?.result?.disrupted) ||
-              (Number(result?.result?.delay_minutes || 0) > 0);
-
-            // Check if severe blizzard / storm alert is active
-            const hasDepAlert =
-              !isAbstained &&
-              (isDisrupted ||
-               ((summary.toLowerCase().includes("blizzard") ||
-                 summary.toLowerCase().includes("ground stop") ||
-                 summary.toLowerCase().includes("thunderstorm") ||
-                 summary.toLowerCase().includes("tornado")) &&
-                !summary.toLowerCase().includes("no ground stop") &&
-                !summary.toLowerCase().includes("zero severe") &&
-                !summary.toLowerCase().includes("normal operations")));
-
-            const hasArrAlert =
-              !isAbstained &&
-              ((summary.toLowerCase().includes("arrival ground stop") ||
-                summary.toLowerCase().includes("closed")) &&
-               !summary.toLowerCase().includes("no ground stop") &&
-               !summary.toLowerCase().includes("not closed") &&
-               !summary.toLowerCase().includes("closure is reported"));
-
-            const hasAlert = hasDepAlert || hasArrAlert;
-
-            return {
-              badge: "LIVE",
-              badgeNote: isAbstained
-                ? `Live query settled via Telegraph x402 on Base Sepolia, but miner abstained / inconclusive. Fails closed to INSUFFICIENT_EVIDENCE.`
-                : `Live on-chain purchase verified via Telegraph node on Base Sepolia (Tx: ${txHash.slice(0, 10)}...). Dual-corridor screened.`,
-              hasAlert,
-              hasDepartureAlert: hasDepAlert,
-              hasArrivalAlert: hasArrAlert,
-              isInconclusive: isAbstained,
-              summary,
-              depSummary,
-              arrSummary,
-              secondaryCrossCheck: secondary,
-              receipt: {
-                intent: result?.intent || "TRAVEL_DISRUPTION_GENERAL",
-                minerId: String(minerId),
-                minerName,
-                networkRank: servedRank,
-                servedRank,
-                confidence: isAbstained ? 0.30 : 0.95,
-                latencyMs: result?.duration_ms || 146,
-                costUsd,
-                txHash,
-                basescanUrl: `https://sepolia.basescan.org/tx/${txHash}`,
-                signalHash,
-                timestamp: result?.timestamp || new Date().toISOString(),
-                settled: true,
-                weatherTag: "LIVE",
-                paymentMethod: "x402 Micropayment (EIP-712)",
-                findings,
-                fieldStatus,
-                rawReceiptJson: JSON.stringify(result, null, 2),
-                rawDetails: `Settled via gasless EIP-712 x402 on Base Sepolia · Miner: ${minerName} (ID: ${minerId}, Rank: #${servedRank}) · Payer: ${wallet.address}`,
-              },
-            };
+            return buildLiveTelegraphResultFromNodePayload("base", result, depClean, arrClean, secondary, {
+              txHash,
+              signalHash,
+              payerAddress: wallet.address,
+            });
           }
         }
       }
@@ -772,7 +777,8 @@ export async function verifyFlightDisruption(
   forceDemo: boolean = false,
   rateLimitRemaining: number = 15,
   forceLive: boolean = false,
-  settlementRail: "base" | "solana" = "base"
+  settlementRail: "base" | "solana" = "base",
+  mockNodeResult?: any
 ): Promise<SkyClaimResult> {
   const startTime = Date.now();
   const clean = queryInput.trim().toUpperCase();
@@ -881,7 +887,7 @@ export async function verifyFlightDisruption(
       recommendation = "INSUFFICIENT_DATA";
       recommendationText = "Insufficient Evidence — Historical weather from past dates cannot be verified on live Telegraph real-time miners. Paid query blocked ($0.00 spent).";
       verdictRationale =
-        `Flight date (${flightDate}) is in the past. Telegraph Protocol weather miners (TxLens 9002, PREFLIGHT 20260828) index active, real-time station observations only; historical weather archives are not retrievable on current miners. SkyClaim blocks paid queries for past dates to prevent wasted fees and fails closed to INSUFFICIENT_EVIDENCE.`;
+        `Flight date (${flightDate}) is in the past. Telegraph Protocol miners (ChainSight 302, PREFLIGHT 20260828, TxLens 9002) index active, real-time conditions only; historical archives are not retrievable on current miners. SkyClaim blocks paid queries for past dates to prevent wasted fees and fails closed to INSUFFICIENT_EVIDENCE.`;
       eligibleCompensationRange = "€0 (Under Review · Insufficient Historical Telemetry)";
       compensationNote =
         "Telegraph real-time weather miners do not maintain historical weather archives. In the absence of contemporaneous station evidence, SkyClaim strictly fails closed without spending funds.";
@@ -893,11 +899,11 @@ export async function verifyFlightDisruption(
       // Non-US departure: Current Telegraph weather miners index US NWS stations only
       verdict = "INSUFFICIENT_EVIDENCE";
       recommendation = "INSUFFICIENT_DATA";
-      recommendationText = `Insufficient Evidence — Airport (${airport}) is outside US airspace; live FAA and Telegraph weather coverage is US-only. Paid query blocked ($0.00 spent).`;
+      recommendationText = `Insufficient Evidence — Airport (${airport}) is outside US airspace; live FAA and Telegraph coverage is US-only. Paid query blocked ($0.00 spent).`;
       verdictRationale =
-        `Airport ${airport} is outside the United States. Current Telegraph Protocol miners (PREFLIGHT 20260828 and NWS station feeds) provide station coverage for US airspace only. Non-US departure corridors lack live decentralized coverage. Paid query blocked ($0.00 spent). Fails closed to INSUFFICIENT_EVIDENCE.`;
+        `Airport ${airport} is outside the United States. Current Telegraph Protocol miners (ChainSight 302, PREFLIGHT 20260828, and NWS station feeds) provide coverage for US airspace only. Non-US departure corridors lack live decentralized coverage. Paid query blocked ($0.00 spent). Fails closed to INSUFFICIENT_EVIDENCE.`;
       eligibleCompensationRange = isAirportCheck
-        ? "€0 / £0 (Airport check — No passenger flight or delay claim)"
+        ? "Not evaluated (airport evidence check only)"
         : "€0 (Under Review · Non-US Radar Unindexed)";
       compensationNote = isAirportCheck
         ? "Airport status check for non-US airport. Paid telemetry query blocked before payment ($0.00 spent)."
@@ -908,7 +914,7 @@ export async function verifyFlightDisruption(
       receipt = undefined;
     } else {
       // Eligible route & current date: execute live purchase!
-      liveCheck = await queryLiveTelegraphWeather(airport, destAirport, settlementRail);
+      liveCheck = await queryLiveTelegraphWeather(airport, destAirport, settlementRail, mockNodeResult);
       badge = liveCheck.badge;
       badgeNote = liveCheck.badgeNote;
       receipt = liveCheck.receipt;
@@ -918,50 +924,67 @@ export async function verifyFlightDisruption(
         checkAndRecordBudget(costUsd);
       }
 
+      const checkedAtUtc = new Date().toISOString().slice(11, 16) + " UTC";
+      const metarRaw = liveCheck.secondaryCrossCheck?.departureRawOb || "";
+      const minerLabel = receipt ? `${receipt.minerName} (ID: ${receipt.minerId})` : "Telegraph Corridor Adapter";
+
       if (liveCheck.secondaryCrossCheck.status === "DISCREPANCY") {
         verdict = "INSUFFICIENT_EVIDENCE";
         recommendation = "INSUFFICIENT_DATA";
         recommendationText = "Insufficient Evidence — Discrepancy detected between primary Telegraph purchase and secondary NWS station feed.";
         verdictRationale =
           `Primary Telegraph intelligence purchase and secondary aviation weather cross-check yielded conflicting observations (${liveCheck.secondaryCrossCheck.details}). Discrepancy prevents confident determination under EU261/UK261 evidentiary standards. Further station telemetry required.`;
-        eligibleCompensationRange = "€0 (Under Review · Insufficient Evidence)";
+        eligibleCompensationRange = isAirportCheck
+          ? "Not evaluated (airport evidence check only)"
+          : "€0 (Under Review · Insufficient Evidence)";
         compensationNote =
           "When primary and secondary verification feeds conflict, SkyClaim suspends automatic claim generation to protect evidentiary integrity until station logs reconcile.";
       } else if (liveCheck.isInconclusive) {
         verdict = "INSUFFICIENT_EVIDENCE";
         recommendation = "INSUFFICIENT_DATA";
-        recommendationText = "Insufficient Evidence — Telegraph weather miner abstained or returned inconclusive telemetry.";
+        recommendationText = "Insufficient Evidence — Telegraph miner abstained or returned inconclusive telemetry.";
         verdictRationale =
-          "The Telegraph Protocol weather miner abstained or returned an inconclusive verdict. Under SkyClaim evidentiary rules, missing telemetry or miner abstention is never assumed to be clear weather. Claim remains under review.";
-        eligibleCompensationRange = "€0 (Under Review · Insufficient Evidence)";
+          "The Telegraph Protocol miner abstained or returned an inconclusive verdict. Under SkyClaim evidentiary rules, missing telemetry or miner abstention is never assumed to be clear conditions. Claim remains under review.";
+        eligibleCompensationRange = isAirportCheck
+          ? "Not evaluated (airport evidence check only)"
+          : "€0 (Under Review · Insufficient Evidence)";
         compensationNote =
-          "Miner abstention or inconclusive data cannot be treated as clear weather. SkyClaim fails safely to INSUFFICIENT_EVIDENCE rather than approving claims on absent data.";
+          "Miner abstention or inconclusive data cannot be treated as clear conditions. SkyClaim fails safely to INSUFFICIENT_EVIDENCE rather than approving claims on absent data.";
       } else if (liveCheck.hasAlert) {
         verdict = "FAIL_CLOSED_WEATHER";
         recommendation = "HIGH_REJECTION_RISK";
-        recommendationText = "Weather alert active at departure or arrival corridor — High airline rejection risk under Art. 5(3). Contested claim draft ready.";
-        verdictRationale =
-          "A severe meteorological alert was identified on the corridor. The carrier will invoke Article 5(3) extraordinary circumstances. However, weather alerts do not automatically absolve carriers if other flights departed on time. Flagged as contested claim.";
-        eligibleCompensationRange = isUKRoute ? "£260 – £520 (Contested Art. 5(3) Weather Defense)" : "€300 – €600 (Contested Art. 5(3) Weather Defense)";
-        compensationNote =
-          "Carrier defense under Article 5(3) must be challenged with flight departure records showing whether other carriers operated on schedule.";
-      } else {
-        verdict = "ELIGIBLE_FOR_CLAIM";
-        recommendation = "DRAFT_CLAIM_READY";
         if (isAirportCheck) {
-          recommendationText = `Operational Airspace Verified — FAA National Airspace System reports normal operations (0m delay). METAR verified clear.`;
-          verdictRationale =
-            `Telegraph consensus confirms normal FAA airspace operations (PREFLIGHT 20260828: Normal operations, 0m delay) and contemporaneous station METAR at ${airport}. In the event of a qualifying passenger delay, carrier cannot cite adverse weather or ATC ground stops under Art. 5(3).`;
-          eligibleCompensationRange = "€0 – €600 / £260 – £520 (Pending passenger arrival delay input)";
-          compensationNote =
-            "Airspace operational screening confirms normal operations. Statutory compensation activates upon passenger entering a qualifying delay (>3h).";
+          recommendationText = `FAA or weather disruption reported at ${airport} (checked at ${checkedAtUtc}).`;
+          verdictRationale = `Airport evidence check for ${airport} at ${checkedAtUtc} via ${minerLabel}. FAA or weather disruption reported: ${liveCheck.depSummary}${metarRaw ? ` METAR: ${metarRaw}.` : ""} Enter a flight code and arrival delay to evaluate EU261/UK261 claim eligibility.`;
+          eligibleCompensationRange = "Not evaluated (airport evidence check only)";
+          compensationNote = "Airport-only check: no carrier or arrival delay was entered, so statutory compensation is not evaluated.";
         } else {
+          recommendationText = "FAA or weather disruption reported at departure or arrival corridor — High airline rejection risk under Art. 5(3). Contested claim draft ready.";
+          verdictRationale =
+            "An FAA or weather disruption was reported on the corridor. The carrier may invoke Article 5(3) extraordinary circumstances. However, reported disruptions do not automatically absolve carriers if other flights departed on time. Flagged as contested claim.";
+          eligibleCompensationRange = isUKRoute ? "£260 – £520 (Contested Art. 5(3) Defense)" : "€300 – €600 (Contested Art. 5(3) Defense)";
+          compensationNote =
+            "Carrier defense under Article 5(3) must be challenged with flight departure records showing whether other carriers operated on schedule.";
+        }
+      } else {
+        if (isAirportCheck) {
+          verdict = "AIRPORT_EVIDENCE";
+          recommendation = "EVIDENCE_LOGGED";
+          recommendationText = `No adverse conditions reported at ${airport} — FAA status and METAR checked at ${checkedAtUtc}.`;
+          verdictRationale =
+            `Airport evidence check for ${airport} at ${checkedAtUtc} via ${minerLabel}. ${liveCheck.depSummary}${metarRaw ? ` METAR: ${metarRaw}.` : ""} Enter a flight code and arrival delay to evaluate EU261/UK261 claim eligibility.`;
+          eligibleCompensationRange = "Not evaluated (airport evidence check only)";
+          compensationNote =
+            "Airport-only check: no carrier or arrival delay was entered. Enter a flight code and arrival delay to evaluate statutory compensation.";
+        } else {
+          verdict = "ELIGIBLE_FOR_CLAIM";
+          recommendation = "DRAFT_CLAIM_READY";
           // Extract time from METAR observation string e.g. "240751Z" -> "07:51Z"
           const obsTimeMatch = liveCheck.depSummary.match(/\b\d{2}(\d{4})Z\b/);
-          const obsTime = obsTimeMatch ? `${obsTimeMatch[1].slice(0, 2)}:${obsTimeMatch[1].slice(2, 4)}Z` : "07:51Z";
-          recommendationText = `Draft Claim Ready — No adverse weather at departure in the METAR checked at ${obsTime}.`;
+          const obsTime = obsTimeMatch ? `${obsTimeMatch[1].slice(0, 2)}:${obsTimeMatch[1].slice(2, 4)}Z` : checkedAtUtc;
+          recommendationText = `Draft Claim Ready — No adverse conditions reported at departure in the FAA status / METAR checked at ${obsTime}.`;
           verdictRationale =
-            "Arrival delay at destination exceeds 3-hour statutory threshold. Corridor screening confirms clear departure conditions in contemporaneous METAR observations. Operating carrier is EU/UK airline. Fully eligible for compensation review.";
+            "Arrival delay at destination exceeds 3-hour statutory threshold. Corridor screening confirms clear departure conditions in contemporaneous FAA airspace status and station METAR observations. Operating carrier is EU/UK airline. Fully eligible for compensation review.";
           eligibleCompensationRange = isUKRoute ? "£260 – £520" : "€300 – €600";
           compensationNote = isUKRoute
             ? "Statutory arrival delay is 3h 42m (>3h threshold). Under UK261 Article 7(2)(c), for flights > 3,500 km with arrival delays between 3 and 4 hours, carrier may apply a 50% reduction down to £260 (full compensation is £520)."
@@ -1265,15 +1288,32 @@ export async function verifyFlightDisruption(
 
   // Determine applicable statutory regulation from carrier and destination
   let statutoryReg: "EU261" | "UK261" | "NONE" = "EU261";
-  if (flight?.destination === "LHR" || flight?.operatingCarrier.includes("British Airways") || flight?.operatingCarrier.includes("Virgin")) {
+  if (flight?.delayCategory === "AIRPORT_CHECK") {
+    statutoryReg = "NONE";
+  } else if (flight?.destination === "LHR" || flight?.operatingCarrier.includes("British Airways") || flight?.operatingCarrier.includes("Virgin")) {
     statutoryReg = "UK261";
   } else if (!flight?.isOperatingCarrierEUUK) {
     statutoryReg = "NONE";
   }
 
-  // Generate Draft Claim Letter or Statutory Assessment
+  // Generate Draft Claim Letter or Statutory Assessment / Airport Evidence Summary
   let draftClaimLetter = "";
-  if (verdict === "ELIGIBLE_FOR_CLAIM") {
+  if (flight?.delayCategory === "AIRPORT_CHECK") {
+    const explorerLink = receipt?.explorerUrl || receipt?.basescanUrl;
+    draftClaimLetter = `SkyClaim Airport Evidence Summary
+Airport: ${flight.origin}
+Date Checked: ${flight.flightDate}
+Time Checked (UTC): ${new Date().toISOString()}
+Status: ${verdict === "FAIL_CLOSED_WEATHER" ? "FAA or weather disruption reported" : verdict === "INSUFFICIENT_EVIDENCE" ? "Insufficient evidence" : "No adverse conditions reported"}
+
+Evidence Returned:
+- FAA Airspace Status (${weather!.departureAirport}): ${weather!.departureWeather}
+- METAR Cross-Check (${weather!.secondaryCrossCheck.source}): ${weather!.secondaryCrossCheck.departureRawOb || weather!.secondaryCrossCheck.details}
+- Miner: ${receipt ? `${receipt.minerName} (ID: ${receipt.minerId})` : "None (query blocked before payment)"}
+- Receipt: ${receipt?.txHash ? `${receipt.txHash} (${explorerLink})` : "None ($0.00 spent)"}
+
+Note: Airport-only check. Enter a flight code and arrival delay to evaluate EU261/UK261 claim eligibility. (Informational evidence record only, not legal advice.)`;
+  } else if (verdict === "ELIGIBLE_FOR_CLAIM") {
     const isUK = statutoryReg === "UK261";
     draftClaimLetter = `To: ${flight!.operatingCarrier} Passenger Claims Department
 Subject: Request for Statutory Compensation under ${isUK ? "UK261 (Air Passenger Rights SI 2019/278)" : "Regulation (EC) No 261/2004"}
@@ -1358,7 +1398,7 @@ Actual Arrival: ${flight!.actualArrival}
 Arrival Delay at Final Destination: +${Math.floor(flight!.arrivalDelayMinutes / 60)}h ${flight!.arrivalDelayMinutes % 60}m
 
 Statutory Assessment & Article 5(3) Contest Notice:
-While automated telemetry identified an active meteorological alert at departure (${weather!.stormDetails}), the passenger hereby requests that the carrier substantiate any summary defense under Article 5(3) of Regulation (EC) No 261/2004.
+While ${badge === "LIVE" ? "live telemetry reported an FAA or weather disruption at departure" : "automated telemetry identified an active meteorological alert at departure"} (${weather!.stormDetails}), the passenger hereby requests that the carrier substantiate any summary defense under Article 5(3) of Regulation (EC) No 261/2004.
 
 Evidentiary Grounds under Statutory Passenger Rights (Contested Claim Template, Not Legal Advice):
 1. Under Article 5(3), the operating air carrier bears the burden of proving that the cancellation or delay was caused by extraordinary circumstances which could not have been avoided even if all reasonable measures had been taken.

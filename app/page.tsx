@@ -549,18 +549,27 @@ export default function SkyClaimHome() {
         // Dynamically update public ledger with real live receipts
         if (data.badge === "LIVE" && data.receipt) {
           const isSol = data.receipt.network === "solana" || rail === "solana";
+          const isAirportOnly =
+            data.verdict === "AIRPORT_EVIDENCE" ||
+            data.flight?.delayCategory === "AIRPORT_CHECK";
           const newEntry: PublicLedgerEntry = {
             id: `LEDGER-LIVE-${Date.now().toString().slice(-4)}`,
             flightNumber: data.flight.flightNumber,
             carrier: data.flight.carrier,
-            operatingCarrier: `${data.flight.operatingCarrier} (${data.flight.isOperatingCarrierEUUK ? "EU/UK Metal" : "Non-EU Metal"})`,
+            operatingCarrier: isAirportOnly
+              ? `${data.receipt.minerName} (ID: ${data.receipt.minerId})`
+              : `${data.flight.operatingCarrier} (${data.flight.isOperatingCarrierEUUK ? "EU/UK Metal" : "Non-EU Metal"})`,
             marketingCarrier: data.flight.marketingCarrier,
-            route: `${data.flight.origin} → ${data.flight.destination}`,
-            delayText: `+${Math.floor(data.flight.arrivalDelayMinutes / 60)}h ${(data.flight.arrivalDelayMinutes % 60).toString().padStart(2, "0")}m`,
+            route: isAirportOnly ? `${data.flight.origin} Airspace` : `${data.flight.origin} → ${data.flight.destination}`,
+            delayText: isAirportOnly
+              ? data.verdict === "FAIL_CLOSED_WEATHER"
+                ? "FAA or weather disruption reported"
+                : "No adverse conditions reported"
+              : `+${Math.floor(data.flight.arrivalDelayMinutes / 60)}h ${(data.flight.arrivalDelayMinutes % 60).toString().padStart(2, "0")}m`,
             verdict: data.verdict,
             recommendation: data.recommendation,
             recommendationText: data.recommendationText,
-            compensationRange: data.eligibleCompensationRange,
+            compensationRange: isAirportOnly ? "Evidence only" : data.eligibleCompensationRange,
             costUsd: data.totalCostUsd,
             txHash: data.receipt.txHash,
             signalHash: data.receipt.signalHash,
@@ -943,6 +952,8 @@ export default function SkyClaimHome() {
                             className={`py-3 px-4 font-bold tabular-nums ${
                               entry.verdict === "ELIGIBLE_FOR_CLAIM"
                                 ? "text-emerald-400"
+                                : entry.verdict === "AIRPORT_EVIDENCE"
+                                ? "text-cyan-400"
                                 : entry.verdict === "FAIL_CLOSED_WEATHER"
                                 ? "text-amber-400"
                                 : "text-slate-400"
