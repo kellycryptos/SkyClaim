@@ -66,9 +66,15 @@ export function formatClaimReport(res: SkyClaimResult): string {
   const exactMinerText = getExactMinerReturnedText(res.receipt, depWeather);
   const isSolana = res.receipt?.network === "solana";
   const explorerUrl = res.receipt?.explorerUrl || res.receipt?.basescanUrl;
+  const isPurchased = Boolean(res.receipt?.txHash);
+  const primaryEvidenceLabel = isPurchased
+    ? `Purchased from Telegraph (${minerLabel})`
+    : res.badge === "FIXTURE"
+    ? `Benchmark Fixture ($0.00 spent)`
+    : `Pre-Purchase Guard ($0.00 spent)`;
   const receiptBlock = res.receipt?.txHash
     ? `🔗 *Oracle Settlement:* [${isSolana ? "Solana Devnet Proof" : "Base Sepolia Proof"}](${explorerUrl})\n• *Miner:* ${res.receipt.minerName} (ID: ${res.receipt.minerId})\n• *Cost:* $${res.receipt.costUsd || 0.01} USDC\n• *Tx Hash:* \`${res.receipt.txHash}\``
-    : `🔗 *Evidentiary Standard:* Telegraph Protocol (${res.badge})`;
+    : `🔗 *Evidentiary Standard:* Telegraph Protocol (${res.badge} · $0.00 spent)`;
 
   const disruptionLabel = w.citesFaaData
     ? "FAA or weather disruption reported"
@@ -97,7 +103,7 @@ ${icon} *SkyClaim Airport Evidence Summary*
 *Status:* *${statusText}*
 
 📡 *Evidence Breakdown:*
-• *Purchased from Telegraph (${minerLabel}):* ${exactMinerText}
+• *${primaryEvidenceLabel}:* ${exactMinerText}
 • *Free cross-check (aviationweather.gov):* \`${metarLine}\`
 
 ${receiptBlock}
@@ -160,7 +166,7 @@ ${badgeEmoji} *SkyClaim Telemetry & Statutory Audit*
 • *Carrier Defense:* ${defenseVerdict}
 
 📡 *Evidence Breakdown:*
-• *Purchased from Telegraph (${minerLabel}):* ${exactMinerText}
+• *${primaryEvidenceLabel}:* ${exactMinerText}
 • *Free cross-check (aviationweather.gov):* \`${metarLine}\`
 
 ${receiptBlock}
