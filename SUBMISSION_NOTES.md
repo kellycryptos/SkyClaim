@@ -50,7 +50,7 @@ Limits: testnet only. Live miners return current conditions for US airports only
 ---
 
 ## 3. Demo Video Specification (About 3 Minutes)
-- **Video Link:** `[VIDEO_URL_PLACEHOLDER]` *(To be recorded: ~3 min)*
+- **Video Link:** `https://x.com/kellycryptos/status/2127290312879952237`
 - **Demo Video Script:**
   - `0:00 to 0:20`: **Problem.** Airlines blame weather or air traffic control, and passengers have no proof. SkyClaim buys that evidence while the delay is happening.
   - `0:20 to 1:20`: **Live purchase.** Enter JFK today on the site. Show the loading steps, then the result: verdict, the METAR line, FAA status, miner IDs, $0.01 cost. Click the BaseScan link and show the transaction.

@@ -7,7 +7,8 @@
 - **Target Commercial Mission:** Mission 15: Consumer Automation
 - **Repository Link:** `https://github.com/kellycryptos/SkyClaim`
 - **GitHub Username Starring Bounties Repo:** `kellycryptos` (starred `telegraphprotocol/bounties`)
-- **Live Demo Link:** `http://localhost:3000` (Production: `https://skyclaimpro.vercel.app`)
+- **Live Demo Link:** `https://skyclaimpro.vercel.app` (Local: `http://localhost:3000`)
+- **3-Minute Demo Video:** `https://x.com/kellycryptos/status/2127290312879952237`
 - **Telegram Bot Access:** `@SkyClaimprobot` · Instant Terminal Simulator: `npm run bot:sim`
 
 ---

@@ -9,6 +9,8 @@
 # SkyClaim · Autonomous Flight Disruption Shield
 ### Telegraph Protocol Season II · Track 03: Apps & Agents (Mission 15: Consumer Automation)
 
+[**Live Web App**](https://skyclaimpro.vercel.app) · [**3-Minute Demo Video**](https://x.com/kellycryptos/status/2127290312879952237) · [**Telegram Bot**](https://t.me/SkyClaimprobot) · [**Tutorial**](TUTORIAL.md) · [**Tester Log**](INDEPENDENT_TESTERS.md)
+
 > **SkyClaim captures purchased weather and airspace evidence at the moment a flight delay occurs, then holds it for the statutory compensation claim.**
 > 
 > When transatlantic flights are delayed, airlines routinely allege "extraordinary weather circumstances" or air traffic control restrictions to deny EU261/UK261 claims. Passengers rarely have proof either way, and historical weather records are difficult to obtain months later.
