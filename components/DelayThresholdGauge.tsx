@@ -17,6 +17,7 @@ import {
   Plane,
 } from "lucide-react";
 import { SkyClaimResult } from "@/lib/skyclaim-types";
+import { getExactMinerReturnedText } from "@/lib/skyclaim-consensus";
 
 interface DelayThresholdGaugeProps {
   claim: SkyClaimResult;
@@ -261,7 +262,7 @@ export function DelayThresholdGauge({ claim }: DelayThresholdGaugeProps) {
             <span className="text-[11px] leading-snug">
               {isAirportCheck ? (
                 <>
-                  <strong>Operational Airport Check:</strong> Real-time FAA Airspace &amp; METAR status verified. No passenger flight details or delay entered.
+                  <strong>Operational Airport Check:</strong> Purchased Telegraph status cross-checked against free aviationweather.gov METAR. No passenger flight details or delay entered.
                 </>
               ) : isEligible ? (
                 <>
@@ -333,11 +334,13 @@ export function DelayThresholdGauge({ claim }: DelayThresholdGaugeProps) {
           </span>
         </div>
 
-        {/* Dual Corridor Ticker */}
+        {/* Split Evidence Blocks */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono pt-1 text-slate-300">
           <div className="bg-[#111827] p-2.5 rounded-lg border border-[#1E293B]">
-            <span className="text-slate-500 text-[10px] block uppercase">
-              Departure Hub: {claim.weather.departureAirport}
+            <span className="text-slate-500 text-[10px] block">
+              {claim.receipt
+                ? `Purchased from Telegraph (${claim.receipt.minerName} ${claim.receipt.minerId})`
+                : `Departure Hub (${claim.weather.departureAirport})`}
             </span>
             <span
               className={
@@ -346,13 +349,15 @@ export function DelayThresholdGauge({ claim }: DelayThresholdGaugeProps) {
                   : "text-emerald-400 font-medium"
               }
             >
-              {claim.weather.departureWeather || "No severe storm or ground-stop alerts active"}
+              {claim.receipt
+                ? getExactMinerReturnedText(claim.receipt, claim.weather.departureWeather)
+                : claim.weather.departureWeather || "No severe storm or ground-stop alerts active"}
             </span>
           </div>
 
           <div className="bg-[#111827] p-2.5 rounded-lg border border-[#1E293B]">
-            <span className="text-slate-500 text-[10px] block uppercase">
-              Arrival Terminal: {claim.weather.arrivalAirport || "LHR"}
+            <span className="text-slate-500 text-[10px] block">
+              Free cross-check (aviationweather.gov)
             </span>
             <span
               className={
@@ -361,7 +366,9 @@ export function DelayThresholdGauge({ claim }: DelayThresholdGaugeProps) {
                   : "text-emerald-400 font-medium"
               }
             >
-              {claim.weather.arrivalWeather || "Destination runway and instrument approaches clear"}
+              {claim.weather.secondaryCrossCheck?.departureRawOb ||
+                claim.weather.arrivalWeather ||
+                "Destination runway and instrument approaches clear"}
             </span>
           </div>
         </div>

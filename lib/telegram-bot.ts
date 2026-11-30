@@ -1,6 +1,7 @@
 import { Bot, InlineKeyboard } from "grammy";
 import {
   verifyFlightDisruption,
+  getExactMinerReturnedText,
   SKYCLAIM_CONFIG,
   SKYCLAIM_PUBLIC_LEDGER,
 } from "./skyclaim-consensus";
@@ -59,8 +60,10 @@ export function formatClaimReport(res: SkyClaimResult): string {
 
   const depWeather = cleanTelegramText(w.departureWeather) || "No adverse conditions reported";
   const arrWeather = cleanTelegramText(w.arrivalWeather) || "Clear corridor";
-  const metarLine = w.secondaryCrossCheck?.departureRawOb || arrWeather;
+  const metarLine = w.secondaryCrossCheck?.departureRawOb || w.secondaryCrossCheck?.details || arrWeather;
   const authority = cleanTelegramText(w.sourceAuthority) || "Telegraph Protocol";
+  const minerLabel = res.receipt ? `${res.receipt.minerName} ${res.receipt.minerId}` : authority;
+  const exactMinerText = getExactMinerReturnedText(res.receipt, depWeather);
   const isSolana = res.receipt?.network === "solana";
   const explorerUrl = res.receipt?.explorerUrl || res.receipt?.basescanUrl;
   const receiptBlock = res.receipt?.txHash
@@ -86,10 +89,9 @@ ${icon} *SkyClaim Airport Evidence Summary*
 *Time Checked:* \`${checkedTime}\`
 *Status:* *${statusText}*
 
-🌤 *FAA Airspace & METAR Evidence:*
-• *FAA Status (${w.departureAirport}):* ${depWeather}
-• *METAR (${w.secondaryCrossCheck?.source || "NOAA/FAA"}):* \`${metarLine}\`
-• *Authority:* ${authority}
+📡 *Evidence Breakdown:*
+• *Purchased from Telegraph (${minerLabel}):* ${exactMinerText}
+• *Free cross-check (aviationweather.gov):* \`${metarLine}\`
 
 ${receiptBlock}
 
@@ -143,10 +145,9 @@ ${badgeEmoji} *SkyClaim Telemetry & Statutory Audit*
 • *Entitlement:* \`${compensation}\`
 • *Carrier Defense:* ${defenseVerdict}
 
-🌤 *FAA Airspace & METAR Observations:*
-• *Departure (${w.departureAirport}):* ${depWeather}
-• *Arrival (${w.arrivalAirport}):* ${arrWeather}
-• *Authority:* ${authority}
+📡 *Evidence Breakdown:*
+• *Purchased from Telegraph (${minerLabel}):* ${exactMinerText}
+• *Free cross-check (aviationweather.gov):* \`${metarLine}\`
 
 ${receiptBlock}
 `.trim();

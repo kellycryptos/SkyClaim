@@ -220,10 +220,15 @@ async function runTests() {
   assert(!baseClear.verdict.includes("ELIGIBLE"), "Airport-only verdict must not contain ELIGIBLE");
   assert(!baseClear.eligibleCompensationRange.includes("€") && !baseClear.eligibleCompensationRange.includes("£"), "Clear airport check must hide € / £ compensation range");
   assert(!baseClear.draftClaimLetter.includes("Eligible Compensation"), "Airport-only summary must not include statutory compensation demand text");
+  assert(baseClear.draftClaimLetter.includes("Purchased from Telegraph (ChainSight — Universal Intelligence & Data Oracle 302):"), "Airport-only summary must label Purchased from Telegraph block");
+  assert(baseClear.draftClaimLetter.includes("Free cross-check (aviationweather.gov):"), "Airport-only summary must label Free cross-check block");
   assert(baseClear.recommendationText.includes("No adverse conditions reported at ATL"), "Airport-only summary must state no adverse conditions reported");
   const botClearMsg = formatClaimReport(baseClear);
   assert(!botClearMsg.includes("ELIGIBLE FOR STATUTORY"), "Telegram bot airport-only reply must hide ELIGIBLE wording");
   assert(!botClearMsg.includes("Entitlement:"), "Telegram bot airport-only reply must hide Entitlement compensation range");
+  assert(!botClearMsg.includes("FAA Airspace & METAR"), "Telegram bot must not combine FAA and METAR under one label");
+  assert(botClearMsg.includes("Purchased from Telegraph (ChainSight — Universal Intelligence & Data Oracle 302):"), "Telegram bot must label Purchased from Telegraph block");
+  assert(botClearMsg.includes("Free cross-check (aviationweather.gov):"), "Telegram bot must label Free cross-check block");
   assert(botClearMsg.includes("No adverse conditions reported at ATL"), "Telegram bot airport-only reply must show evidence summary");
   console.log(`  ✓ Airport-only evidence summary passed across Base, Solana, and Telegram bot formatter`);
 

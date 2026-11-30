@@ -295,6 +295,26 @@ export interface LiveTelegraphWeatherResult {
 }
 
 /**
+ * Extracts the miner's exact unedited returned text from a Telegraph receipt.
+ */
+export function getExactMinerReturnedText(receipt?: TelegraphReceipt, fallbackText?: string): string {
+  const itemVal = receipt?.findings?.items?.find(
+    (i: any) => (i.name === "answer" || i.name === "signal") && typeof i.value === "string" && i.value.trim().length > 0
+  )?.value;
+  if (itemVal) return itemVal.trim();
+
+  if (receipt?.rawReceiptJson) {
+    try {
+      const parsed = JSON.parse(receipt.rawReceiptJson);
+      const reason = parsed?.result?.reason || parsed?.result?.summary;
+      if (typeof reason === "string" && reason.trim().length > 0) return reason.trim();
+    } catch {}
+  }
+
+  return fallbackText || "";
+}
+
+/**
  * Shared parser for Telegraph TRAVEL_DISRUPTION_GENERAL miner responses.
  * Used identically by both Base Sepolia and Solana Devnet rails so the same
  * airport and miner response always produce the same verdict on both chains.
@@ -926,7 +946,8 @@ export async function verifyFlightDisruption(
 
       const checkedAtUtc = new Date().toISOString().slice(11, 16) + " UTC";
       const metarRaw = liveCheck.secondaryCrossCheck?.departureRawOb || "";
-      const minerLabel = receipt ? `${receipt.minerName} (ID: ${receipt.minerId})` : "Telegraph Corridor Adapter";
+      const minerLabel = receipt ? `${receipt.minerName} ${receipt.minerId}` : "Telegraph Corridor Adapter";
+      const exactMinerText = getExactMinerReturnedText(receipt, liveCheck.depSummary);
 
       if (liveCheck.secondaryCrossCheck.status === "DISCREPANCY") {
         verdict = "INSUFFICIENT_EVIDENCE";
@@ -955,7 +976,7 @@ export async function verifyFlightDisruption(
         recommendation = "HIGH_REJECTION_RISK";
         if (isAirportCheck) {
           recommendationText = `FAA or weather disruption reported at ${airport} (checked at ${checkedAtUtc}).`;
-          verdictRationale = `Airport evidence check for ${airport} at ${checkedAtUtc} via ${minerLabel}. FAA or weather disruption reported: ${liveCheck.depSummary}${metarRaw ? ` METAR: ${metarRaw}.` : ""} Enter a flight code and arrival delay to evaluate EU261/UK261 claim eligibility.`;
+          verdictRationale = `Airport check for ${airport} at ${checkedAtUtc}. Purchased from Telegraph (${minerLabel}): ${exactMinerText}. Free cross-check (aviationweather.gov): ${metarRaw || liveCheck.secondaryCrossCheck?.details || "N/A"}. Enter a flight code and arrival delay to evaluate EU261/UK261 claim eligibility.`;
           eligibleCompensationRange = "Not evaluated (airport evidence check only)";
           compensationNote = "Airport-only check: no carrier or arrival delay was entered, so statutory compensation is not evaluated.";
         } else {
@@ -970,9 +991,9 @@ export async function verifyFlightDisruption(
         if (isAirportCheck) {
           verdict = "AIRPORT_EVIDENCE";
           recommendation = "EVIDENCE_LOGGED";
-          recommendationText = `No adverse conditions reported at ${airport} — FAA status and METAR checked at ${checkedAtUtc}.`;
+          recommendationText = `No adverse conditions reported at ${airport} — checked via ${minerLabel} with free aviationweather.gov cross-check at ${checkedAtUtc}.`;
           verdictRationale =
-            `Airport evidence check for ${airport} at ${checkedAtUtc} via ${minerLabel}. ${liveCheck.depSummary}${metarRaw ? ` METAR: ${metarRaw}.` : ""} Enter a flight code and arrival delay to evaluate EU261/UK261 claim eligibility.`;
+            `Airport check for ${airport} at ${checkedAtUtc}. Purchased from Telegraph (${minerLabel}): ${exactMinerText}. Free cross-check (aviationweather.gov): ${metarRaw || liveCheck.secondaryCrossCheck?.details || "N/A"}. Enter a flight code and arrival delay to evaluate EU261/UK261 claim eligibility.`;
           eligibleCompensationRange = "Not evaluated (airport evidence check only)";
           compensationNote =
             "Airport-only check: no carrier or arrival delay was entered. Enter a flight code and arrival delay to evaluate statutory compensation.";
@@ -982,9 +1003,9 @@ export async function verifyFlightDisruption(
           // Extract time from METAR observation string e.g. "240751Z" -> "07:51Z"
           const obsTimeMatch = liveCheck.depSummary.match(/\b\d{2}(\d{4})Z\b/);
           const obsTime = obsTimeMatch ? `${obsTimeMatch[1].slice(0, 2)}:${obsTimeMatch[1].slice(2, 4)}Z` : checkedAtUtc;
-          recommendationText = `Draft Claim Ready — No adverse conditions reported at departure in the FAA status / METAR checked at ${obsTime}.`;
+          recommendationText = `Draft Claim Ready — No adverse conditions reported at ${airport} (checked at ${obsTime}).`;
           verdictRationale =
-            "Arrival delay at destination exceeds 3-hour statutory threshold. Corridor screening confirms clear departure conditions in contemporaneous FAA airspace status and station METAR observations. Operating carrier is EU/UK airline. Fully eligible for compensation review.";
+            "Arrival delay at destination exceeds 3-hour statutory threshold. Purchased Telegraph status and free aviationweather.gov METAR cross-check confirm no adverse conditions at departure. Operating carrier is EU/UK airline. Fully eligible for compensation review.";
           eligibleCompensationRange = isUKRoute ? "£260 – £520" : "€300 – €600";
           compensationNote = isUKRoute
             ? "Statutory arrival delay is 3h 42m (>3h threshold). Under UK261 Article 7(2)(c), for flights > 3,500 km with arrival delays between 3 and 4 hours, carrier may apply a 50% reduction down to £260 (full compensation is £520)."
@@ -994,7 +1015,7 @@ export async function verifyFlightDisruption(
     }
 
     if (isAirportCheck) {
-      caseCopy = `Airport operational check for ${clean}. Live FAA airspace status and METAR weather screening. Mode: ${badge}.`;
+      caseCopy = `Airport check for ${clean}. Telegraph purchase cross-checked against free aviationweather.gov METAR. Mode: ${badge}.`;
       flight = {
         flightNumber: `Airport Check: ${clean}`,
         isHypothetical: false,
@@ -1300,17 +1321,22 @@ export async function verifyFlightDisruption(
   let draftClaimLetter = "";
   if (flight?.delayCategory === "AIRPORT_CHECK") {
     const explorerLink = receipt?.explorerUrl || receipt?.basescanUrl;
+    const minerHeader = receipt ? `${receipt.minerName} ${receipt.minerId}` : "None — query blocked before payment";
+    const exactMinerOutput = getExactMinerReturnedText(receipt, weather!.departureWeather);
+    const freeMetarLine = weather!.secondaryCrossCheck.departureRawOb || weather!.secondaryCrossCheck.details;
     draftClaimLetter = `SkyClaim Airport Evidence Summary
 Airport: ${flight.origin}
 Date Checked: ${flight.flightDate}
 Time Checked (UTC): ${new Date().toISOString()}
 Status: ${verdict === "FAIL_CLOSED_WEATHER" ? "FAA or weather disruption reported" : verdict === "INSUFFICIENT_EVIDENCE" ? "Insufficient evidence" : "No adverse conditions reported"}
 
-Evidence Returned:
-- FAA Airspace Status (${weather!.departureAirport}): ${weather!.departureWeather}
-- METAR Cross-Check (${weather!.secondaryCrossCheck.source}): ${weather!.secondaryCrossCheck.departureRawOb || weather!.secondaryCrossCheck.details}
-- Miner: ${receipt ? `${receipt.minerName} (ID: ${receipt.minerId})` : "None (query blocked before payment)"}
-- Receipt: ${receipt?.txHash ? `${receipt.txHash} (${explorerLink})` : "None ($0.00 spent)"}
+1) Purchased from Telegraph (${minerHeader}):
+${exactMinerOutput}
+
+2) Free cross-check (aviationweather.gov):
+${freeMetarLine}
+
+Receipt: ${receipt?.txHash ? `${receipt.txHash} (${explorerLink})` : "None ($0.00 spent)"}
 
 Note: Airport-only check. Enter a flight code and arrival delay to evaluate EU261/UK261 claim eligibility. (Informational evidence record only, not legal advice.)`;
   } else if (verdict === "ELIGIBLE_FOR_CLAIM") {

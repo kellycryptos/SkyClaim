@@ -14,6 +14,7 @@ import {
   Info,
 } from "lucide-react";
 import type { SkyClaimResult } from "@/lib/skyclaim-types";
+import { getExactMinerReturnedText } from "@/lib/skyclaim-consensus";
 
 interface BoardingPassCardProps {
   claim: SkyClaimResult;
@@ -496,6 +497,30 @@ export function BoardingPassCard({
                 <Download className="h-4 w-4 text-black" />
                 <span>Download Evidence</span>
               </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+            <div className="rounded-xl bg-[#070B14] border border-white/[0.06] p-3.5 space-y-1">
+              <div className="text-[10px] text-cyan-400 font-semibold">
+                {claim.receipt
+                  ? `Purchased from Telegraph (${claim.receipt.minerName} ${claim.receipt.minerId})`
+                  : "Purchased from Telegraph (None — blocked before payment)"}
+              </div>
+              <div className="text-slate-200 leading-relaxed">
+                {getExactMinerReturnedText(claim.receipt, claim.weather?.departureWeather)}
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-[#070B14] border border-white/[0.06] p-3.5 space-y-1">
+              <div className="text-[10px] text-slate-400 font-semibold">
+                Free cross-check (aviationweather.gov)
+              </div>
+              <div className="text-slate-200 leading-relaxed break-words">
+                {claim.weather?.secondaryCrossCheck?.departureRawOb ||
+                  claim.weather?.secondaryCrossCheck?.details ||
+                  "N/A"}
+              </div>
             </div>
           </div>
 

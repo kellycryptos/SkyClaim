@@ -35,7 +35,7 @@ Air passengers on long-haul flights who are delayed 3 hours or more and told the
 Airlines can defend a compensation claim by pointing to weather or air traffic restrictions. Passengers rarely have dated evidence either way, and weather records are hard to get later. SkyClaim captures independent evidence while the delay is happening.
 
 ### Question 3: What does it do today?
-You enter a flight. SkyClaim checks whether the flight is covered under UK261 or EU261 (operating carrier and distance rules), then buys FAA airspace status from the PREFLIGHT miner and METAR observations from the TxLens miner through Telegraph, at $0.01 testnet USDC per purchase. It shows a verdict, the compensation range, the receipt and a draft claim letter when the evidence supports a claim. Payments settle over x402 on Base Sepolia and Solana Devnet. Past dates and non-US airports return INSUFFICIENT_EVIDENCE and spend $0. Available as a web app and a Telegram bot.
+SkyClaim buys an airport status answer from the top-ranked Telegraph miner for $0.01 testnet USDC, cross-checks it against a free METAR from aviationweather.gov, and shows both with the receipt. For flights with a code and delay, it also checks UK261 or EU261 coverage.
 
 ### Question 4: Why would someone adopt it?
 A claim can be worth £260 to £520 or more, while the evidence costs one cent. A dated, purchased record at the time of the delay is something a passenger or claim service can attach to a claim. The pay-per-check model also creates recurring demand for the specialist miners it buys from.
