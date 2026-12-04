@@ -58,7 +58,7 @@ Most automated bots blindly parse ticket numbers and file bogus claims.
 SkyClaim filters operating metal first—saving users wasted effort and $0 in unnecessary oracle spend!
 
 3/7 When eligible, SkyClaim executes live x402 purchases across decentralized weather miners:
-📡 We just settled live queries on Base Sepolia via node http://13.237.89.59:7044!
+📡 We just settled live queries on Base Sepolia via node https://devnode.telegraphprotocol.com!
 The node challenged with HTTP 402 ($0.01 Circle USDC), our agent signed EIP-712 off-chain, and miner PREFLIGHT (ID: 20260828) returned real METAR observations:
 "METAR KJFK 231451Z 24009KT 10SM VFR"
 
@@ -106,7 +106,7 @@ From consumer flight delays to institutional settlement assurance on Solana, dec
 4/7 🖥️ Linear-Grade UI & Multi-Surface Access:
 • Web Cockpit: Minimalist HUD radar, interactive flight visualizer, and 1-click toggle between Consumer Flight Shield & Institutional Solana Shield.
 • Telegram Bot: @SkyClaimprobot — run `/claim BA178` on your phone!
-• 90-Second CLI Simulator: `npm test` runs 13/13 acceptance test suites deterministically across BOTH engines!
+• 90-Second CLI Simulator: `npm test` runs 23/23 acceptance tests deterministically across BOTH engines!
 
 5/7 🏆 The Receipt Box:
 Every transaction is verifiable with real explorer permalinks:

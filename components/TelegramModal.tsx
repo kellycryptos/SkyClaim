@@ -122,7 +122,7 @@ export function TelegramModal({ isOpen, onClose }: TelegramModalProps) {
               </div>
               <div className="flex items-center gap-2 p-2 rounded-lg bg-white/[0.02] border border-white/[0.05]">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span>NWS Corridor Weather Query</span>
+                <span>Telegraph-Only Airspace Query</span>
               </div>
               <div className="flex items-center gap-2 p-2 rounded-lg bg-white/[0.02] border border-white/[0.05]">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />

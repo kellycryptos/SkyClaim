@@ -53,7 +53,7 @@ Limits: testnet only. Live miners return current conditions for US airports only
 - **Video Link:** `https://x.com/kellycryptos/status/2127290312879952237`
 - **Demo Video Script:**
   - `0:00 to 0:20`: **Problem.** Airlines blame weather or air traffic control, and passengers have no proof. SkyClaim buys that evidence while the delay is happening.
-  - `0:20 to 1:20`: **Live purchase.** Enter JFK today on the site. Show the loading steps, then the result: the two split evidence blocks (`Purchased from Telegraph` showing the miner's answer, and `Free cross-check (aviationweather.gov)` showing the METAR line), miner IDs, $0.01 cost, and Conflict/Abstain handling when the miner's answer conflicts with clear VFR METAR or cannot determine status. Click the BaseScan link and show the transaction.
+  - `0:20 to 1:20`: **Live purchase.** Enter JFK today on the site. Show the loading steps, then the result: the two split evidence blocks (`Purchased from Telegraph` showing the miner's answer, and `Station METAR Cross-Check (aviationweather.gov)` showing the METAR line), miner IDs, $0.01 cost, and Conflict/Abstain handling when the miner's answer conflicts with clear VFR METAR or cannot determine status. Click the BaseScan link and show the transaction.
   - `1:20 to 1:50`: **Fail closed.** Enter LHR with a past date. Show INSUFFICIENT_EVIDENCE and $0 spent. Say why: the miners only serve current US conditions.
   - `1:50 to 2:20`: **Solana.** Show the Solana rail and the Solscan devnet link for the settled purchase (`5P4mbeGF...`). Say the same flow works on both chains.
   - `2:20 to 2:40`: **Telegram.** Show the bot answering one query on a phone.
@@ -64,7 +64,7 @@ Limits: testnet only. Live miners return current conditions for US airports only
     - Click **Preset 2 (DL401):** 3h 30m delay, non-EU operating metal under Art. 3(1)(b), `INELIGIBLE` ($0 spent).
     - Click **Preset 3 (AF112):** 4h 10m delay, blizzard ground-stop active, `FAIL_CLOSED_WEATHER` with contested template.
   - `1:15 - 1:45`: **Terminal Telegram Bot Simulator:** Run `npm run bot:sim`, demonstrate conversational flow and transparent data badges.
-  - `1:45 - 2:30`: **Telegraph Integration & Receipt Box:** Show the live node interaction (`http://13.237.89.59:7044`), Base Sepolia Diamond (`0x5a2324...`), and live verified x402 challenge flow.
+  - `1:45 - 2:30`: **Telegraph Integration & Receipt Box:** Show the live node interaction (`https://devnode.telegraphprotocol.com`), Base Sepolia Diamond (`0x5a2324...`), and live verified x402 challenge flow.
   - `2:30 - 3:00`: **Summary:** Real consumer problem, x402 micropayments, zero-env resilience.
 
 ---
@@ -99,7 +99,7 @@ Limits: testnet only. Live miners return current conditions for US airports only
 - **Circle USDC Gate (Base Sepolia):**
   [`0x036CbD53842c5426634e7929541eC2318f3dCF7e`](https://sepolia.basescan.org/token/0x036CbD53842c5426634e7929541eC2318f3dCF7e)
 - **Live Node Engine Dispatcher:**
-  `http://13.237.89.59:7044` ([Subnets / Miners Index](http://13.237.89.59:7044/engine/v1/subnets))
+  `https://devnode.telegraphprotocol.com` ([Subnets / Miners Index](https://devnode.telegraphprotocol.com/engine/v1/subnets))
 - **Live On-Chain Settlement 1:**
   [`0x84ab1cc501a8b125202e524ca4cae7dff02b7a112b95a9caf7ff3dda517b8145`](https://sepolia.basescan.org/tx/0x84ab1cc501a8b125202e524ca4cae7dff02b7a112b95a9caf7ff3dda517b8145) (Signal: `0x3599e217...`, Miner: `a1-preflight`, $0.01 USDC)
 - **Live On-Chain Settlement 2:**

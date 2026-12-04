@@ -176,7 +176,7 @@ npm test
 
 ### Step 2: Run the Live Base Sepolia Purchase Verifier
 ```bash
-# Connects to live node (http://13.237.89.59:7044) and verifies on-chain x402 payment
+# Connects to live node (https://devnode.telegraphprotocol.com) and verifies on-chain x402 payment
 npm run purchase:live
 ```
 

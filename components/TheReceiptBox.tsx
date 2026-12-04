@@ -199,29 +199,39 @@ export function TheReceiptBox({ isOpen, onClose }: TheReceiptBoxProps) {
               <div className="p-3.5 flex items-start justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-white">Live On-Chain Flight Weather Settlement</span>
+                    <span className="font-semibold text-white">Live On-Chain Flight Airspace Settlement</span>
                     <span className="rounded bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-mono text-indigo-400 border border-indigo-500/20">
                       lib/skyclaim-consensus.ts
                     </span>
                   </div>
                   <p className="mt-0.5 text-[#94A3B8]">
-                    Buys TRAVEL_TRANSIT_LOCK_GENERAL via Telegraph miners over x402 on Base Sepolia ($0.01 USDC). Dual-station corridor screened with NOAA/FAA METAR cross-check.
+                    Buys live FAA NAS status directly from PREFLIGHT (20260828) over x402 on Base Sepolia and Solana Devnet ($0.01 USDC), cross-checked against station METAR on the web cockpit.
                   </p>
                   <p className="mt-1 font-mono text-[11px] text-emerald-400 break-all">
-                    Tx: 0x84ab1cc501a8b125202e524ca4cae7dff02b7a112b95a9caf7ff3dda517b8145 · Miner: PREFLIGHT (20260828)
+                    Base Tx: 0x77d0b7de07500b107370a526f1af9a7945582b9c619b51e428d5c49ea67f3719 · Miner: PREFLIGHT (20260828)
                   </p>
-                  <p className="mt-0.5 font-mono text-[10px] text-slate-500 break-all">
-                    Telegraph Signal Hash: 0x3599e21750665fe443e0db847d383ff0ae0045c5ded530b63f34e2e256d7dbe9
+                  <p className="mt-0.5 font-mono text-[10px] text-[#14F195] break-all">
+                    Solana Tx: 4mhfq77T9jMikWV7C66o8MYKATk1Wafv27cMKoCyTJbcGQf3TcbFx46nFgMSkTxP1WKXq4md9oxyMvwR7KmB1A5w
                   </p>
                 </div>
-                <a
-                  href="https://sepolia.basescan.org/tx/0x84ab1cc501a8b125202e524ca4cae7dff02b7a112b95a9caf7ff3dda517b8145"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-1 text-blue-400 hover:text-blue-300 shrink-0 mt-1 font-medium font-mono text-xs"
-                >
-                  Basescan <ExternalLink className="h-3 w-3" />
-                </a>
+                <div className="flex flex-col items-end gap-1 shrink-0 mt-1">
+                  <a
+                    href="https://sepolia.basescan.org/tx/0x77d0b7de07500b107370a526f1af9a7945582b9c619b51e428d5c49ea67f3719"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-1 text-blue-400 hover:text-blue-300 font-medium font-mono text-xs"
+                  >
+                    Basescan <ExternalLink className="h-3 w-3" />
+                  </a>
+                  <a
+                    href="https://solscan.io/tx/4mhfq77T9jMikWV7C66o8MYKATk1Wafv27cMKoCyTJbcGQf3TcbFx46nFgMSkTxP1WKXq4md9oxyMvwR7KmB1A5w?cluster=devnet"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-1 text-[#14F195] hover:opacity-80 font-medium font-mono text-xs"
+                  >
+                    Solscan <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
               </div>
 
               {/* Row 5 */}

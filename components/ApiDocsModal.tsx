@@ -66,7 +66,7 @@ export function ApiDocsModal({ isOpen, onClose }: ApiDocsModalProps) {
             </p>
             <div className="mt-2 bg-[#0B1120] p-3 rounded-lg border border-[#1E293B] font-mono text-[11px] text-slate-300">
               <div className="text-slate-500">// Request Payload</div>
-              {`{ "flightNumber": "BA178", "flightDate": "2026-11-22" }`}
+              {`{ "flightNumber": "BA178", "flightDate": "2026-11-22", "network": "base" }`}
             </div>
           </div>
 
@@ -82,7 +82,23 @@ export function ApiDocsModal({ isOpen, onClose }: ApiDocsModalProps) {
               <span className="text-emerald-400 text-[11px] font-mono font-bold">Status: 200 OK</span>
             </div>
             <p className="text-[#94A3B8] text-[11px]">
-              Returns node health, chain connection (Base Sepolia), and active dual-miner status.
+              Returns node health, Base Sepolia &amp; Solana Devnet rail readiness, and active miner routing status.
+            </p>
+          </div>
+
+          {/* Endpoint 3 */}
+          <div className="rounded-xl border border-[#1E293B] bg-[#161F33] p-4 space-y-2">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-400 font-mono font-bold text-[11px]">
+                  POST
+                </span>
+                <code className="text-[#F8FAFC] font-mono font-semibold text-xs">/api/telegram/webhook</code>
+              </div>
+              <span className="text-slate-400 text-[11px] font-mono">Telegraph-Only Bot</span>
+            </div>
+            <p className="text-[#94A3B8] text-[11px]">
+              Handles live Telegram bot commands (<code className="text-slate-200">/claim</code>, <code className="text-slate-200">/rights</code>, <code className="text-slate-200">/ledger</code>) using Telegraph Protocol evidence only.
             </p>
           </div>
 
@@ -90,10 +106,10 @@ export function ApiDocsModal({ isOpen, onClose }: ApiDocsModalProps) {
           <div className="rounded-xl border border-[#1E293B] bg-[#0B1120] p-4 space-y-2">
             <div className="flex items-center gap-2 font-mono text-white font-semibold">
               <Cpu className="h-4 w-4 text-blue-400" />
-              <span>x402 Micropayment Rail (Base Sepolia)</span>
+              <span>x402 Micropayment Rail (Base Sepolia &amp; Solana Devnet)</span>
             </div>
             <p className="text-[#94A3B8] leading-relaxed">
-              When querying live departure airport weather, SkyClaim requests intent <code className="text-white bg-[#161F33] px-1 py-0.5 rounded">TRAVEL_TRANSIT_LOCK_GENERAL</code>. If challenge HTTP 402 is returned, it signs an EIP-712 payment header with Circle USDC on Base Sepolia (<code className="text-white bg-[#161F33] px-1 py-0.5 rounded">0x036CbD...</code>) capped at $0.05 per request.
+              SkyClaim queries <code className="text-white bg-[#161F33] px-1 py-0.5 rounded">PREFLIGHT (20260828)</code> directly via <code className="text-white bg-[#161F33] px-1 py-0.5 rounded">/miner-dispatcher/v1/20260828/travel-disruption</code> (with <code className="text-white bg-[#161F33] px-1 py-0.5 rounded">TRAVEL_DISRUPTION_GENERAL</code> on <code className="text-white bg-[#161F33] px-1 py-0.5 rounded">/engine/v1/ask</code> as fallback). On HTTP 402, it settles $0.01 testnet USDC via gasless EIP-712 on Base Sepolia or SVM x402 on Solana Devnet, capped at $0.05/call and $5.00/day.
             </p>
           </div>
         </div>

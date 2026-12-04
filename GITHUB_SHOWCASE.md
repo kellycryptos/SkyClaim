@@ -22,7 +22,7 @@ git clone https://github.com/kellycryptos/SkyClaim.git
 cd SkyClaim
 npm install
 
-# 2. Run deterministic test suite (8/8 passing, 0 gas needed)
+# 2. Run deterministic test suite (23/23 passing, 0 gas needed)
 npm test
 
 # 3. Verify real on-chain x402 micropayment on Base Sepolia
@@ -57,10 +57,10 @@ SkyClaim operates against live Telegraph Protocol smart contracts and decentrali
 | :--- | :---: | :--- | :--- |
 | **Telegraph Diamond Contract** | Base Sepolia | `0x5a2324aA18613FAD4e44bDF0d6c73Ec1f6D87ff8` | [Basescan Explorer](https://sepolia.basescan.org/address/0x5a2324aA18613FAD4e44bDF0d6c73Ec1f6D87ff8) |
 | **Circle USDC (x402 Gate)** | Base Sepolia | `0x036CbD53842c5426634e7929541eC2318f3dCF7e` | [Basescan Explorer](https://sepolia.basescan.org/token/0x036CbD53842c5426634e7929541eC2318f3dCF7e) |
-| **Live Node Engine** | HTTP Rail | `http://13.237.89.59:7044` | [Healthz Check](http://13.237.89.59:7044/miner-dispatcher/healthz) |
+| **Live Node Engine** | HTTP Rail | `https://devnode.telegraphprotocol.com` | [Healthz Check](https://devnode.telegraphprotocol.com/miner-dispatcher/healthz) |
 | **Live Verified x402 Purchase** | Base Sepolia | Tx: `0xe08fd142ee4e3ad4a353e074615682c3b5c19c71b5d34a301ba81c9e6064d9db` | [Basescan Tx Link](https://sepolia.basescan.org/tx/0xe08fd142ee4e3ad4a353e074615682c3b5c19c71b5d34a301ba81c9e6064d9db) |
-| **Live Corridor Run 1 (JFK)** | Base Sepolia | Tx: `0x3599e21750665fe443e0db847d383ff0ae0045c5ded530b63f34e2e256d7dbe9` | [Basescan Tx Link](https://sepolia.basescan.org/tx/0x3599e21750665fe443e0db847d383ff0ae0045c5ded530b63f34e2e256d7dbe9) |
-| **Live Corridor Run 2 (ORD)** | Base Sepolia | Tx: `0xba23f2fdc54173f0a5f2ce08b22e9efb1b4f46060be3361028d4f3774104c444` | [Basescan Tx Link](https://sepolia.basescan.org/tx/0xba23f2fdc54173f0a5f2ce08b22e9efb1b4f46060be3361028d4f3774104c444) |
+| **Live Corridor Run 1 (JFK)** | Base Sepolia | Tx: `0x84ab1cc501a8b125202e524ca4cae7dff02b7a112b95a9caf7ff3dda517b8145` | [Basescan Tx Link](https://sepolia.basescan.org/tx/0x84ab1cc501a8b125202e524ca4cae7dff02b7a112b95a9caf7ff3dda517b8145) |
+| **Live Corridor Run 2 (ORD)** | Base Sepolia | Tx: `0x1af69d658b1475570501718972e5787f6d9d930b1600705c1aaee8368ccb2e18` | [Basescan Tx Link](https://sepolia.basescan.org/tx/0x1af69d658b1475570501718972e5787f6d9d930b1600705c1aaee8368ccb2e18) |
 
 - **Cost Charged:** $0.01 USDC per verified check.
 - **Spending Guardrails:** Hard per-call cap: **$0.05 USDC** · Daily spending ceiling: **$5.00 USDC** (`lib/budget-guard.ts`).

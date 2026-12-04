@@ -18,7 +18,7 @@ Documenting technical progress, consensus design, and testnet verification for *
 **Date:** November 18, 2026  
 **Focus:** Node Communication & Gasless EIP-712 Authorizations
 
-- **Technical Implementation:** Connected to the live testnet node (`http://13.237.89.59:7044`) and the Base Sepolia Diamond (`0x5a2324aA18613FAD4e44bDF0d6c73Ec1f6D87ff8`).
+- **Technical Implementation:** Connected to the live testnet node (`https://devnode.telegraphprotocol.com`) and the Base Sepolia Diamond (`0x5a2324aA18613FAD4e44bDF0d6c73Ec1f6D87ff8`).
 - **x402 Flow:** Implemented client-side challenge parsing. When `/engine/v1/ask` returns `402`, the agent signs an EIP-712 `TransferWithAuthorization` using Circle USDC (`0x036CbD53842c5426634e7929541eC2318f3dCF7e`), and retries with the `PAYMENT-SIGNATURE` header.
 - **Key Insight:** Gasless EIP-3009 transfers eliminate gas management friction for autonomous consumer agents.
 

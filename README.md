@@ -15,11 +15,11 @@
 > 
 > When transatlantic flights are delayed, airlines routinely allege "extraordinary weather circumstances" or air traffic control restrictions to deny EU261/UK261 claims. Passengers rarely have proof either way, and historical weather records are difficult to obtain months later.
 > 
-> SkyClaim queries Telegraph Protocol directly for **`PREFLIGHT` (`20260828`)** via `/miner-dispatcher/v1/20260828/travel-disruption` (live FAA National Airspace System status, `$0.01` testnet USDC on Base Sepolia or Solana Devnet, falling back to `/engine/v1/ask` if unavailable) and splits the evidence into two labeled blocks in every receipt:
+> SkyClaim queries Telegraph Protocol directly for **`PREFLIGHT` (`20260828`)** via `/miner-dispatcher/v1/20260828/travel-disruption` (live FAA National Airspace System status, `$0.01` testnet USDC on Base Sepolia or Solana Devnet, falling back to `/engine/v1/ask` if unavailable) and splits the web evidence into two labeled blocks in every receipt (while the Telegram bot `@SkyClaimprobot` outputs **Telegraph Protocol evidence only**):
 > 1. **Purchased from Telegraph (`[miner name] [id]`):** the miner's exact unedited returned text.
-> 2. **Free cross-check (`aviationweather.gov`):** the independent station METAR line.
+> 2. **Station METAR Cross-Check (`aviationweather.gov`):** the independent station METAR line.
 >
-> **Honesty & Reliability Finding:** Earlier testing via `/engine/v1/ask` routed to `ChainSight (302)`, which gave three different answers for JFK in one morning (disrupted with heavy rain, unable to determine, then on time). A model without live feeds isn't independent evidence. The hard data in SkyClaim is the free station METAR (`aviationweather.gov`), live FAA NAS status from `PREFLIGHT (20260828)`, and the Conflict/Abstain/Hazard guardrails: if a miner answer conflicts with a clear METAR, omits the structured `disrupted` field, or claims no disruption while the METAR shows gusts >= 25 kt, precipitation, low ceiling/visibility, `PRESFR`, or thunderstorm, SkyClaim fails closed rather than trusting the prose.
+> **Honesty & Reliability Finding:** Earlier testing via `/engine/v1/ask` routed to `ChainSight (302)`, which gave three different answers for JFK in one morning (disrupted with heavy rain, unable to determine, then on time). A model without live feeds isn't independent evidence. The hard data in SkyClaim is the station METAR (`aviationweather.gov`), live FAA NAS status from `PREFLIGHT (20260828)`, and the Conflict/Abstain/Hazard guardrails: if a miner answer conflicts with a clear METAR, omits the structured `disrupted` field, or claims no disruption while the METAR shows gusts >= 25 kt, precipitation, low ceiling/visibility, `PRESFR`, or thunderstorm, SkyClaim fails closed rather than trusting the prose.
 > 
 > Each query costs **$0.01 in testnet USDC** paid over HTTP 402 (`x402`), settled on **Base Sepolia** (primary evidenced rail) or **Solana Devnet** (native SVM x402 payment rail).
 
@@ -84,7 +84,7 @@ SkyClaim strictly enforces honest data boundaries. No preset or simulated mode e
 
 | Badge | Data Origin | Miner ID & Tx Links | Cost | Meaning & Handling |
 | :--- | :--- | :--- | :--- | :--- |
-| **`LIVE`** | Live node purchase (`/engine/v1/ask`) | **Displayed** (Real BaseScan / Solscan explorer links) | **$0.01 USDC** | Real on-chain x402 purchase settled via EIP-712 (Base) or SVM (Solana). |
+| **`LIVE`** | Live node purchase (`/miner-dispatcher/v1/20260828/travel-disruption` or `/engine/v1/ask`) | **Displayed** (Real BaseScan / Solscan explorer links) | **$0.01 USDC** | Real on-chain x402 purchase settled via EIP-712 (Base) or SVM (Solana). |
 | **`SIMULATED`** | Free-input query when no credentials configured | **None** (No fake hashes) | **$0.00** | Explicit notice: *"Simulated baseline corridor report for zero-config evaluation."* |
 | **`FIXTURE`** | Deterministic acceptance benchmark vectors | **None** (No simulated receipts) | **$0.00** | Pre-configured test vectors for instant zero-config reviewer verification. |
 
@@ -93,7 +93,7 @@ SkyClaim strictly enforces honest data boundaries. No preset or simulated mode e
 2. **Current US Conditions Only ($0 Spent on Past Dates or Non-US Hubs):** Live Telegraph miners index active, contemporaneous US airspace and weather conditions only. Past dates or non-US departure airports fail closed to `INSUFFICIENT_EVIDENCE` before payment (**$0.00** spent).
 3. **Delay Time Entered by the User:** SkyClaim audits whether an airline's extraordinary-circumstances weather defense holds up against contemporaneous observations. Flight delay duration (e.g., `3h 42m`) is entered by the user or provided by test fixtures — SkyClaim does not run an ADS-B flight tracker.
 4. **Not Legal Advice:** Statutory assessments and contested claim drafts are informational templates only and do not constitute legal advice.
-5. **Split Evidence Blocks & Direct Miner Targeting:** SkyClaim pins **`PREFLIGHT (20260828)`** directly (`/miner-dispatcher/v1/20260828/travel-disruption`, keeping routed `/engine/v1/ask` as fallback), and the miner and its exact output are shown in each receipt under **Purchased from Telegraph (`[miner name] [id]`)**, paired separately with **Free cross-check (`aviationweather.gov`)** for the station METAR line.
+5. **Split Evidence Blocks & Direct Miner Targeting:** SkyClaim pins **`PREFLIGHT (20260828)`** directly (`/miner-dispatcher/v1/20260828/travel-disruption`, keeping routed `/engine/v1/ask` as fallback). On the web app, the miner and its exact output are shown under **Purchased from Telegraph (`[miner name] [id]`)**, paired separately with **Station METAR Cross-Check (`aviationweather.gov`)**; the Telegram bot (`@SkyClaimprobot`) displays **Telegraph Protocol evidence only**.
 6. **Airport-Only Queries Show Evidence Summary Only:** Entering an airport code without a flight code and delay (e.g., `JFK`) returns the two labeled evidence blocks (plus timestamp, miner, and receipt) without statutory eligibility or compensation ranges.
 7. **Operating Metal Jurisdiction (Art. 3(1)(b)):** Ex-US departures are covered under EU261/UK261 only if operated by an EU or UK carrier. Non-EU metal ex-USA (e.g., `DL401`) is blocked before payment (**$0.00** spent).
 8. **UK261 Statutory Precision:** Long-haul flights (>3,500 km) on UK carriers carry a £260 – £520 statutory range (50% reduction under Art. 7(2)(c) for 3h–4h arrival delays).
