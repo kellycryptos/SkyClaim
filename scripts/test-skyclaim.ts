@@ -227,7 +227,7 @@ async function runTests() {
   const botConflictMsg = formatClaimReport(baseConflict);
   assert(botConflictMsg.includes("Conflict, not treated as evidence either way"), "Bot conflict message must include conflict notice");
   assert(botConflictMsg.includes("Purchased from Telegraph (ChainSight — Universal Intelligence & Data Oracle 302):"), "Bot conflict must show purchased block");
-  assert(botConflictMsg.includes("Free cross-check (aviationweather.gov):"), "Bot conflict must show free METAR block");
+  assert(!/free|aviationweather\.gov/i.test(botConflictMsg), "Telegram bot must use Telegraph only with no Free or aviationweather.gov wording");
   console.log(`  ✓ Conflict rule & parity passed: Base=${baseConflict.verdict}, Solana=${solConflict.verdict}`);
 
   // 11. Test Abstain Rule (disrupted=null / unable to determine) + Base/Solana Parity
@@ -295,14 +295,15 @@ async function runTests() {
   assert(!baseClear.eligibleCompensationRange.includes("€") && !baseClear.eligibleCompensationRange.includes("£"), "Clear airport check must hide € / £ compensation range");
   assert(!baseClear.draftClaimLetter.includes("Eligible Compensation"), "Airport-only summary must not include statutory compensation demand text");
   assert(baseClear.draftClaimLetter.includes("Purchased from Telegraph (ChainSight — Universal Intelligence & Data Oracle 302):"), "Airport-only summary must label Purchased from Telegraph block");
-  assert(baseClear.draftClaimLetter.includes("Free cross-check (aviationweather.gov):"), "Airport-only summary must label Free cross-check block");
+  assert(baseClear.draftClaimLetter.includes("Station METAR Cross-Check (aviationweather.gov):"), "Airport-only summary must label Station METAR Cross-Check block");
+  assert(!baseClear.draftClaimLetter.includes("Free cross-check"), "Airport-only summary must not contain Free wording");
   assert(baseClear.recommendationText.includes("No adverse conditions reported at ATL"), "Airport-only summary must state no adverse conditions reported");
   const botClearMsg = formatClaimReport(baseClear);
   assert(!botClearMsg.includes("ELIGIBLE FOR STATUTORY"), "Telegram bot airport-only reply must hide ELIGIBLE wording");
   assert(!botClearMsg.includes("Entitlement:"), "Telegram bot airport-only reply must hide Entitlement compensation range");
   assert(!botClearMsg.includes("FAA Airspace & METAR"), "Telegram bot must not combine FAA and METAR under one label");
   assert(botClearMsg.includes("Purchased from Telegraph (ChainSight — Universal Intelligence & Data Oracle 302):"), "Telegram bot must label Purchased from Telegraph block");
-  assert(botClearMsg.includes("Free cross-check (aviationweather.gov):"), "Telegram bot must label Free cross-check block");
+  assert(!/free|aviationweather\.gov/i.test(botClearMsg), "Telegram bot must show Telegraph evidence only with no Free or aviationweather.gov line");
   assert(botClearMsg.includes("No adverse conditions reported at ATL"), "Telegram bot airport-only reply must show evidence summary");
   console.log(`  ✓ Airport-only evidence summary passed across Base, Solana, and Telegram bot formatter`);
 
@@ -396,6 +397,17 @@ async function runTests() {
     if (origSolKey !== undefined) process.env.SOLANA_PRIVATE_KEY = origSolKey;
   }
   console.log("  ✓ Solana fixture & simulated receipt boundaries passed");
+
+  // 18. Test Telegram Bot Telegraph-Only Mode (no aviationweather.gov / no Free wording)
+  console.log("[18/18] Testing Telegram Bot Telegraph-Only Mode...");
+  const tgPreflight = await verifyFlightDisruption("JFK", todayStr, false, 15, true, "base", preflightNorm, undefined, true);
+  assert.strictEqual(tgPreflight.verdict, "AIRPORT_EVIDENCE", "Telegraph-only clear PREFLIGHT must return AIRPORT_EVIDENCE");
+  assert.strictEqual(tgPreflight.weather.secondaryCrossCheck.source, "Telegraph Protocol Only", "Telegraph-only mode must bypass external METAR fetch");
+  const tgReport = formatClaimReport(tgPreflight);
+  assert(tgReport.includes("Purchased from Telegraph (PREFLIGHT Infrastructure Signals 20260828):"), "TG report must include Telegraph purchase");
+  assert(!/free|aviationweather\.gov/i.test(tgReport), "TG report must contain zero Free or aviationweather.gov text");
+  assert(!/free|aviationweather\.gov/i.test(tgPreflight.draftClaimLetter), "TG draft letter must contain zero Free or aviationweather.gov text");
+  console.log("  ✓ Telegram bot Telegraph-only mode passed");
 
   console.log("\n=== ALL SKYCLAIM ACCEPTANCE TESTS PASSED DETERMINISTICALLY (100% GREEN) ===");
 }

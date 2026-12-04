@@ -541,7 +541,7 @@ export function BoardingPassCard({
 
             <div className="rounded-xl bg-[#070B14] border border-white/[0.06] p-3.5 space-y-1">
               <div className="text-[10px] text-slate-400 font-semibold">
-                Free cross-check (aviationweather.gov)
+                Station METAR Cross-Check (aviationweather.gov)
               </div>
               <div className="text-slate-200 leading-relaxed break-words">
                 {claim.weather?.secondaryCrossCheck?.departureRawOb ||

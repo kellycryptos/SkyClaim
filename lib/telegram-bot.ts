@@ -68,7 +68,7 @@ export async function callClaimApi(
   flightNumber: string,
   flightDate: string = "2026-11-22"
 ): Promise<SkyClaimResult> {
-  return verifyFlightDisruption(flightNumber, flightDate);
+  return verifyFlightDisruption(flightNumber, flightDate, false, 15, false, "base", undefined, undefined, true);
 }
 
 /**
@@ -82,8 +82,6 @@ export function formatClaimReport(res: SkyClaimResult): string {
   const isAirportCheck = res.verdict === "AIRPORT_EVIDENCE" || f.delayCategory === "AIRPORT_CHECK";
 
   const depWeather = cleanTelegramText(w.departureWeather) || "No adverse conditions reported";
-  const arrWeather = cleanTelegramText(w.arrivalWeather) || "Clear corridor";
-  const metarLine = (w.secondaryCrossCheck?.departureRawOb || w.secondaryCrossCheck?.details || arrWeather).replace(/`/g, "'");
   const authority = cleanTelegramText(w.sourceAuthority) || "Telegraph Protocol";
   const minerLabel = escapeTelegramMarkdown(res.receipt ? `${res.receipt.minerName} ${res.receipt.minerId}` : authority);
   const exactMinerText = escapeTelegramMarkdown(getExactMinerReturnedText(res.receipt, depWeather));
@@ -94,7 +92,7 @@ export function formatClaimReport(res: SkyClaimResult): string {
     ? `Purchased from Telegraph (${minerLabel})`
     : res.badge === "FIXTURE"
     ? `Benchmark Fixture ($0.00 spent)`
-    : `Pre-Purchase Guard ($0.00 spent)`;
+    : `Telegraph Pre-Purchase Guard ($0.00 spent)`;
   const receiptBlock = res.receipt?.txHash
     ? `🔗 *Oracle Settlement:* [${isSolana ? "Solana Devnet Proof" : "Base Sepolia Proof"}](${explorerUrl})\n• *Miner:* ${res.receipt.minerName} (ID: ${res.receipt.minerId})\n• *Cost:* $${res.receipt.costUsd || 0.01} USDC\n• *Tx Hash:* \`${res.receipt.txHash}\``
     : `🔗 *Evidentiary Standard:* Telegraph Protocol (${res.badge} · $0.00 spent)`;
@@ -125,9 +123,8 @@ ${icon} *SkyClaim Airport Evidence Summary*
 *Time Checked:* \`${checkedTime}\`
 *Status:* *${statusText}*
 
-📡 *Evidence Breakdown:*
+📡 *Telegraph Evidence:*
 • *${primaryEvidenceLabel}:* ${exactMinerText}
-• *Free cross-check (aviationweather.gov):* \`${metarLine}\`
 
 ${receiptBlock}
 
@@ -188,9 +185,8 @@ ${badgeEmoji} *SkyClaim Telemetry & Statutory Audit*
 • *Entitlement:* \`${compensation}\`
 • *Carrier Defense:* ${defenseVerdict}
 
-📡 *Evidence Breakdown:*
+📡 *Telegraph Evidence:*
 • *${primaryEvidenceLabel}:* ${exactMinerText}
-• *Free cross-check (aviationweather.gov):* \`${metarLine}\`
 
 ${receiptBlock}
 `.trim();
@@ -236,8 +232,8 @@ export async function handleClaimExecution(
     // Send typing action immediately for smooth user feedback
     await ctx.replyWithChatAction("typing").catch(() => {});
 
-    // Fast-path evaluation
-    const res = await verifyFlightDisruption(cleanFlight, flightDate);
+    // Fast-path evaluation (Telegraph Protocol only)
+    const res = await verifyFlightDisruption(cleanFlight, flightDate, false, 15, false, "base", undefined, undefined, true);
     const reportText = formatClaimReport(res);
     const isAirportCheck = res.verdict === "AIRPORT_EVIDENCE" || res.flight.delayCategory === "AIRPORT_CHECK";
     const isEligibleOrContested =
@@ -268,7 +264,7 @@ async function handleSendClaimLetter(ctx: any, flightNumber: string) {
 
   try {
     await ctx.replyWithChatAction("typing").catch(() => {});
-    const res = await verifyFlightDisruption(cleanFlight, "2026-11-22", true);
+    const res = await verifyFlightDisruption(cleanFlight, "2026-11-22", true, 15, false, "base", undefined, undefined, true);
 
     if (!res.draftClaimLetter) {
       await ctx.reply("No formal claim letter required for this flight assessment.", {
@@ -277,7 +273,7 @@ async function handleSendClaimLetter(ctx: any, flightNumber: string) {
       return;
     }
 
-    const cleanLetter = cleanTelegramText(res.draftClaimLetter);
+    const cleanLetter = cleanTelegramText(res.draftClaimLetter).replace(/```/g, "'''");
 
     const msg = `
 📄 *Statutory Claim Notice (Regulation EC 261/2004)*
@@ -293,7 +289,7 @@ ${cleanLetter}
       .text("⬅️ Back to Menu", "menu:start")
       .url("🌐 Open Web App", "https://skyclaimpro.vercel.app");
 
-    await ctx.reply(msg, { parse_mode: "Markdown", reply_markup: kb });
+    await replyMarkdownSafe(ctx, msg, { reply_markup: kb });
   } catch (err: any) {
     console.error("Letter generation error:", err?.message || err);
     await ctx.reply("Unable to format claim letter at this time.", {

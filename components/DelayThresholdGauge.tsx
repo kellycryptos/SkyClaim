@@ -262,7 +262,7 @@ export function DelayThresholdGauge({ claim }: DelayThresholdGaugeProps) {
             <span className="text-[11px] leading-snug">
               {isAirportCheck ? (
                 <>
-                  <strong>Operational Airport Check:</strong> Purchased Telegraph status cross-checked against free aviationweather.gov METAR. No passenger flight details or delay entered.
+                  <strong>Operational Airport Check:</strong> Purchased Telegraph status cross-checked against station METAR (aviationweather.gov). No passenger flight details or delay entered.
                 </>
               ) : isEligible ? (
                 <>
@@ -357,7 +357,7 @@ export function DelayThresholdGauge({ claim }: DelayThresholdGaugeProps) {
 
           <div className="bg-[#111827] p-2.5 rounded-lg border border-[#1E293B]">
             <span className="text-slate-500 text-[10px] block">
-              Free cross-check (aviationweather.gov)
+              Station METAR Cross-Check (aviationweather.gov)
             </span>
             <span
               className={

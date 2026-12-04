@@ -632,14 +632,22 @@ export async function queryLiveTelegraphWeather(
   arrivalAirport: string = "LHR",
   settlementRail: "base" | "solana" = "base",
   mockNodeResult?: any,
-  mockSecondaryCrossCheck?: SecondaryCrossCheck
+  mockSecondaryCrossCheck?: SecondaryCrossCheck,
+  telegraphOnly: boolean = false
 ): Promise<LiveTelegraphWeatherResult> {
   const depClean = departureAirport.trim().toUpperCase();
   const arrClean = arrivalAirport.trim().toUpperCase();
 
-  // Run secondary cross-check in parallel
-  const secondaryCrossCheckPromise = mockSecondaryCrossCheck
+  // Run secondary cross-check in parallel (unless Telegraph-only mode is requested, e.g. Telegram bot)
+  const secondaryCrossCheckPromise: Promise<SecondaryCrossCheck> = mockSecondaryCrossCheck
     ? Promise.resolve(mockSecondaryCrossCheck)
+    : telegraphOnly
+    ? Promise.resolve({
+        source: "Telegraph Protocol Only",
+        status: "CONSISTENT",
+        details: "Telegraph Protocol miner evidence only.",
+        confidence: 1.0,
+      })
     : fetchSecondaryMetarCrossCheck(depClean, arrClean);
 
   if (mockNodeResult) {
@@ -1038,7 +1046,8 @@ export async function verifyFlightDisruption(
   forceLive: boolean = false,
   settlementRail: "base" | "solana" = "base",
   mockNodeResult?: any,
-  mockSecondaryCrossCheck?: SecondaryCrossCheck
+  mockSecondaryCrossCheck?: SecondaryCrossCheck,
+  telegraphOnly: boolean = false
 ): Promise<SkyClaimResult> {
   const startTime = Date.now();
   const clean = queryInput.trim().toUpperCase();
@@ -1192,7 +1201,7 @@ export async function verifyFlightDisruption(
         }
       }
 
-      liveCheck = await queryLiveTelegraphWeather(airport, destAirport, settlementRail, mockNodeResult, mockSecondaryCrossCheck);
+      liveCheck = await queryLiveTelegraphWeather(airport, destAirport, settlementRail, mockNodeResult, mockSecondaryCrossCheck, telegraphOnly);
       badge = liveCheck.badge;
       badgeNote = liveCheck.badgeNote;
       receipt = liveCheck.receipt;
@@ -1212,6 +1221,11 @@ export async function verifyFlightDisruption(
         ? " The miner returned text but no structured disruption field, so SkyClaim does not treat it as a finding."
         : "";
 
+      const isTelegraphOnly = telegraphOnly || liveCheck.secondaryCrossCheck?.source === "Telegraph Protocol Only";
+      const metarEvidenceClause = isTelegraphOnly
+        ? ""
+        : ` Station METAR Cross-Check (aviationweather.gov): ${metarRaw || liveCheck.secondaryCrossCheck?.details || "N/A"}.`;
+
       if (liveCheck.secondaryCrossCheck.status === "DISCREPANCY") {
         verdict = "INSUFFICIENT_EVIDENCE";
         recommendation = "INSUFFICIENT_DATA";
@@ -1229,7 +1243,7 @@ export async function verifyFlightDisruption(
         recommendationText =
           "Purchased answer reports a disruption, but the METAR shows normal conditions. Conflict, not treated as evidence either way.";
         verdictRationale =
-          `Purchased answer reports a disruption, but the METAR shows normal conditions. Conflict, not treated as evidence either way. Purchased from Telegraph (${minerLabel}): ${exactMinerText}. Free cross-check (aviationweather.gov): ${metarRaw || liveCheck.secondaryCrossCheck?.details || "N/A"}.`;
+          `Purchased answer reports a disruption, but the METAR shows normal conditions. Conflict, not treated as evidence either way. Purchased from Telegraph (${minerLabel}): ${exactMinerText}.${metarEvidenceClause}`;
         eligibleCompensationRange = isAirportCheck
           ? "Not evaluated (airport evidence check only)"
           : "€0 (Under Review · Conflict Between Miner & METAR)";
@@ -1251,7 +1265,7 @@ export async function verifyFlightDisruption(
               : "The purchased miner could not determine airspace status.";
           recommendationText = `${baseAbstain}${missingFieldLine}`;
           verdictRationale =
-            `${recommendationText} Purchased from Telegraph (${minerLabel}): ${exactMinerText}. Free cross-check (aviationweather.gov): ${metarRaw || liveCheck.secondaryCrossCheck?.details || "N/A"}.`;
+            `${recommendationText} Purchased from Telegraph (${minerLabel}): ${exactMinerText}.${metarEvidenceClause}`;
         }
         eligibleCompensationRange = isAirportCheck
           ? "Not evaluated (airport evidence check only)"
@@ -1263,7 +1277,7 @@ export async function verifyFlightDisruption(
         recommendation = "HIGH_REJECTION_RISK";
         if (isAirportCheck) {
           recommendationText = `${disruptionLabel} at ${airport} (checked at ${checkedAtUtc}).`;
-          verdictRationale = `Airport check for ${airport} at ${checkedAtUtc}. Purchased from Telegraph (${minerLabel}): ${exactMinerText}. Free cross-check (aviationweather.gov): ${metarRaw || liveCheck.secondaryCrossCheck?.details || "N/A"}. Enter a flight code and arrival delay to evaluate EU261/UK261 claim eligibility.`;
+          verdictRationale = `Airport check for ${airport} at ${checkedAtUtc}. Purchased from Telegraph (${minerLabel}): ${exactMinerText}.${metarEvidenceClause} Enter a flight code and arrival delay to evaluate EU261/UK261 claim eligibility.`;
           eligibleCompensationRange = "Not evaluated (airport evidence check only)";
           compensationNote = "Airport-only check: no carrier or arrival delay was entered, so statutory compensation is not evaluated.";
         } else {
@@ -1281,9 +1295,11 @@ export async function verifyFlightDisruption(
           recommendationText =
             metarHazards.length > 0
               ? `METAR shows ${hazardSummary}. The purchased miner reports ${liveCheck.minerStatus || "no disruption"} (unverified).`
-              : `No adverse conditions reported at ${airport} — checked via ${minerLabel} with free aviationweather.gov cross-check at ${checkedAtUtc}.`;
+              : isTelegraphOnly
+              ? `No adverse conditions reported at ${airport} — verified via ${minerLabel} at ${checkedAtUtc}.`
+              : `No adverse conditions reported at ${airport} — checked via ${minerLabel} with aviationweather.gov METAR cross-check at ${checkedAtUtc}.`;
           verdictRationale =
-            `Airport check for ${airport} at ${checkedAtUtc}. Purchased from Telegraph (${minerLabel}): ${exactMinerText}. Free cross-check (aviationweather.gov): ${metarRaw || liveCheck.secondaryCrossCheck?.details || "N/A"}. Enter a flight code and arrival delay to evaluate EU261/UK261 claim eligibility.`;
+            `Airport check for ${airport} at ${checkedAtUtc}. Purchased from Telegraph (${minerLabel}): ${exactMinerText}.${metarEvidenceClause} Enter a flight code and arrival delay to evaluate EU261/UK261 claim eligibility.`;
           eligibleCompensationRange = "Not evaluated (airport evidence check only)";
           compensationNote =
             "Airport-only check: no carrier or arrival delay was entered. Enter a flight code and arrival delay to evaluate statutory compensation.";
@@ -1300,7 +1316,9 @@ export async function verifyFlightDisruption(
           verdictRationale =
             metarHazards.length > 0
               ? `Arrival delay exceeds 3-hour threshold, but station METAR shows ${hazardSummary}. The purchased miner reports ${liveCheck.minerStatus || "no disruption"} (unverified). Review METAR hazards against any carrier weather defense.`
-              : "Arrival delay at destination exceeds 3-hour statutory threshold. The miner's answer and free aviationweather.gov METAR cross-check confirm no adverse conditions at departure. Operating carrier is EU/UK airline. Fully eligible for compensation review.";
+              : isTelegraphOnly
+              ? "Arrival delay at destination exceeds 3-hour statutory threshold. Telegraph Protocol telemetry confirms no adverse conditions at departure. Operating carrier is EU/UK airline. Fully eligible for compensation review."
+              : "Arrival delay at destination exceeds 3-hour statutory threshold. The miner's answer and station METAR cross-check (aviationweather.gov) confirm no adverse conditions at departure. Operating carrier is EU/UK airline. Fully eligible for compensation review.";
           eligibleCompensationRange = isUKRoute ? "£260 – £520" : "€300 – €600";
           compensationNote = isUKRoute
             ? "Statutory arrival delay is 3h 42m (>3h threshold). Under UK261 Article 7(2)(c), for flights > 3,500 km with arrival delays between 3 and 4 hours, carrier may apply a 50% reduction down to £260 (full compensation is £520)."
@@ -1310,7 +1328,9 @@ export async function verifyFlightDisruption(
     }
 
     if (isAirportCheck) {
-      caseCopy = `Airport check for ${clean}. Telegraph purchase cross-checked against free aviationweather.gov METAR. Mode: ${badge}.`;
+      caseCopy = telegraphOnly
+        ? `Airport check for ${clean} via Telegraph Protocol. Mode: ${badge}.`
+        : `Airport check for ${clean}. Telegraph purchase cross-checked against station METAR (aviationweather.gov). Mode: ${badge}.`;
       flight = {
         flightNumber: `Airport Check: ${clean}`,
         isHypothetical: false,
@@ -1599,7 +1619,8 @@ export async function verifyFlightDisruption(
     const explorerLink = receipt?.explorerUrl || receipt?.basescanUrl;
     const minerHeader = receipt ? `${receipt.minerName} ${receipt.minerId}` : "None — query blocked before payment";
     const exactMinerOutput = getExactMinerReturnedText(receipt, weather!.departureWeather);
-    const freeMetarLine = weather!.secondaryCrossCheck.departureRawOb || weather!.secondaryCrossCheck.details;
+    const metarCrossCheckLine = weather!.secondaryCrossCheck.departureRawOb || weather!.secondaryCrossCheck.details;
+    const isTelegraphOnly = telegraphOnly || weather!.secondaryCrossCheck?.source === "Telegraph Protocol Only";
     const statusStr =
       verdict === "FAIL_CLOSED_WEATHER"
         ? weather!.citesFaaData
@@ -1619,10 +1640,11 @@ Time Checked (UTC): ${new Date().toISOString()}
 Status: ${statusStr}
 
 1) Purchased from Telegraph (${minerHeader}):
-${exactMinerOutput}
-
-2) Free cross-check (aviationweather.gov):
-${freeMetarLine}
+${exactMinerOutput}${
+      isTelegraphOnly
+        ? ""
+        : `\n\n2) Station METAR Cross-Check (aviationweather.gov):\n${metarCrossCheckLine}`
+    }
 
 Receipt: ${receipt?.txHash ? `${receipt.txHash} (${explorerLink})` : "None ($0.00 spent)"}
 
