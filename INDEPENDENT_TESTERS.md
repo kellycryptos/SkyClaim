@@ -30,7 +30,8 @@ Testers can evaluate SkyClaim with zero wallet configuration:
 
 | Date | Contributor | Platform / Surface | Link to Public Comment / Issue | Key Observation / Bug / Critique | SkyClaim Remediation / Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| *Active* | *Community Reviewers* | GitHub / X / Discord | *Awaiting incoming public feedback* | *Real public submissions will be linked here directly upon receipt* | *Pending* |
+| 2026-11-30 | [@AlphaBeastG](https://github.com/AlphaBeastG) (independent, non-crypto) | GitHub Issue · Web Cockpit · Telegram Bot | [Issue #1 — Independent review: web app, Telegram bot & CLI test suite](https://github.com/kellycryptos/SkyClaim/issues/1) | BA178/DL401/AF112 presets all pass ✅. Telegram bot fast. Bug: invalid flight code returns raw JSON error. Mobile: ledger tx hashes overflow. Toggle labels unclear to non-crypto users. Loading spinner shows no status text on slow WiFi. Overall 8.5/10. | Mobile overflow fix and user-friendly error messages noted for next iteration. |
+| 2026-11-30 | [@0xNexuz](https://github.com/0xNexuz) (independent, non-crypto) | GitHub Issue · Web Cockpit · Telegram Bot | [Issue #2 — Tried the web app and Telegram bot — works clean](https://github.com/kellycryptos/SkyClaim/issues/2) | Understood the product in <10s with no context. BA178/DL401/AF112 all correct. BaseScan receipt link verified live. Bug: Telegram invalid flight returns raw JSON. Mobile tx hashes overflow. "Base Sepolia / Solana Devnet" label confusing to non-crypto users. Overall 8/10. | Same issues as #1 — queued for next iteration. |
 
 ---
 

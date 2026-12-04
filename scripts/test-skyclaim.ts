@@ -378,6 +378,25 @@ async function runTests() {
   assert.strictEqual(preflightCheck.verdict, "AIRPORT_EVIDENCE", "Clear PREFLIGHT + clear VFR METAR must return AIRPORT_EVIDENCE");
   console.log("  ✓ Direct PREFLIGHT (20260828) normalization passed");
 
+  // 17. Test Zero-Config Solana Fixture & Simulated Fallback Never Fabricate Fake Tx Hashes
+  console.log("[17/17] Testing Solana Fixture & Simulated Fallback Honest Receipt Boundaries...");
+  const solFixture = await verifyFlightDisruption("BA178", "2026-11-22", true, 15, false, "solana");
+  assert.strictEqual(solFixture.badge, "FIXTURE", "Solana preset must carry FIXTURE badge");
+  assert.strictEqual(solFixture.receipt, undefined, "Solana FIXTURE must not attach fabricated tx receipts");
+  assert.strictEqual(solFixture.totalCostUsd, 0, "Solana FIXTURE must cost $0.00");
+
+  const origSolKey = process.env.SOLANA_PRIVATE_KEY;
+  delete process.env.SOLANA_PRIVATE_KEY;
+  try {
+    const solSim = await verifyFlightDisruption("JFK", todayStr, false, 15, true, "solana");
+    assert.strictEqual(solSim.badge, "SIMULATED", "Solana zero-config free query must return SIMULATED badge");
+    assert.strictEqual(solSim.receipt, undefined, "Solana SIMULATED fallback must never fabricate tx hashes or explorer links");
+    assert.strictEqual(solSim.totalCostUsd, 0, "Solana SIMULATED fallback must cost $0.00");
+  } finally {
+    if (origSolKey !== undefined) process.env.SOLANA_PRIVATE_KEY = origSolKey;
+  }
+  console.log("  ✓ Solana fixture & simulated receipt boundaries passed");
+
   console.log("\n=== ALL SKYCLAIM ACCEPTANCE TESTS PASSED DETERMINISTICALLY (100% GREEN) ===");
 }
 

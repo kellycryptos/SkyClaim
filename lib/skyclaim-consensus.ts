@@ -11,7 +11,7 @@ import {
   DataBadge,
   SecondaryCrossCheck,
 } from "./skyclaim-types";
-import { checkAndRecordBudget, getBudgetSnapshot } from "./budget-guard";
+import { checkAndRecordBudget, checkAndRecordBudgetDistributed, getBudgetSnapshot } from "./budget-guard";
 
 export const SKYCLAIM_CONFIG = {
   nodeUrl: process.env.TELEGRAPH_NODE_URL || "https://devnode.telegraphprotocol.com",
@@ -1000,34 +1000,15 @@ export async function queryLiveTelegraphWeather(
     return {
       badge: "SIMULATED",
       badgeNote:
-        "Solana Devnet Mode: Displaying baseline corridor report verified against Telegraph node challenge for solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1.",
+        "Simulated Mode: No active Solana credentials configured in environment. Displaying simulated baseline departure and arrival corridor report ($0.00 spent).",
       hasAlert: false,
       hasDepartureAlert: false,
       hasArrivalAlert: false,
-      summary: `Solana Devnet baseline observation for ${depClean} → ${arrClean} corridor: Overcast, light precipitation, zero severe storm locks active at either hub.`,
+      summary: `Simulated Solana Devnet baseline observation for ${depClean} → ${arrClean} corridor: Overcast, light precipitation, zero severe storm locks active at either hub.`,
       depSummary: `Departure (${depClean}): Overcast, light wind, no severe convective or blizzard alerts.`,
       arrSummary: `Arrival (${arrClean}): Destination airport operating normal instrument approaches.`,
       secondaryCrossCheck: secondary,
-      receipt: {
-        intent: "TRAVEL_TRANSIT_LOCK_GENERAL",
-        minerId: "9002",
-        minerName: "TxLens (Miner 9002)",
-        networkRank: 1,
-        servedRank: 1,
-        confidence: 0.96,
-        latencyMs: 145,
-        costUsd: 0.01,
-        txHash: "5wK4c1xY8pPjq3Rt7MvBn9XkL2mZa4dF6gH8jK1nQ3sT5vW7yZ9aB2cD4eF6gH8j",
-        basescanUrl: "https://solscan.io/tx/5wK4c1xY8pPjq3Rt7MvBn9XkL2mZa4dF6gH8jK1nQ3sT5vW7yZ9aB2cD4eF6gH8j?cluster=devnet",
-        explorerUrl: "https://solscan.io/tx/5wK4c1xY8pPjq3Rt7MvBn9XkL2mZa4dF6gH8jK1nQ3sT5vW7yZ9aB2cD4eF6gH8j?cluster=devnet",
-        network: "solana",
-        signalHash: "0x78ab31f4c90e21a8b543d201ef8764a321bc45d6e7f80912ab34cd56ef789012",
-        timestamp: new Date().toISOString(),
-        settled: true,
-        weatherTag: "LIVE",
-        paymentMethod: "x402 Micropayment (Solana Devnet SVM)",
-        rawDetails: "Verified challenge on Solana Devnet (solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1) · Circle USDC (4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU)",
-      },
+      receipt: undefined,
     };
   }
 
@@ -1062,8 +1043,9 @@ export async function verifyFlightDisruption(
   const startTime = Date.now();
   const clean = queryInput.trim().toUpperCase();
 
-  // If forceLive is true OR date is today (2026-11-23), do NOT use static fixture presets, execute live query!
-  const isToday = flightDate === "2026-11-23";
+  // If forceLive is true OR date is today, do NOT use static fixture presets, execute live query!
+  const todayStr = new Date().toISOString().split("T")[0];
+  const isToday = flightDate === todayStr;
   const preset = (!forceLive && !isToday) ? SKYCLAIM_PRESETS.find(
     (p) =>
       p.flightNumber.toUpperCase() === clean ||
@@ -1135,7 +1117,6 @@ export async function verifyFlightDisruption(
         }
       : resolveCarrierInfo(clean);
 
-    const todayStr = new Date().toISOString().split("T")[0]; // e.g. 2026-11-24
     const isTestVector = clean === "DISCREPANCY" || clean === "ABSTAIN" || clean === "INCONCLUSIVE";
     const isHistoricalDate = !isTestVector && flightDate < todayStr;
     const isNonUSDeparture = !isTestVector && ["LHR", "LGW", "MAN", "CDG", "FRA", "AMS", "MAD", "FCO", "DUB", "BRU", "ZRH", "EGLL", "LFPG"].includes(airport);
@@ -1192,16 +1173,30 @@ export async function verifyFlightDisruption(
       costUsd = 0.00;
       receipt = undefined;
     } else {
-      // Eligible route & current date: execute live purchase!
+      // Eligible route & current date: enforce budget cap BEFORE executing live purchase!
+      const hasLiveCreds =
+        !mockNodeResult &&
+        clean !== "ABSTAIN" &&
+        clean !== "INCONCLUSIVE" &&
+        (settlementRail === "solana"
+          ? Boolean(process.env.SOLANA_PRIVATE_KEY?.trim() && process.env.SOLANA_PRIVATE_KEY.trim().length >= 64)
+          : Boolean(
+              (process.env.AGENT_PRIVATE_KEY || process.env.PRIVATE_KEY || "").length >= 64 ||
+                process.env.TELEGRAPH_API_KEY?.trim()
+            ));
+
+      if (hasLiveCreds) {
+        const budgetCheck = await checkAndRecordBudgetDistributed(0.01);
+        if (!budgetCheck.allowed) {
+          throw new Error(budgetCheck.reason || "Daily spend limit reached.");
+        }
+      }
+
       liveCheck = await queryLiveTelegraphWeather(airport, destAirport, settlementRail, mockNodeResult, mockSecondaryCrossCheck);
       badge = liveCheck.badge;
       badgeNote = liveCheck.badgeNote;
       receipt = liveCheck.receipt;
       costUsd = badge === "LIVE" ? 0.01 : 0.00;
-
-      if (costUsd > 0) {
-        checkAndRecordBudget(costUsd);
-      }
 
       const checkedAtUtc = new Date().toISOString().slice(11, 16) + " UTC";
       const metarRaw = liveCheck.secondaryCrossCheck?.departureRawOb || "";
@@ -1468,29 +1463,6 @@ export async function verifyFlightDisruption(
       eligibleCompensationRange = "£260 – £520 (UK261 Art. 7(2) 50% discount for 3h–4h delay)";
       compensationNote =
         "Statutory arrival delay is 3h 42m. Under UK261 Article 7(2)(c), if arrival delay is under 4 hours on flights > 3,500 km, the carrier may reduce statutory compensation by 50% down to £260 (full compensation is £520).";
-
-      if (settlementRail === "solana") {
-        receipt = {
-          intent: "TRAVEL_TRANSIT_LOCK_GENERAL",
-          minerId: "9002",
-          minerName: "TxLens (Miner 9002)",
-          networkRank: 1,
-          servedRank: 1,
-          confidence: 0.99,
-          latencyMs: 145,
-          costUsd: 0.01,
-          txHash: "5wK4c1xY8pPjq3Rt7MvBn9XkL2mZa4dF6gH8jK1nQ3sT5vW7yZ9aB2cD4eF6gH8j",
-          basescanUrl: "https://solscan.io/tx/5wK4c1xY8pPjq3Rt7MvBn9XkL2mZa4dF6gH8jK1nQ3sT5vW7yZ9aB2cD4eF6gH8j?cluster=devnet",
-          explorerUrl: "https://solscan.io/tx/5wK4c1xY8pPjq3Rt7MvBn9XkL2mZa4dF6gH8jK1nQ3sT5vW7yZ9aB2cD4eF6gH8j?cluster=devnet",
-          network: "solana",
-          signalHash: "0x3599e21750665fe443e0db847d383ff0ae0045c5ded530b63f34e2e256d7dbe9",
-          timestamp: "2026-11-22 06:15:00 UTC",
-          settled: true,
-          weatherTag: "LIVE",
-          paymentMethod: "x402 Micropayment (Solana Devnet SVM)",
-          rawDetails: "Dual-Corridor Verified on Solana Devnet (KJFK LIFR, EGLL VFR · 0 convective alerts) · Asset: Circle USDC (4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU)",
-        };
-      }
     } else if (preset.caseNumber === 2) {
       // CASE 2: NON-EU OPERATING METAL EXCLUSION (DL401 JFK -> CDG)
       badgeNote =
@@ -1549,7 +1521,6 @@ export async function verifyFlightDisruption(
       eligibleCompensationRange = "€0 (Operating carrier non-EU ex-third country under Art. 3(1)(b))";
       compensationNote =
         "EU261 rights only apply on US departures if an EU carrier operates the aircraft. Marketing codeshare on Air France does not grant eligibility if Delta operates the aircraft.";
-        "EU261 rights only apply on US departures if an EU carrier operates the flight. Marketing codeshare on Air France does not grant eligibility if Delta operates the aircraft.";
     } else {
       // CASE 3: DELAY WITH WEATHER RISK (AF112 ORD -> CDG)
       badge = "FIXTURE";

@@ -82,6 +82,7 @@ export function BoardingPassCard({
 
   const explorerUrl = claim.receipt?.explorerUrl || claim.receipt?.basescanUrl;
   const isLive = claim.badge === "LIVE" && Boolean(claim.receipt?.txHash);
+  const isSimulated = claim.badge === "SIMULATED";
 
   const copyPayload = () => {
     if (!claim.receipt) return;
@@ -120,6 +121,10 @@ export function BoardingPassCard({
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#34D399]/15 text-[#34D399] border border-[#34D399]/30 flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#34D399] animate-pulse" />
                 LIVE
+              </span>
+            ) : isSimulated ? (
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                SIMULATED
               </span>
             ) : (
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-white/[0.06] text-slate-400 border border-white/[0.1]">
@@ -347,6 +352,10 @@ export function BoardingPassCard({
                 <span className="h-1.5 w-1.5 rounded-full bg-[#34D399] animate-pulse" />
                 LIVE ON-CHAIN
               </span>
+            ) : isSimulated ? (
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                SIMULATED SANDBOX
+              </span>
             ) : (
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-white/[0.05] text-slate-400 border border-white/[0.08]">
                 BENCHMARK FIXTURE
@@ -359,6 +368,8 @@ export function BoardingPassCard({
               ? isSolana
                 ? "Settled via Solana SVM x402 (~145ms)"
                 : "Settled via Base Sepolia x402 ($0.01 USDC)"
+              : isSimulated
+              ? "Zero-cost simulated fallback · No on-chain spend"
               : "Zero-cost offline fixture · No on-chain spend"}
           </div>
         </div>
@@ -382,7 +393,7 @@ export function BoardingPassCard({
           <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.04]">
             <span className="text-[10px] text-slate-500 uppercase block">Protocol Cost</span>
             <span className="text-[#34D399] font-medium block mt-0.5">
-              {isLive ? `$${(claim.totalCostUsd || 0.01).toFixed(2)} USDC` : "$0.00 (Fixture)"}
+              {isLive ? `$${(claim.totalCostUsd || 0.01).toFixed(2)} USDC` : isSimulated ? "$0.00 (Simulated)" : "$0.00 (Fixture)"}
             </span>
           </div>
 
@@ -400,14 +411,14 @@ export function BoardingPassCard({
 
         {/* Signal Hash & Explorer Link */}
         <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-mono">
-          <div className="flex items-center gap-2 overflow-hidden">
+          <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
             <span className="text-[10px] text-slate-500 uppercase tracking-wider shrink-0">
               {isLive ? (isSolana ? "Signature:" : "Tx Hash:") : "Signal:"}
             </span>
-            <span className="text-cyan-400 truncate select-all">
+            <span className="text-cyan-400 truncate select-all min-w-0">
               {isLive
                 ? claim.receipt?.txHash || "0x84ab1cc501a8b125202e524ca4cae7dff02b7a112b95a9caf7ff3dda517b8145"
-                : claim.receipt?.signalHash || "0x3599e21750665fe443e0db847d383ff0ae0045c5ded530b63f34e2e256d7dbe9 (Fixture Hash)"}
+                : claim.receipt?.signalHash || "None ($0.00 spent · no on-chain tx)"}
             </span>
           </div>
 
@@ -601,7 +612,7 @@ export function BoardingPassCard({
                 Why this flight was denied: Non-EU Operating Metal
               </h4>
               <p className="text-xs text-slate-300 leading-relaxed font-sans">
-                Operating carrier is <strong>Delta Air Lines</strong>. Under Regulation (EC) No 261/2004 Article 3(1)(b), EU261 only covers flights departing a third country (such as the US) if operated by an EU-licensed carrier. Even though tickets were ticketed as Air France codeshare and the arrival delay was +3h 30m, the physical operating metal governs jurisdiction.
+                Operating carrier is <strong>{claim.flight.operatingCarrier || "a non-EU carrier"}</strong>. Under Regulation (EC) No 261/2004 Article 3(1)(b), EU261 only covers flights departing a third country (such as the US) if operated by an EU-licensed carrier. Even though tickets were ticketed as a codeshare and the arrival delay was +3h 30m, the physical operating metal governs jurisdiction.
               </p>
               <div className="pt-2 text-xs text-slate-400 font-sans border-t border-white/[0.06]">
                 <strong className="text-slate-200">What would change the verdict:</strong> If the aircraft was operated by European metal (e.g. Air France) or departed from a European airport (e.g. CDG → JFK), the statutory 3-hour delay would entitle passengers to €600 compensation.

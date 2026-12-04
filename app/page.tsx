@@ -465,6 +465,7 @@ export default function SkyClaimHome() {
   const [activePreset, setActivePreset] = useState("BA178");
   const [loading, setLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [settlementRail, setSettlementRail] = useState<"base" | "solana">("base");
   const [claim, setClaim] = useState<SkyClaimResult>(DEFAULT_BA178_RESULT);
   const [copied, setCopied] = useState(false);
@@ -485,6 +486,7 @@ export default function SkyClaimHome() {
 
     setLoading(true);
     setLoadingStep(0);
+    setErrorMsg(null);
 
     // Fast-path deterministic presets with silky stepped progress
     if (flightCode === "BA178") {
@@ -526,8 +528,10 @@ export default function SkyClaimHome() {
       return;
     }
 
+    let stepTimer: ReturnType<typeof setTimeout> | undefined;
     try {
       setLoadingStep(1);
+      stepTimer = setTimeout(() => setLoadingStep(2), 1800);
       const res = await fetch("/api/claim", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -594,10 +598,17 @@ export default function SkyClaimHome() {
           };
           setLedger((prev) => [newEntry, ...prev.filter((p) => p.flightNumber !== data.flight.flightNumber)]);
         }
+      } else {
+        setErrorMsg(
+          typeof data?.error === "string" && data.error.trim()
+            ? data.error
+            : `Unable to evaluate "${flightCode}". Try a flight code (BA178, DL401, AF112) or US airport (JFK, ORD, ATL).`
+        );
       }
     } catch (e) {
-      // fallback smoothly to BA178
+      setErrorMsg("Connection error while checking flight telemetry. Please try again.");
     } finally {
+      if (stepTimer) clearTimeout(stepTimer);
       setLoading(false);
     }
   };
@@ -832,6 +843,26 @@ export default function SkyClaimHome() {
                     )}
                   </motion.button>
                 </form>
+
+                {errorMsg && (
+                  <div
+                    role="alert"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-left text-xs font-mono text-rose-200"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <AlertTriangle className="h-4 w-4 text-rose-400 shrink-0" />
+                      <span className="break-words">{errorMsg}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setErrorMsg(null)}
+                      className="text-rose-300 hover:text-white shrink-0 cursor-pointer"
+                      aria-label="Dismiss error"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                )}
               </div>
             </section>
 
@@ -929,7 +960,7 @@ export default function SkyClaimHome() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs font-mono">
                     <thead>
-                      <tr className="border-b border-white/[0.08] bg-white/[0.02] text-[10px] text-slate-400 uppercase tracking-wider">
+                      <tr className="border-b border-white/[0.08] bg-white/[0.02] text-[10px] text-slate-400 uppercase tracking-wider whitespace-nowrap">
                         <th className="py-3 px-4">Flight</th>
                         <th className="py-3 px-4">Operating Carrier</th>
                         <th className="py-3 px-4">Route</th>
@@ -946,16 +977,16 @@ export default function SkyClaimHome() {
                           onClick={() => runVerification(entry.flightNumber.replace("Hypothetical ", ""))}
                           className="hover:bg-white/[0.04] transition cursor-pointer"
                         >
-                          <td className="py-3 px-4">
+                          <td className="py-3 px-4 whitespace-nowrap">
                             <div className="font-bold text-white flex items-center gap-1.5">
-                              <Plane className="h-3.5 w-3.5 text-blue-400" />
+                              <Plane className="h-3.5 w-3.5 text-blue-400 shrink-0" />
                               <span>{entry.flightNumber}</span>
                             </div>
                           </td>
-                          <td className="py-3 px-4 text-slate-300 text-[11px]">
+                          <td className="py-3 px-4 text-slate-300 text-[11px] whitespace-nowrap">
                             {entry.operatingCarrier || entry.carrier}
                           </td>
-                          <td className="py-3 px-4 text-slate-300">{entry.route}</td>
+                          <td className="py-3 px-4 text-slate-300 whitespace-nowrap">{entry.route}</td>
                           <td
                             className={`py-3 px-4 font-bold tabular-nums ${
                               entry.verdict === "ELIGIBLE_FOR_CLAIM"
@@ -981,7 +1012,7 @@ export default function SkyClaimHome() {
                               </span>
                             )}
                           </td>
-                          <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
+                          <td className="py-3 px-4 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                             {entry.explorerUrl || entry.basescanUrl ? (
                               <a
                                 href={entry.explorerUrl || entry.basescanUrl}

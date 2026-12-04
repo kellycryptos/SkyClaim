@@ -8,6 +8,29 @@ import {
 import { SkyClaimResult } from "./skyclaim-types";
 
 /**
+ * Escapes Telegram legacy Markdown v1 special characters in untrusted/dynamic text.
+ */
+function escapeTelegramMarkdown(text: string): string {
+  return text.replace(/([_*`\[])/g, "\\$1");
+}
+
+/**
+ * Replies with Markdown and gracefully falls back to plain text if entity parsing fails.
+ */
+async function replyMarkdownSafe(ctx: any, text: string, options: Record<string, any> = {}) {
+  try {
+    return await ctx.reply(text, { ...options, parse_mode: "Markdown" });
+  } catch (err: any) {
+    const msg = String(err?.message || "");
+    if (msg.toLowerCase().includes("parse entities") || msg.toLowerCase().includes("can't parse")) {
+      const { parse_mode: _ignored, ...rest } = options;
+      return await ctx.reply(text.replace(/\\([_*`\[])/g, "$1"), rest);
+    }
+    throw err;
+  }
+}
+
+/**
  * Clean and format text for Telegram Markdown, removing any test/demo tags.
  */
 function cleanTelegramText(text?: string): string {
@@ -60,10 +83,10 @@ export function formatClaimReport(res: SkyClaimResult): string {
 
   const depWeather = cleanTelegramText(w.departureWeather) || "No adverse conditions reported";
   const arrWeather = cleanTelegramText(w.arrivalWeather) || "Clear corridor";
-  const metarLine = w.secondaryCrossCheck?.departureRawOb || w.secondaryCrossCheck?.details || arrWeather;
+  const metarLine = (w.secondaryCrossCheck?.departureRawOb || w.secondaryCrossCheck?.details || arrWeather).replace(/`/g, "'");
   const authority = cleanTelegramText(w.sourceAuthority) || "Telegraph Protocol";
-  const minerLabel = res.receipt ? `${res.receipt.minerName} ${res.receipt.minerId}` : authority;
-  const exactMinerText = getExactMinerReturnedText(res.receipt, depWeather);
+  const minerLabel = escapeTelegramMarkdown(res.receipt ? `${res.receipt.minerName} ${res.receipt.minerId}` : authority);
+  const exactMinerText = escapeTelegramMarkdown(getExactMinerReturnedText(res.receipt, depWeather));
   const isSolana = res.receipt?.network === "solana";
   const explorerUrl = res.receipt?.explorerUrl || res.receipt?.basescanUrl;
   const isPurchased = Boolean(res.receipt?.txHash);
@@ -196,6 +219,18 @@ export async function handleClaimExecution(
   flightDate: string = new Date().toISOString().split("T")[0]
 ) {
   const cleanFlight = flightNumber.trim().toUpperCase().replace(/\s+/g, "");
+  const isFlightNumber = /^[A-Z0-9]{2,3}[0-9]{1,4}[A-Z]?$/.test(cleanFlight);
+  const isAirportCode = /^[A-Z]{3,4}$/.test(cleanFlight);
+  const isSpecialTest = ["DISCREPANCY", "ABSTAIN", "INCONCLUSIVE"].includes(cleanFlight);
+
+  if (!isFlightNumber && !isAirportCode && !isSpecialTest) {
+    await replyMarkdownSafe(
+      ctx,
+      `⚠️ Invalid flight or airport code: \`${cleanFlight.replace(/`/g, "")}\`.\n\nTry a flight code (e.g. \`BA178\`, \`DL401\`, \`AF112\`) or a US airport code (e.g. \`JFK\`, \`ORD\`, \`ATL\`).`,
+      { reply_markup: getPresetKeyboard() }
+    );
+    return;
+  }
 
   try {
     // Send typing action immediately for smooth user feedback
@@ -211,16 +246,16 @@ export async function handleClaimExecution(
 
     const keyboard = buildClaimActionKeyboard(cleanFlight, isEligibleOrContested);
 
-    await ctx.reply(reportText, {
-      parse_mode: "Markdown",
+    await replyMarkdownSafe(ctx, reportText, {
       disable_web_page_preview: true,
       reply_markup: keyboard,
     });
   } catch (err: any) {
     console.error("Flight check error:", err?.message || err);
-    await ctx.reply(
-      `⚠️ *Unable to evaluate flight \`${cleanFlight}\`.* Please verify the flight code (e.g. \`BA178\`, \`AF112\`) and try again.`,
-      { parse_mode: "Markdown", reply_markup: getPresetKeyboard() }
+    await replyMarkdownSafe(
+      ctx,
+      `⚠️ *Unable to evaluate flight \`${cleanFlight.replace(/`/g, "")}\`.* Please verify the flight code (e.g. \`BA178\`, \`AF112\`) and try again.`,
+      { reply_markup: getPresetKeyboard() }
     );
   }
 }
