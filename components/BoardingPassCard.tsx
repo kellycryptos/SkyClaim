@@ -63,9 +63,16 @@ export function BoardingPassCard({
   const oneLineReason = isAirportCheck
     ? claim.recommendationText
     : isEligible
-    ? "No adverse weather at departure in the contemporaneous METAR"
+    ? claim.weather?.metarHazards && claim.weather.metarHazards.length > 0
+      ? claim.recommendationText
+      : claim.badge === "FIXTURE"
+      ? "Clear departure corridor verified in fixture telemetry"
+      : "No adverse weather at departure in the contemporaneous METAR"
     : isIneligible
-    ? "Non-EU operating carrier on US departure (excluded under EU261 Art. 3(1)(b))"
+    ? claim.flight.operatingCarrierExclusionReason ||
+      (claim.flight.arrivalDelayMinutes < 180
+        ? "Arrival delay is under the 3-hour statutory threshold"
+        : "Non-EU operating carrier on US departure (excluded under EU261 Art. 3(1)(b))")
     : claim.badge === "LIVE"
     ? claim.weather?.isConflict
       ? "Purchased answer reports a disruption, but the METAR shows normal conditions. Conflict, not treated as evidence either way."
@@ -204,7 +211,11 @@ export function BoardingPassCard({
                   Delay Category
                 </span>
                 <p className="text-xs font-mono font-semibold text-slate-200">
-                  {claim.flight.delayCategory === "WEATHER_IMPACTED"
+                  {claim.flight.delayCategory === "AIRPORT_CHECK"
+                    ? "Airspace Check"
+                    : claim.flight.delayCategory === "ON_TIME"
+                    ? "Below 3h Threshold"
+                    : claim.flight.delayCategory === "WEATHER_IMPACTED"
                     ? "Weather Defense"
                     : "Mechanical / Operational"}
                 </p>
@@ -451,6 +462,35 @@ export function BoardingPassCard({
           </div>
         </div>
 
+        {/* Split Evidence Blocks (Telegraph Primary + METAR Cross-Check) */}
+        {claim.weather && claim.weather.sourceAuthority !== "N/A" && (
+          <div className="mt-3 pt-3 border-t border-white/[0.06] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+            <div className="rounded-xl bg-[#070B14] border border-white/[0.06] p-3.5 space-y-1">
+              <div className="text-[10px] text-cyan-400 font-semibold">
+                {claim.receipt
+                  ? `Purchased from Telegraph (${claim.receipt.minerName} ${claim.receipt.minerId})`
+                  : claim.badge === "FIXTURE"
+                  ? "Benchmark Fixture Telemetry ($0.00 spent)"
+                  : "Telegraph Guard / Simulated ($0.00 spent)"}
+              </div>
+              <div className="text-slate-200 leading-relaxed break-words">
+                {getExactMinerReturnedText(claim.receipt, claim.weather?.departureWeather)}
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-[#070B14] border border-white/[0.06] p-3.5 space-y-1">
+              <div className="text-[10px] text-slate-400 font-semibold">
+                Station METAR Cross-Check (aviationweather.gov)
+              </div>
+              <div className="text-slate-200 leading-relaxed break-words">
+                {claim.weather?.secondaryCrossCheck?.departureRawOb ||
+                  claim.weather?.secondaryCrossCheck?.details ||
+                  "N/A"}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Expandable Evidence Payload */}
         <AnimatePresence>
           {showRawJson && (
@@ -609,10 +649,20 @@ export function BoardingPassCard({
             <XCircle className="h-5 w-5 text-[#F87171] shrink-0 mt-0.5" />
             <div className="space-y-1">
               <h4 className="text-sm font-mono font-semibold text-white">
-                Why this flight was denied: Non-EU Operating Metal
+                {isIneligible && claim.flight.arrivalDelayMinutes < 180 && claim.flight.isOperatingCarrierEUUK
+                  ? "Why this flight was denied: Delay Under 3 Hours"
+                  : "Why this flight was denied: Non-EU Operating Metal"}
               </h4>
               <p className="text-xs text-slate-300 leading-relaxed font-sans">
-                Operating carrier is <strong>{claim.flight.operatingCarrier || "a non-EU carrier"}</strong>. Under Regulation (EC) No 261/2004 Article 3(1)(b), EU261 only covers flights departing a third country (such as the US) if operated by an EU-licensed carrier. Even though tickets were ticketed as a codeshare and the arrival delay was +3h 30m, the physical operating metal governs jurisdiction.
+                {isIneligible && claim.flight.arrivalDelayMinutes < 180 && claim.flight.isOperatingCarrierEUUK ? (
+                  <>
+                    Arrival delay is <strong>{Math.floor(claim.flight.arrivalDelayMinutes / 60)}h {claim.flight.arrivalDelayMinutes % 60}m</strong>. Under CJEU <em>Sturgeon v Condor</em>, statutory delay compensation under EU261 / UK261 applies only when arrival at the final destination is delayed by <strong>3 hours or more</strong>. Paid telemetry was skipped ($0.00 spent).
+                  </>
+                ) : (
+                  <>
+                    Operating carrier is <strong>{claim.flight.operatingCarrier || "a non-EU carrier"}</strong>. Under Regulation (EC) No 261/2004 Article 3(1)(b), EU261 only covers flights departing a third country (such as the US) if operated by an EU-licensed carrier. Even though tickets were ticketed as a codeshare and the arrival delay was +{Math.floor((claim.flight.arrivalDelayMinutes || 210) / 60)}h {(claim.flight.arrivalDelayMinutes || 210) % 60}m, the physical operating metal governs jurisdiction.
+                  </>
+                )}
               </p>
               <div className="pt-2 text-xs text-slate-400 font-sans border-t border-white/[0.06]">
                 <strong className="text-slate-200">What would change the verdict:</strong> If the aircraft was operated by European metal (e.g. Air France) or departed from a European airport (e.g. CDG → JFK), the statutory 3-hour delay would entitle passengers to €600 compensation.
@@ -621,34 +671,74 @@ export function BoardingPassCard({
           </div>
         </div>
       ) : (
-        /* HOLD FLIGHT: Weather Defense / Insufficient Telemetry Explanation */
-        <div className="rounded-2xl bg-[#0A0F1F] border border-[#FBBF24]/20 p-5 shadow-xl space-y-3">
+        /* HOLD FLIGHT: Weather Defense / Insufficient Telemetry Explanation + Contested Claim Template */
+        <div className="rounded-2xl bg-[#0A0F1F] border border-[#FBBF24]/20 p-5 shadow-xl space-y-4">
           <div className="flex items-start gap-3">
             <AlertTriangle className="h-5 w-5 text-[#FBBF24] shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <h4 className="text-sm font-mono font-semibold text-white">
-                {claim.badge === "LIVE"
-                  ? claim.weather?.isConflict
-                    ? "Why this claim is on hold: Miner vs METAR Conflict"
+            <div className="space-y-1 flex-1 min-w-0">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <h4 className="text-sm font-mono font-semibold text-white">
+                  {claim.badge === "LIVE"
+                    ? claim.weather?.isConflict
+                      ? "Why this claim is on hold: Miner vs METAR Conflict"
+                      : claim.verdict === "INSUFFICIENT_EVIDENCE"
+                      ? "Why this claim is on hold: Insufficient Evidence"
+                      : claim.weather?.citesFaaData
+                      ? "Why this claim is on hold: FAA or weather disruption reported"
+                      : "Why this claim is on hold: Miner reports a disruption (unverified)"
                     : claim.verdict === "INSUFFICIENT_EVIDENCE"
                     ? "Why this claim is on hold: Insufficient Evidence"
-                    : claim.weather?.citesFaaData
-                    ? "Why this claim is on hold: FAA or weather disruption reported"
-                    : "Why this claim is on hold: Miner reports a disruption (unverified)"
-                  : "Why this claim is on hold: Convective Weather Alert Flagged"}
-              </h4>
+                    : "Why this claim is on hold: Convective Weather Alert Flagged"}
+                </h4>
+
+                {isContested && claim.draftClaimLetter && (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      onClick={onCopyLetter}
+                      className="flex items-center gap-1.5 py-1.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.1] text-xs font-semibold text-white transition cursor-pointer"
+                    >
+                      {letterCopied ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-[#34D399]" />
+                          <span className="text-[#34D399]">Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5 text-slate-400" />
+                          <span>Copy Contested Notice</span>
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      onClick={onDownloadPackage}
+                      className="flex items-center gap-1.5 py-1.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-semibold text-xs transition shadow-lg shadow-amber-500/20 cursor-pointer"
+                    >
+                      <Download className="h-3.5 w-3.5 text-black" />
+                      <span>Download Notice</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
               <p className="text-xs text-slate-300 leading-relaxed font-sans">
-                {claim.badge === "LIVE"
-                  ? claim.verdict === "INSUFFICIENT_EVIDENCE"
-                    ? claim.recommendationText
-                    : `${claim.weather?.citesFaaData ? "An FAA or weather disruption was reported" : "The purchased miner reported a disruption (unverified)"} at the departure corridor. The carrier may invoke Article 5(3) extraordinary circumstances. Claim letter generation is suspended until peer departure records verify whether other flights operated on schedule.`
-                  : "A severe meteorological alert was recorded at the departure corridor. The carrier will invoke Article 5(3) extraordinary circumstances. Claim letter generation is suspended until secondary peer airport departure records verify whether other flights operated on schedule."}
+                {claim.verdict === "INSUFFICIENT_EVIDENCE"
+                  ? claim.recommendationText
+                  : claim.badge === "LIVE"
+                  ? `${claim.weather?.citesFaaData ? "An FAA or weather disruption was reported" : "The purchased miner reported a disruption (unverified)"} at the departure corridor. The carrier may invoke Article 5(3) extraordinary circumstances. SkyClaim provides a Contested Claim Notice template requesting carrier proof of reasonable measures.`
+                  : "A severe meteorological alert was recorded at the departure corridor. The carrier will invoke Article 5(3) extraordinary circumstances. SkyClaim provides a Contested Claim Notice template requesting peer departure records and Art. 5(3) substantiation."}
               </p>
               <div className="pt-2 text-xs text-slate-400 font-sans border-t border-white/[0.06]">
                 <strong className="text-slate-200">What would change the verdict:</strong> Demonstrating that other commercial flights departed the same corridor within the scheduled window without cancellation creates grounds to challenge the airline&apos;s Article 5(3) extraordinary circumstances defense.
               </div>
             </div>
           </div>
+
+          {isContested && claim.draftClaimLetter && (
+            <div className="rounded-xl bg-[#070B14] border border-white/[0.06] p-4 text-xs font-mono text-slate-300 max-h-56 overflow-y-auto whitespace-pre-wrap leading-relaxed">
+              {claim.draftClaimLetter}
+            </div>
+          )}
         </div>
       )}
     </div>

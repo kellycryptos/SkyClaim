@@ -19,7 +19,7 @@
     "test:live": "npx tsx scripts/test-evaluator-steps.ts",
     "bot": "npx tsx scripts/telegram-bot.ts",
     "bot:sim": "npx tsx scripts/telegram-bot.ts",
-    "lint": "next lint"
+    "lint": "tsc --noEmit"
   },
   "dependencies": {
     "@scure/base": "^2.4.0",

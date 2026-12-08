@@ -1047,7 +1047,8 @@ export async function verifyFlightDisruption(
   settlementRail: "base" | "solana" = "base",
   mockNodeResult?: any,
   mockSecondaryCrossCheck?: SecondaryCrossCheck,
-  telegraphOnly: boolean = false
+  telegraphOnly: boolean = false,
+  customArrivalDelayMinutes?: number
 ): Promise<SkyClaimResult> {
   const startTime = Date.now();
   const clean = queryInput.trim().toUpperCase();
@@ -1106,6 +1107,14 @@ export async function verifyFlightDisruption(
       airport = "ORD";
       destAirport = "CDG";
       caseTitle = `FLIGHT LOOKUP: ${clean} (${airport} → ${destAirport})`;
+    } else if (clean.startsWith("LH")) {
+      airport = "JFK";
+      destAirport = "FRA";
+      caseTitle = `FLIGHT LOOKUP: ${clean} (${airport} → ${destAirport})`;
+    } else if (clean.startsWith("KL")) {
+      airport = "JFK";
+      destAirport = "AMS";
+      caseTitle = `FLIGHT LOOKUP: ${clean} (${airport} → ${destAirport})`;
     } else if (clean.startsWith("DL")) {
       airport = "JFK";
       destAirport = "CDG";
@@ -1128,8 +1137,28 @@ export async function verifyFlightDisruption(
 
     const isTestVector = clean === "DISCREPANCY" || clean === "ABSTAIN" || clean === "INCONCLUSIVE";
     const isHistoricalDate = !isTestVector && flightDate < todayStr;
-    const isNonUSDeparture = !isTestVector && ["LHR", "LGW", "MAN", "CDG", "FRA", "AMS", "MAD", "FCO", "DUB", "BRU", "ZRH", "EGLL", "LFPG"].includes(airport);
+    const nonUsAirports = new Set([
+      "LHR", "LGW", "MAN", "EDI", "BHX", "STN", "LTN", "CDG", "ORY", "FRA", "MUC", "BER",
+      "AMS", "MAD", "BCN", "FCO", "MXP", "DUB", "BRU", "ZRH", "GVA", "VIE", "CPH", "ARN",
+      "OSL", "HEL", "LIS", "ATH", "WAW", "PRG", "KEF", "IST", "EGLL", "LFPG", "EDDF",
+      "EHAM", "LEMD", "LIRF", "EDDM", "LSZH", "YYZ", "YVR", "YUL", "CYYZ", "MEX", "GRU",
+      "BOG", "SCL", "NRT", "HND", "RJTT", "ICN", "PVG", "HKG", "SIN", "WSSS", "DXB",
+      "OMDB", "DOH", "AUH", "SYD", "MEL",
+    ]);
+    const isNonUSDeparture = !isTestVector && nonUsAirports.has(airport);
     const isUKRoute = !isAirportCheck && (destAirport === "LHR" || destAirport === "LGW" || destAirport === "MAN" || carrierInfo.operatingCarrier.includes("British Airways") || clean.startsWith("BA"));
+    const effectiveDelayMinutes =
+      !isAirportCheck &&
+      typeof customArrivalDelayMinutes === "number" &&
+      Number.isFinite(customArrivalDelayMinutes) &&
+      customArrivalDelayMinutes >= 0
+        ? Math.round(customArrivalDelayMinutes)
+        : 222;
+    const delayHours = Math.floor(effectiveDelayMinutes / 60);
+    const delayMins = effectiveDelayMinutes % 60;
+    const delayFormatted = `${delayHours}h ${delayMins}m`;
+    const isBelowDelayThreshold = !isAirportCheck && !isTestVector && effectiveDelayMinutes < 180;
+    const qualifiesForFullStatutory = effectiveDelayMinutes >= 240;
 
     // Check if we should block the purchase before paying to prevent unnecessary spend
     let liveCheck: Awaited<ReturnType<typeof queryLiveTelegraphWeather>> | null = null;
@@ -1147,6 +1176,20 @@ export async function verifyFlightDisruption(
         "Under Regulation (EC) No 261/2004 Article 3(1)(b), ex-US departures are only covered if operated by an EU carrier. Codeshare ticketing does not grant jurisdiction.";
       badge = "FIXTURE";
       badgeNote = "Ineligible carrier metal ex-US: telemetry purchase bypassed ($0.00 spent).";
+      costUsd = 0.00;
+      receipt = undefined;
+    } else if (isBelowDelayThreshold) {
+      // Below 3-hour arrival delay statutory threshold (Sturgeon v Condor): SKIP purchase, cost $0.00
+      verdict = "INELIGIBLE";
+      recommendation = "NO_PURCHASE_BELOW_THRESHOLD";
+      recommendationText = `Ineligible — Arrival delay (${delayFormatted}) is under the 3-hour statutory threshold. Paid query blocked ($0.00 spent).`;
+      verdictRationale =
+        `Entered arrival delay is ${delayFormatted} (${effectiveDelayMinutes} minutes). Under CJEU Sturgeon v Condor (Joined Cases C-402/07 & C-432/07), statutory delay compensation applies only when arrival at the final destination is delayed by 3 hours (180 minutes) or more. Paid telemetry skipped ($0.00 spent).`;
+      eligibleCompensationRange = isUKRoute ? "£0 (Below 3h threshold)" : "€0 (Below 3h threshold)";
+      compensationNote =
+        "Under EU261 and UK261, flights arriving less than 3 hours late do not qualify for cash delay compensation.";
+      badge = "FIXTURE";
+      badgeNote = "Arrival delay under 3 hours: telemetry purchase bypassed ($0.00 spent).";
       costUsd = 0.00;
       receipt = undefined;
     } else if (isHistoricalDate) {
@@ -1284,7 +1327,13 @@ export async function verifyFlightDisruption(
           recommendationText = `${disruptionLabel} at departure or arrival corridor — High airline rejection risk under Art. 5(3). Contested claim draft ready.`;
           verdictRationale =
             `${disruptionLabel} on the corridor. The carrier may invoke Article 5(3) extraordinary circumstances. However, reported disruptions do not automatically absolve carriers if other flights departed on time. Flagged as contested claim.`;
-          eligibleCompensationRange = isUKRoute ? "£260 – £520 (Contested Art. 5(3) Defense)" : "€300 – €600 (Contested Art. 5(3) Defense)";
+          eligibleCompensationRange = isUKRoute
+            ? qualifiesForFullStatutory
+              ? "£520"
+              : "£260 – £520 (Contested Art. 5(3) Defense)"
+            : qualifiesForFullStatutory
+            ? "€600 (Contested Art. 5(3) Defense)"
+            : "€300 – €600 (Contested Art. 5(3) Defense)";
           compensationNote =
             "Carrier defense under Article 5(3) must be challenged with flight departure records showing whether other carriers operated on schedule.";
         }
@@ -1319,10 +1368,20 @@ export async function verifyFlightDisruption(
               : isTelegraphOnly
               ? "Arrival delay at destination exceeds 3-hour statutory threshold. Telegraph Protocol telemetry confirms no adverse conditions at departure. Operating carrier is EU/UK airline. Fully eligible for compensation review."
               : "Arrival delay at destination exceeds 3-hour statutory threshold. The miner's answer and station METAR cross-check (aviationweather.gov) confirm no adverse conditions at departure. Operating carrier is EU/UK airline. Fully eligible for compensation review.";
-          eligibleCompensationRange = isUKRoute ? "£260 – £520" : "€300 – €600";
+          eligibleCompensationRange = isUKRoute
+            ? qualifiesForFullStatutory
+              ? "£520"
+              : "£260 – £520"
+            : qualifiesForFullStatutory
+            ? "€600"
+            : "€300 – €600";
           compensationNote = isUKRoute
-            ? "Statutory arrival delay is 3h 42m (>3h threshold). Under UK261 Article 7(2)(c), for flights > 3,500 km with arrival delays between 3 and 4 hours, carrier may apply a 50% reduction down to £260 (full compensation is £520)."
-            : "Flight distance > 3,500 km with arrival delay between 3 and 4 hours. Under EU261 Article 7(2)(c), statutory compensation may be reduced by 50% from €600 to €300. Final amount to be verified with carrier.";
+            ? qualifiesForFullStatutory
+              ? `Statutory arrival delay is ${delayFormatted} (>= 4h threshold). Under UK261 Article 7(1)(c), long-haul flights > 3,500 km qualify for full £520 compensation.`
+              : `Statutory arrival delay is ${delayFormatted} (> 3h threshold). Under UK261 Article 7(2)(c), for flights > 3,500 km with arrival delays between 3 and 4 hours, carrier may apply a 50% reduction down to £260 (full compensation is £520).`
+            : qualifiesForFullStatutory
+            ? `Statutory arrival delay is ${delayFormatted} (>= 4h threshold). Under EU261 Article 7(1)(c), long-haul flights > 3,500 km qualify for full €600 compensation.`
+            : `Flight distance > 3,500 km with arrival delay (${delayFormatted}) between 3 and 4 hours. Under EU261 Article 7(2)(c), statutory compensation may be reduced by 50% from €600 to €300. Final amount to be verified with carrier.`;
         }
       }
     }
@@ -1369,9 +1428,9 @@ export async function verifyFlightDisruption(
         actualDeparture: "21:30 EST",
         scheduledArrival: "06:15 UTC",
         actualArrival: "09:57 UTC",
-        arrivalDelayMinutes: 222, // 3h 42m
-        delayCategory: "MECHANICAL_OPERATIONAL",
-        rawStatus: "ARRIVAL_DELAY_3H_42M",
+        arrivalDelayMinutes: effectiveDelayMinutes,
+        delayCategory: isBelowDelayThreshold ? "ON_TIME" : "MECHANICAL_OPERATIONAL",
+        rawStatus: `ARRIVAL_DELAY_${delayHours}H_${delayMins.toString().padStart(2, "0")}M`,
         tag: badge === "LIVE" ? "LIVE" : "SIMULATED",
       };
     }
@@ -1793,6 +1852,52 @@ Please provide the carrier's formal Article 5(3) substantiation within 14 busine
 }
 
 export const INITIAL_LEDGER: PublicLedgerEntry[] = [
+  {
+    id: "LEDGER-PREFLIGHT-BASE",
+    flightNumber: "JFK",
+    carrier: "FAA National Airspace System",
+    operatingCarrier: "PREFLIGHT Infrastructure Signals (ID: 20260828)",
+    marketingCarrier: "Direct Miner Endpoint",
+    route: "JFK Airspace",
+    delayText: "No adverse conditions reported",
+    verdict: "AIRPORT_EVIDENCE",
+    recommendation: "EVIDENCE_LOGGED",
+    recommendationText: "Direct PREFLIGHT (20260828) FAA NAS check settled via Base Sepolia x402.",
+    compensationRange: "Evidence only",
+    costUsd: 0.01,
+    txHash: "0x77d0b7de07500b107370a526f1af9a7945582b9c619b51e428d5c49ea67f3719",
+    signalHash: "0x77d0b7de07500b107370a526f1af9a7945582b9c619b51e428d5c49ea67f3719",
+    basescanUrl: "https://sepolia.basescan.org/tx/0x77d0b7de07500b107370a526f1af9a7945582b9c619b51e428d5c49ea67f3719",
+    explorerUrl: "https://sepolia.basescan.org/tx/0x77d0b7de07500b107370a526f1af9a7945582b9c619b51e428d5c49ea67f3719",
+    network: "base",
+    minerName: "PREFLIGHT Infrastructure Signals (ID: 20260828)",
+    timestamp: "2026-12-02T09:12:00Z",
+    badge: "LIVE",
+    badgeNote: "Direct PREFLIGHT (20260828) FAA NAS purchase settled on Base Sepolia ($0.01 USDC).",
+  },
+  {
+    id: "LEDGER-PREFLIGHT-SOL",
+    flightNumber: "JFK",
+    carrier: "FAA National Airspace System",
+    operatingCarrier: "PREFLIGHT Infrastructure Signals (ID: 20260828)",
+    marketingCarrier: "Direct Miner Endpoint",
+    route: "JFK Airspace",
+    delayText: "No adverse conditions reported",
+    verdict: "AIRPORT_EVIDENCE",
+    recommendation: "EVIDENCE_LOGGED",
+    recommendationText: "Direct PREFLIGHT (20260828) FAA NAS check settled via Solana Devnet SVM x402.",
+    compensationRange: "Evidence only",
+    costUsd: 0.01,
+    txHash: "4mhfq77T9jMikWV7C66o8MYKATk1Wafv27cMKoCyTJbcGQf3TcbFx46nFgMSkTxP1WKXq4md9oxyMvwR7KmB1A5w",
+    signalHash: "4mhfq77T9jMikWV7C66o8MYKATk1Wafv27cMKoCyTJbcGQf3TcbFx46nFgMSkTxP1WKXq4md9oxyMvwR7KmB1A5w",
+    basescanUrl: "https://solscan.io/tx/4mhfq77T9jMikWV7C66o8MYKATk1Wafv27cMKoCyTJbcGQf3TcbFx46nFgMSkTxP1WKXq4md9oxyMvwR7KmB1A5w?cluster=devnet",
+    explorerUrl: "https://solscan.io/tx/4mhfq77T9jMikWV7C66o8MYKATk1Wafv27cMKoCyTJbcGQf3TcbFx46nFgMSkTxP1WKXq4md9oxyMvwR7KmB1A5w?cluster=devnet",
+    network: "solana",
+    minerName: "PREFLIGHT Infrastructure Signals (ID: 20260828)",
+    timestamp: "2026-12-02T09:14:00Z",
+    badge: "LIVE",
+    badgeNote: "Direct PREFLIGHT (20260828) FAA NAS purchase settled on Solana Devnet ($0.01 USDC).",
+  },
   {
     id: "LEDGER-SOL-001",
     flightNumber: "BA178",

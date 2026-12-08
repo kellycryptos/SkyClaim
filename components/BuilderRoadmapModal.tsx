@@ -39,7 +39,7 @@ export function BuilderRoadmapModal({ isOpen, onClose }: BuilderRoadmapModalProp
               </h2>
             </div>
             <p className="text-xs sm:text-sm text-slate-400">
-              From Autonomous Consumer Verification to Specialized Telegraph Miners and Solana Institutional Settlement
+              From Autonomous Flight Disruption Verification to Custom Telegraph Aviation Miners and Corporate Travel Integrations
             </p>
           </div>
           <button
@@ -76,11 +76,11 @@ export function BuilderRoadmapModal({ isOpen, onClose }: BuilderRoadmapModalProp
 
               <div className="p-4 rounded-xl bg-[#0D1527] border border-[#1E293B] space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-200">SolSettle Institutional Assurance</span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400">Shipped</span>
+                  <span className="text-xs font-semibold text-slate-200">SolSettle Sandbox (Experimental)</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/10 text-purple-300">Companion POC</span>
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Pre-authorization compliance firewall for high-value Solana settlements. Independent counterparty LEI resolution, real-time OFAC SDN sanction interception, and Living RWA bank reserve attestation.
+                  Experimental Solana compliance sandbox combining live GLEIF entity lookup with deterministic simulation fixtures.
                 </p>
               </div>
 
@@ -117,68 +117,58 @@ export function BuilderRoadmapModal({ isOpen, onClose }: BuilderRoadmapModalProp
               </h3>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pl-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pl-8">
               <div className="p-4 rounded-xl bg-[#0D1527] border border-blue-500/20 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-white">miner-solana-sanctions</span>
+                  <span className="text-xs font-semibold text-white">miner-flight-radar</span>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/10 text-blue-300">Subnet Build</span>
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Specialized Telegraph miner indexing live OFAC SDN, EU Consolidated, and UK HMT sanctions updates with sub-minute graph entity matching for Solana wallets and beneficial owners.
+                  Real-time ADS-B transponder and gate touchdown telemetry miner so arrival delays are verified on-chain rather than passenger-entered.
                 </p>
               </div>
 
               <div className="p-4 rounded-xl bg-[#0D1527] border border-blue-500/20 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-white">miner-rwa-reserves</span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/10 text-blue-300">Subnet Build</span>
-                </div>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  Living Asset miner parsing trustee custodial bank balances, SEC Form 8-K disclosures, and UCC liens in real-time for tokenized RWA assets and institutional escrow vaults.
-                </p>
-              </div>
-
-              <div className="p-4 rounded-xl bg-[#0D1527] border border-blue-500/20 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-white">evaluator-settlement-sla</span>
+                  <span className="text-xs font-semibold text-white">evaluator-flight-accuracy</span>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/10 text-blue-300">Evaluator Rail</span>
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Independent evaluator node measuring miner response latency, confidence calibration, and truth consensus across multi-party compliance signals before rewarding payouts.
+                  Independent evaluator node scoring airline weather-defense accuracy, FAA NAS alignment, and miner abstention calibration before payouts.
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Phase 3: Institutional Integrations & Squads */}
+          {/* Phase 3: Corporate Travel & Claim Vault */}
           <div className="space-y-4">
             <div className="flex items-center gap-2.5">
               <div className="flex items-center justify-center w-6 h-6 rounded-full bg-purple-500/20 text-purple-400 border border-purple-500/30">
                 <ShieldCheck className="w-3.5 h-3.5" />
               </div>
               <h3 className="text-sm font-semibold tracking-wide uppercase text-purple-400 font-mono">
-                Phase 3: Solana Ecosystem & Squads Institutional Hooks (Q2 2027)
+                Phase 3: B2B Travel Integrations &amp; Smart Contracts (Q2 2027)
               </h3>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pl-8">
               <div className="p-4 rounded-xl bg-[#0D1527] border border-purple-500/20 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-200">Squads v4 Multisig App Extension</span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/10 text-purple-300">Ecosystem Hook</span>
+                  <span className="text-xs font-semibold text-slate-200">Corporate Travel API</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/10 text-purple-300">B2B Webhook</span>
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Direct plugin for Squads v4 institutional multisig. SolSettle intercepts staged transactions and blocks threshold signatures until Telegraph compliance proof is verified.
+                  Direct Concur and Navan expense webhook integrations that automatically capture $0.01 Telegraph airspace receipts whenever a corporate flight is delayed.
                 </p>
               </div>
 
               <div className="p-4 rounded-xl bg-[#0D1527] border border-purple-500/20 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-200">Token-2022 Transfer Hook Program</span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/10 text-purple-300">On-Chain Enforcer</span>
+                  <span className="text-xs font-semibold text-slate-200">Automated Escrow Claim Vault</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/10 text-purple-300">Smart Contract</span>
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Solana Token-2022 transfer hook program that enforces valid, unexpired Telegraph verification signal hashes directly inside the token transfer execution on-chain.
+                  On-chain claim vault that pays instant partial compensation advances upon verified Telegraph disruption consensus and clean METAR confirmation.
                 </p>
               </div>
             </div>

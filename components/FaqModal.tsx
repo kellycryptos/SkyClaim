@@ -28,7 +28,7 @@ export function FaqModal({ isOpen, onClose }: FaqModalProps) {
     },
     {
       q: "Why does SkyClaim verify weather telemetry automatically?",
-      a: "Airlines routinely cite 'weather' as a blanket excuse to deny legitimate claims. SkyClaim automatically queries real-time and historical NWS/aviation weather alerts for the departure airport. If the weather was clear, the airline's excuse is debunked with cryptographic evidence.",
+      a: "Airlines routinely cite 'weather' as a blanket excuse to deny legitimate claims. SkyClaim purchases contemporaneous FAA National Airspace System status via Telegraph Protocol (PREFLIGHT 20260828) and cross-checks it with aviationweather.gov station METARs. Past dates fail closed at $0 spent because live miners index current US conditions only.",
     },
     {
       q: "What does the Article 7(2) 50% compensation rule mean?",

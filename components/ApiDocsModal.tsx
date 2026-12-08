@@ -65,8 +65,8 @@ export function ApiDocsModal({ isOpen, onClose }: ApiDocsModalProps) {
               Verifies flight disruption status against EU261/UK261 criteria and purchases departure weather intelligence if arrival delay &ge; 3 hours.
             </p>
             <div className="mt-2 bg-[#0B1120] p-3 rounded-lg border border-[#1E293B] font-mono text-[11px] text-slate-300">
-              <div className="text-slate-500">// Request Payload</div>
-              {`{ "flightNumber": "BA178", "flightDate": "2026-11-22", "network": "base" }`}
+              <div className="text-slate-500">// Request Payload (arrivalDelayMinutes optional)</div>
+              {`{ "flightNumber": "BA178", "flightDate": "2026-12-08", "arrivalDelayMinutes": 222, "network": "base" }`}
             </div>
           </div>
 

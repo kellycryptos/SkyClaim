@@ -89,43 +89,44 @@ const DEFAULT_BA178_RESULT: SkyClaimResult = {
   },
   weather: {
     departureAirport: "JFK",
-    departureWeather: "Clear (0 active severe alerts)",
+    departureWeather: "Normal operations (0 active ground stops or severe alerts)",
     hasSevereDepartureAlert: false,
     arrivalAirport: "LHR",
     arrivalWeather: "EGLL VFR (Clear, visibility 9999m) · Instrument approaches active.",
     hasSevereArrivalAlert: false,
     bothCorridorsClear: true,
-    coverageNote: "Departure corridor screening confirmed clean conditions at JFK; destination operations normal.",
+    coverageNote: "Departure corridor screening confirmed normal operations at JFK; destination operations normal.",
     hasSevereStormAlert: false,
     stormDetails:
-      "No active severe weather alerts at New York JFK departure corridor.",
-    sourceAuthority: "PREFLIGHT & TxLens (Miner 9002) Infrastructure Signals Telemetry",
+      "No active severe weather alerts or FAA ground stops at New York JFK departure corridor.",
+    sourceAuthority: "PREFLIGHT Infrastructure Signals (20260828)",
     secondaryCrossCheck: {
       source: "aviationweather.gov METAR",
       status: "CONSISTENT",
-      departureFltCat: "LIFR",
+      departureFltCat: "VFR",
       arrivalFltCat: "VFR",
-      details: "Consensus verified: KJFK LIFR overcast, EGLL VFR clear. Zero convective SIGMETs active.",
+      details: "Consensus verified: KJFK VFR (10SM clear), EGLL VFR (9999m). Zero convective SIGMETs active.",
       confidence: 0.99,
     },
     extraordinaryCircumstancesRisk: "NONE",
     tag: "FIXTURE",
   },
   receipt: {
-    intent: "TRAVEL_TRANSIT_LOCK_GENERAL",
-    minerId: "9002",
-    minerName: "TxLens (Miner 9002)",
+    intent: "TRAVEL_DISRUPTION_GENERAL",
+    minerId: "20260828",
+    minerName: "PREFLIGHT Infrastructure Signals",
     networkRank: 1,
     confidence: 0.99,
     latencyMs: 38,
     costUsd: 0.01,
-    txHash: "0x84ab1cc501a8b125202e524ca4cae7dff02b7a112b95a9caf7ff3dda517b8145",
-    basescanUrl: "https://sepolia.basescan.org/tx/0x84ab1cc501a8b125202e524ca4cae7dff02b7a112b95a9caf7ff3dda517b8145",
-    signalHash: "0x3599e21750665fe443e0db847d383ff0ae0045c5ded530b63f34e2e256d7dbe9",
-    timestamp: "2026-11-22 06:15:00 UTC",
+    txHash: "0x77d0b7de07500b107370a526f1af9a7945582b9c619b51e428d5c49ea67f3719",
+    basescanUrl: "https://sepolia.basescan.org/tx/0x77d0b7de07500b107370a526f1af9a7945582b9c619b51e428d5c49ea67f3719",
+    explorerUrl: "https://sepolia.basescan.org/tx/0x77d0b7de07500b107370a526f1af9a7945582b9c619b51e428d5c49ea67f3719",
+    signalHash: "0x77d0b7de07500b107370a526f1af9a7945582b9c619b51e428d5c49ea67f3719",
+    timestamp: "2026-12-02 09:12:00 UTC",
     settled: true,
     weatherTag: "LIVE",
-    rawDetails: "Dual-Corridor Verified (KJFK LIFR, EGLL VFR · 0 convective alerts)",
+    rawDetails: "Direct PREFLIGHT (20260828) FAA NAS check · KJFK VFR / EGLL VFR",
   },
   totalCostUsd: 0.01,
   totalLatencyMs: 38,
@@ -175,23 +176,23 @@ Please confirm receipt and evaluate this claim within 14 business days.
 const DEFAULT_BA178_SOLANA_RESULT: SkyClaimResult = {
   ...DEFAULT_BA178_RESULT,
   receipt: {
-    intent: "TRAVEL_TRANSIT_LOCK_GENERAL",
-    minerId: "9002",
-    minerName: "TxLens (ID: 9002)",
+    intent: "TRAVEL_DISRUPTION_GENERAL",
+    minerId: "20260828",
+    minerName: "PREFLIGHT Infrastructure Signals",
     networkRank: 1,
     confidence: 0.99,
     latencyMs: 145,
     costUsd: 0.01,
-    txHash: "5P4mbeGFaggKaFNoz1mbH9XWM9RJ8Yz7exKYg9oTrhi1hKp6VuLdXF3Dk2Eep1UAccyq6UMMx8DX6E84pCWRKyR5",
-    basescanUrl: "https://solscan.io/tx/5P4mbeGFaggKaFNoz1mbH9XWM9RJ8Yz7exKYg9oTrhi1hKp6VuLdXF3Dk2Eep1UAccyq6UMMx8DX6E84pCWRKyR5?cluster=devnet",
-    explorerUrl: "https://solscan.io/tx/5P4mbeGFaggKaFNoz1mbH9XWM9RJ8Yz7exKYg9oTrhi1hKp6VuLdXF3Dk2Eep1UAccyq6UMMx8DX6E84pCWRKyR5?cluster=devnet",
+    txHash: "4mhfq77T9jMikWV7C66o8MYKATk1Wafv27cMKoCyTJbcGQf3TcbFx46nFgMSkTxP1WKXq4md9oxyMvwR7KmB1A5w",
+    basescanUrl: "https://solscan.io/tx/4mhfq77T9jMikWV7C66o8MYKATk1Wafv27cMKoCyTJbcGQf3TcbFx46nFgMSkTxP1WKXq4md9oxyMvwR7KmB1A5w?cluster=devnet",
+    explorerUrl: "https://solscan.io/tx/4mhfq77T9jMikWV7C66o8MYKATk1Wafv27cMKoCyTJbcGQf3TcbFx46nFgMSkTxP1WKXq4md9oxyMvwR7KmB1A5w?cluster=devnet",
     network: "solana",
-    signalHash: "0xc2d200f4bd9a3e7e5feec1a3178ddaabd5edb3055680e027012a93229fb2a724",
-    timestamp: "2026-11-24 07:23:26 UTC",
+    signalHash: "4mhfq77T9jMikWV7C66o8MYKATk1Wafv27cMKoCyTJbcGQf3TcbFx46nFgMSkTxP1WKXq4md9oxyMvwR7KmB1A5w",
+    timestamp: "2026-12-02 09:14:00 UTC",
     settled: true,
     weatherTag: "LIVE",
     paymentMethod: "x402 Micropayment (Solana Devnet SVM)",
-    rawDetails: "Dual-Corridor Verified on Solana Devnet (KJFK LIFR, EGLL VFR · 0 convective alerts) · Asset: Circle USDC (4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU)",
+    rawDetails: "Direct PREFLIGHT (20260828) FAA NAS purchase on Solana Devnet · Asset: Circle USDC (4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU)",
   },
   accounting: {
     queriesFired: 1,
@@ -461,7 +462,10 @@ const LOADING_STEPS = [
 ];
 
 export default function SkyClaimHome() {
+  const todayIso = new Date().toISOString().split("T")[0];
   const [queryInput, setQueryInput] = useState("BA178");
+  const [flightDateInput, setFlightDateInput] = useState(todayIso);
+  const [delayMinutesInput, setDelayMinutesInput] = useState("222");
   const [activePreset, setActivePreset] = useState("BA178");
   const [loading, setLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
@@ -480,7 +484,7 @@ export default function SkyClaimHome() {
   const [jsonCopied, setJsonCopied] = useState(false);
   const [ledgerFilter, setLedgerFilter] = useState<"ALL" | "ELIGIBLE" | "CONTESTED" | "INELIGIBLE">("ALL");
 
-  const runVerification = async (target?: string, rail = settlementRail) => {
+  const runVerification = async (target?: string, rail = settlementRail, usePresetFastPath: boolean = false) => {
     const flightCode = (target || queryInput).trim().toUpperCase();
     if (!flightCode) return;
 
@@ -488,8 +492,8 @@ export default function SkyClaimHome() {
     setLoadingStep(0);
     setErrorMsg(null);
 
-    // Fast-path deterministic presets with silky stepped progress
-    if (flightCode === "BA178") {
+    // Fast-path deterministic presets when clicking a preset row
+    if (usePresetFastPath && flightCode === "BA178") {
       setActivePreset("BA178");
       setQueryInput("BA178");
       setLoadingStep(1);
@@ -502,7 +506,7 @@ export default function SkyClaimHome() {
         }, 180);
       }, 180);
       return;
-    } else if (flightCode === "DL401") {
+    } else if (usePresetFastPath && flightCode === "DL401") {
       setActivePreset("DL401");
       setQueryInput("DL401");
       setLoadingStep(1);
@@ -514,7 +518,7 @@ export default function SkyClaimHome() {
         }, 180);
       }, 180);
       return;
-    } else if (flightCode === "AF112") {
+    } else if (usePresetFastPath && flightCode === "AF112") {
       setActivePreset("AF112");
       setQueryInput("AF112");
       setLoadingStep(1);
@@ -532,13 +536,15 @@ export default function SkyClaimHome() {
     try {
       setLoadingStep(1);
       stepTimer = setTimeout(() => setLoadingStep(2), 1800);
+      const parsedDelay = delayMinutesInput.trim() === "" ? undefined : Number(delayMinutesInput);
       const res = await fetch("/api/claim", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           flightNumber: flightCode,
-          flightDate: new Date().toISOString().split("T")[0],
+          flightDate: flightDateInput || todayIso,
           network: rail,
+          ...(parsedDelay !== undefined && Number.isFinite(parsedDelay) ? { arrivalDelayMinutes: parsedDelay } : {}),
         }),
       });
       setLoadingStep(2);
@@ -632,10 +638,11 @@ export default function SkyClaimHome() {
   const handleSelectPreset = (preset: PresetScenario) => {
     setQueryInput(preset.flightNumber);
     setActivePreset(preset.flightNumber);
+    setDelayMinutesInput(String(preset.arrivalDelayMinutes));
     if (preset.flightNumber === "BA178") {
       triggerVictoryConfetti();
     }
-    runVerification(preset.flightNumber, settlementRail);
+    runVerification(preset.flightNumber, settlementRail, true);
   };
 
   const downloadClaimsPackage = () => {
@@ -805,43 +812,74 @@ export default function SkyClaimHome() {
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    runVerification(queryInput, settlementRail);
+                    runVerification(queryInput, settlementRail, false);
                   }}
-                  className="bg-[#0A0F1F] border border-white/[0.12] rounded-2xl p-2 flex items-center gap-3 shadow-2xl focus-within:border-cyan-400/80 focus-within:ring-2 focus-within:ring-cyan-400/20 transition"
+                  className="space-y-2.5"
                 >
-                  <Search className="h-5 w-5 text-slate-400 ml-3 shrink-0" />
-                  <input
-                    type="text"
-                    value={queryInput}
-                    onChange={(e) => setQueryInput(e.target.value)}
-                    placeholder="Enter flight code (e.g. BA178, DL401, AF112)..."
-                    className="bg-transparent border-none text-white text-base font-mono focus:outline-none w-full placeholder-slate-500 tracking-wide"
-                  />
-                  {queryInput && (
-                    <button
-                      type="button"
-                      onClick={() => setQueryInput("")}
-                      className="text-slate-500 hover:text-slate-300 text-xs px-2 cursor-pointer"
-                    >
-                      ✕
-                    </button>
-                  )}
-                  <motion.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    type="submit"
-                    disabled={loading}
-                    className="bg-cyan-500 hover:bg-cyan-400 text-black font-extrabold text-sm px-6 py-3 rounded-xl transition shadow-lg shadow-cyan-500/25 shrink-0 cursor-pointer disabled:opacity-50 flex items-center gap-2"
-                  >
-                    {loading ? (
-                      <>
-                        <span className="h-4 w-4 rounded-full border-2 border-black border-t-transparent animate-spin" />
-                        <span>Checking...</span>
-                      </>
-                    ) : (
-                      <span>Check flight</span>
+                  <div className="bg-[#0A0F1F] border border-white/[0.12] rounded-2xl p-2 flex items-center gap-3 shadow-2xl focus-within:border-cyan-400/80 focus-within:ring-2 focus-within:ring-cyan-400/20 transition">
+                    <Search className="h-5 w-5 text-slate-400 ml-3 shrink-0" />
+                    <input
+                      type="text"
+                      value={queryInput}
+                      onChange={(e) => setQueryInput(e.target.value)}
+                      placeholder="Flight or airport (e.g. JFK, LH401, BA178)..."
+                      aria-label="Flight code or airport"
+                      className="bg-transparent border-none text-white text-base font-mono focus:outline-none w-full placeholder-slate-500 tracking-wide"
+                    />
+                    {queryInput && (
+                      <button
+                        type="button"
+                        onClick={() => setQueryInput("")}
+                        className="text-slate-500 hover:text-slate-300 text-xs px-2 cursor-pointer"
+                      >
+                        ✕
+                      </button>
                     )}
-                  </motion.button>
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      type="submit"
+                      disabled={loading}
+                      className="bg-cyan-500 hover:bg-cyan-400 text-black font-extrabold text-sm px-6 py-3 rounded-xl transition shadow-lg shadow-cyan-500/25 shrink-0 cursor-pointer disabled:opacity-50 flex items-center gap-2"
+                    >
+                      {loading ? (
+                        <>
+                          <span className="h-4 w-4 rounded-full border-2 border-black border-t-transparent animate-spin" />
+                          <span>Checking...</span>
+                        </>
+                      ) : (
+                        <span>Check flight</span>
+                      )}
+                    </motion.button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-mono">
+                    <label className="inline-flex items-center gap-2 rounded-xl bg-[#0A0F1F] border border-white/[0.08] px-3 py-1.5 text-slate-400">
+                      <span>Date</span>
+                      <input
+                        type="date"
+                        value={flightDateInput}
+                        onChange={(e) => setFlightDateInput(e.target.value)}
+                        aria-label="Flight date"
+                        className="bg-transparent text-slate-200 focus:outline-none [color-scheme:dark]"
+                      />
+                    </label>
+
+                    <label className="inline-flex items-center gap-2 rounded-xl bg-[#0A0F1F] border border-white/[0.08] px-3 py-1.5 text-slate-400">
+                      <span>Delay</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={2880}
+                        step={5}
+                        value={delayMinutesInput}
+                        onChange={(e) => setDelayMinutesInput(e.target.value)}
+                        aria-label="Arrival delay in minutes"
+                        className="w-16 bg-transparent text-slate-200 focus:outline-none text-right tabular-nums"
+                      />
+                      <span className="text-slate-500">min</span>
+                    </label>
+                  </div>
                 </form>
 
                 {errorMsg && (
@@ -974,7 +1012,7 @@ export default function SkyClaimHome() {
                       {filteredLedger.map((entry) => (
                         <tr
                           key={entry.id}
-                          onClick={() => runVerification(entry.flightNumber.replace("Hypothetical ", ""))}
+                          onClick={() => runVerification(entry.flightNumber.replace("Hypothetical ", ""), settlementRail, entry.badge === "FIXTURE")}
                           className="hover:bg-white/[0.04] transition cursor-pointer"
                         >
                           <td className="py-3 px-4 whitespace-nowrap">

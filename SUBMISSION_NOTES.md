@@ -13,7 +13,7 @@
   - *Repo Star Verification:* Starred `github.com/telegraphprotocol/bounties` (Required)
 - **Discord Username:** `kellycryptos`
 - **X / Twitter Handle:** `@kellycryptos`
-- **EVM Payout Wallet Address (Base Sepolia / Mainnet):** `0x742d35Cc6634C0532925a3b844Bc454e4438f44e`
+- **EVM Payout Wallet Address (Base Sepolia / Mainnet):** `0x742d35Cc6634C0532925a3b844Bc454e4438f44e` *(Verify this is your own payout wallet before pasting into the official form)*
 - **Competition Track:** Track 03: Apps & Agents
 - **Target Commercial Mission:** Mission 15: Consumer Automation
 - **Project Name:** SkyClaim
@@ -55,17 +55,10 @@ Limits: testnet only. Live miners return current conditions for US airports only
   - `0:00 to 0:20`: **Problem.** Airlines blame weather or air traffic control, and passengers have no proof. SkyClaim buys that evidence while the delay is happening.
   - `0:20 to 1:20`: **Live purchase.** Enter JFK today on the site. Show the loading steps, then the result: the two split evidence blocks (`Purchased from Telegraph` showing the miner's answer, and `Station METAR Cross-Check (aviationweather.gov)` showing the METAR line), miner IDs, $0.01 cost, and Conflict/Abstain handling when the miner's answer conflicts with clear VFR METAR or cannot determine status. Click the BaseScan link and show the transaction.
   - `1:20 to 1:50`: **Fail closed.** Enter LHR with a past date. Show INSUFFICIENT_EVIDENCE and $0 spent. Say why: the miners only serve current US conditions.
-  - `1:50 to 2:20`: **Solana.** Show the Solana rail and the Solscan devnet link for the settled purchase (`5P4mbeGF...`). Say the same flow works on both chains.
-  - `2:20 to 2:40`: **Telegram.** Show the bot answering one query on a phone.
+  - `1:50 to 2:20`: **Solana.** Show the Solana rail and the Solscan devnet link for the settled `PREFLIGHT (20260828)` purchase (`4mhfq77T...`). Say the same flow works on both chains.
+  - `2:20 to 2:40`: **Telegram.** Show `@SkyClaimprobot` answering one query on a phone (Telegraph-only evidence).
   - `2:40 to 3:00`: **Limits and close.** Testnet, current US conditions only, delay time entered by the passenger. Show the repo link. Mention SolSettle in one sentence as experimental.
   *(Guideline: Record with real input, not just presets. Say "fixture" aloud whenever you click a sample case, so nobody mistakes it for a live purchase.)*
-  - `0:20 - 1:15`: **Live Web Terminal Demo:**
-    - Click **Preset 1 (BA178):** 3h 42m clean delay, weather clear, UK261 £260–£520 eligible, draft claim template generated.
-    - Click **Preset 2 (DL401):** 3h 30m delay, non-EU operating metal under Art. 3(1)(b), `INELIGIBLE` ($0 spent).
-    - Click **Preset 3 (AF112):** 4h 10m delay, blizzard ground-stop active, `FAIL_CLOSED_WEATHER` with contested template.
-  - `1:15 - 1:45`: **Terminal Telegram Bot Simulator:** Run `npm run bot:sim`, demonstrate conversational flow and transparent data badges.
-  - `1:45 - 2:30`: **Telegraph Integration & Receipt Box:** Show the live node interaction (`https://devnode.telegraphprotocol.com`), Base Sepolia Diamond (`0x5a2324...`), and live verified x402 challenge flow.
-  - `2:30 - 3:00`: **Summary:** Real consumer problem, x402 micropayments, zero-env resilience.
 
 ---
 

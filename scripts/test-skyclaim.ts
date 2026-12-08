@@ -409,6 +409,21 @@ async function runTests() {
   assert(!/free|aviationweather\.gov/i.test(tgPreflight.draftClaimLetter), "TG draft letter must contain zero Free or aviationweather.gov text");
   console.log("  ✓ Telegram bot Telegraph-only mode passed");
 
+  // 19. Test Custom Delay Thresholds (<3h Ineligible, >=4h Full Compensation) & Expanded Non-US Gating
+  console.log("[19/19] Testing Custom Arrival Delay Thresholds & Expanded Non-US Airport Gating...");
+  const belowThresholdRes = await verifyFlightDisruption("LH401", todayStr, false, 15, true, "base", mockedClearNode, vfrClearMetar, false, 150);
+  assert.strictEqual(belowThresholdRes.verdict, "INELIGIBLE", "Flight under 3h delay must be INELIGIBLE");
+  assert.strictEqual(belowThresholdRes.totalCostUsd, 0, "Sub-3h flight must spend $0.00");
+
+  const fullStatutoryRes = await verifyFlightDisruption("LH401", todayStr, false, 15, true, "base", mockedClearNode, vfrClearMetar, false, 260);
+  assert.strictEqual(fullStatutoryRes.verdict, "ELIGIBLE_FOR_CLAIM", "4h+ clear flight must be ELIGIBLE_FOR_CLAIM");
+  assert.strictEqual(fullStatutoryRes.eligibleCompensationRange, "€600", "4h+ long-haul EU261 must grant full €600 without Art. 7(2)(c) 50% discount");
+
+  const nrtBlocked = await verifyFlightDisruption("NRT", todayStr, false, 15, true, "base");
+  assert.strictEqual(nrtBlocked.verdict, "INSUFFICIENT_EVIDENCE", "Non-US hub NRT must fail closed");
+  assert.strictEqual(nrtBlocked.totalCostUsd, 0, "Non-US hub NRT must spend $0.00");
+  console.log("  ✓ Custom delay thresholds & expanded non-US airport gating passed");
+
   console.log("\n=== ALL SKYCLAIM ACCEPTANCE TESTS PASSED DETERMINISTICALLY (100% GREEN) ===");
 }
 

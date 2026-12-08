@@ -2,7 +2,7 @@
 
 ## 1. Project Information
 - **Project Name:** SkyClaim
-- **Core Positioning:** *“SkyClaim checks the airline's most common excuse. When a transatlantic flight is delayed 3+ hours, it verifies weather alerts for the departure airport through Telegraph Protocol, validates operating carrier metal under UK261 and EU261 rules, and generates statutory claim dossiers with cryptographic settlement receipts. Operates across multiple surfaces via Web Dashboard and Telegram Bot (@SkyClaimprobot), with an enterprise pre-settlement compliance assurance engine (SolSettle) for high-value transfers. Gasless settlement on Base Sepolia (`84532`).”*
+- **Core Positioning:** *“SkyClaim checks the airline's most common excuse. When a transatlantic flight is delayed 3+ hours, it buys timestamped FAA airspace status from Telegraph Protocol (`PREFLIGHT 20260828`), cross-checks it against station METAR feeds, validates operating carrier metal under UK261 and EU261, and generates statutory claim dossiers with cryptographic settlement receipts. Available via Web Dashboard and Telegraph-only Telegram Bot (`@SkyClaimprobot`), settling gaslessly over x402 on Base Sepolia (`84532`) and Solana Devnet.”*
 - **Competition Track:** Track 03: Apps & Agents
 - **Target Commercial Mission:** Mission 15: Consumer Automation
 - **Repository Link:** `https://github.com/kellycryptos/SkyClaim`
@@ -29,13 +29,8 @@
 - **EVALUATOR ZERO-CONFIG SIMULATOR (`npm run bot:sim`):**  
   Evaluators can verify the complete conversational workflow without configuring Telegram API keys. Interactive terminal simulator allows 1-click execution of BA178, DL401, AF112, statutory rights lookups, and real-time corridor telemetry formatting. Live bot runs at `@SkyClaimprobot`.
 
-### Part C: Enterprise Feature: Pre-Settlement Assurance Sandbox (SolSettle)
-- **CASE S1: REGULATED PRIME BROKER SETTLEMENT ($250,000 USDC)**  
-  FalconX Custody → Galaxy Institutional Desk. Live GLEIF Open API resolves active LEI registration (`9845001C4070E5N07806`, GALAXY DIGITAL INC., status: `ISSUED`). Verdict: `SETTLEMENT_AUTHORIZED`.
-- **CASE S2: INTERCEPTED SANCTIONED BENEFICIAL OWNER ($100,000 OTC Transfer - Simulation Fixture)**  
-  Treasury Desk → Volga Trading FZE (Deterministic Simulation Fixture). Demonstrates fail-closed behavior on simulated sanctions watchlist flags. Verdict: `FAIL_CLOSED_SANCTIONS` (Circuit-breaker engaged).
-- **CASE S3: SIMULATED RWA RESERVE DISCREPANCY ($500,000 Hypothetical SPV Redemption - Simulation Fixture)**  
-  USD-RWA Hypothetical SPV → Institutional Redemption Vault (Deterministic Benchmark Fixture). Detects simulated on-chain token supply ($452.8M) vs simulated custodial bank reserves ($450.4M), highlighting an unverified variance. Verdict: `FAIL_CLOSED_RESERVE_DISCREPANCY`.
+### Part C: Optional Companion Sandbox (SolSettle — Experimental)
+- **Experimental Solana Compliance POC:** Accessible via the secondary `Institutional` view (`npm run test:solana`). Combines a live GLEIF LEI lookup (`9845001C4070E5N07806`, GALAXY DIGITAL INC., status: `ISSUED`) with deterministic simulation fixtures (`S2` watchlist intercept, `S3` reserve discrepancy) to demonstrate fail-closed gating on `@x402/svm`. Not part of the core Mission 15 flight-claim flow.
 
 ---
 
@@ -48,9 +43,10 @@ Air passengers on long-haul flights who are delayed 3 hours or more and told the
 Airlines can defend a compensation claim by pointing to weather or air traffic restrictions. Passengers rarely have dated evidence either way, and weather records are hard to get later. SkyClaim captures independent evidence while the delay is happening.
 
 ### Question 3: What does it do today?
-SkyClaim buys FAA airspace status directly from the `PREFLIGHT (20260828)` Telegraph miner for $0.01 testnet USDC (keeping `/engine/v1/ask` as a fallback), cross-checks it on the web app against a station METAR from aviationweather.gov, and shows both with the receipt (the Telegram bot `@SkyClaimprobot` outputs **Telegraph Protocol evidence only**). For flights with a code and delay, it also checks UK261 or EU261 coverage.
+SkyClaim targets **`PREFLIGHT` (`20260828`)** directly via Telegraph x402 (`/miner-dispatcher/v1/20260828/travel-disruption`, $0.01 testnet USDC on Base Sepolia or Solana Devnet, with `/engine/v1/ask` as fallback). Every receipt splits evidence into two labeled blocks on the web app—**Purchased from Telegraph (`[miner name] [id]`)** and **Station METAR Cross-Check (`aviationweather.gov`)**—while the Telegram bot (`@SkyClaimprobot`) outputs **Telegraph Protocol evidence only**.
 
-SkyClaim targets `PREFLIGHT (20260828)` directly via Telegraph x402 (`/miner-dispatcher/v1/20260828/travel-disruption` for timestamped FAA NAS status, falling back to `/engine/v1/ask`), and both the miner and its exact returned text are shown in each receipt under **Purchased from Telegraph (`[miner name] [id]`)**, paired on the web app with **Station METAR Cross-Check (`aviationweather.gov`)**. During live testing on `/engine/v1/ask`, routed miner `ChainSight (302)` gave three different answers for JFK in one morning (disrupted with heavy rain, unable to determine, then on time). The hard data in SkyClaim is the station METAR plus the Conflict, Abstain, and METAR-Hazard safety rules: any disruption claim conflicting with a clear `VFR >= 5SM` METAR, or any response missing the structured `disrupted` field (`disrupted: null`), fails closed to `INSUFFICIENT_EVIDENCE` (`The miner returned text but no structured disruption field, so SkyClaim does not treat it as a finding.`), and any METAR hazard (>=25kt gusts, precipitation, visibility <5SM, ceiling <3000ft, `PRESFR`, thunderstorm) overrides any miner "on time" claim. Airport-only inputs show the evidence summary without eligibility or compensation ranges. Payments settle over x402 on Base Sepolia and Solana Devnet. Past dates and non-US airports return INSUFFICIENT_EVIDENCE and spend $0. Available as a web app and a Telegraph-only Telegram bot (`@SkyClaimprobot`).
+- **Why the guardrails exist:** During live testing on routed `/engine/v1/ask`, miner `ChainSight (302)` gave three conflicting answers for JFK in one morning (disrupted with heavy rain, unable to determine, then on time). SkyClaim pairs `PREFLIGHT (20260828)` + station METARs with **Conflict, Abstain, and METAR-Hazard** fail-closed rules: any disruption claim conflicting with a clear `VFR >= 5SM` METAR or missing a structured `disrupted` field (`disrupted: null`) fails closed to `INSUFFICIENT_EVIDENCE`, and any METAR hazard (`>= 25 kt` gusts, precipitation, visibility `< 5 SM`, ceiling `< 3,000 ft`, `PRESFR`, or thunderstorm) overrides an "on time" claim.
+- **Statutory & Pre-Spend Gating:** Flight queries accept custom date and arrival delay inputs and gate UK261/EU261 eligibility (`< 3h` delays, non-EU operating metal ex-USA, past dates, and non-US departures fail closed at **$0.00 spent**). Airport-only queries return the evidence summary without compensation ranges.
 
 ### Question 4: Why would someone adopt it?
 A claim can be worth £260 to £520 or more, while the evidence costs one cent. A dated, purchased record at the time of the delay is something a passenger or claim service can attach to a claim. The pay-per-check model also creates recurring demand for the specialist miners it buys from.
