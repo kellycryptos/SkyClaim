@@ -1,0 +1,76 @@
+version: "1"
+kind: miner
+slug: skyclaim-frankfurter-fx-v1
+protocol: generic
+name: Frankfurter ECB Foreign Exchange Oracle
+description: Official European Central Bank reference foreign exchange rates and deterministic currency conversion via Frankfurter.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+endpoints:
+  - path: /fx
+    external_path: /api/miner/fx
+    method: GET
+    description: Fetches live ECB reference FX rates and performs currency conversion. Use for FX_NOW_EUR, FX_NOW_CAD, FX_NOW_SEK, and CURRENCY_EXCHANGE_CONVERT.
+    intents:
+      - FX_NOW_EUR
+      - FX_NOW_CAD
+      - FX_NOW_SEK
+      - CURRENCY_EXCHANGE_CONVERT
+    params:
+      query:
+        optional:
+          - name: from_currency
+            type: string
+            intents: ["*"]
+            description: "3-letter ISO-4217 source currency code (defaults to USD)."
+          - name: to_currency
+            type: string
+            intents: ["*"]
+            description: "3-letter ISO-4217 target currency code (e.g. EUR, CAD, SEK, GBP)."
+          - name: currency
+            type: string
+            intents: ["FX_NOW_EUR", "FX_NOW_CAD", "FX_NOW_SEK"]
+            description: "3-letter target currency code."
+          - name: amount
+            type: number
+            intents: ["CURRENCY_EXCHANGE_CONVERT"]
+            description: "Amount to convert (defaults to 1)."
+semantics:
+  supported_intents:
+    - FX_NOW_EUR
+    - FX_NOW_CAD
+    - FX_NOW_SEK
+    - CURRENCY_EXCHANGE_CONVERT
+intent_mapping:
+  FX_NOW_EUR:
+    endpoint: /fx
+    input:
+      from_currency: { from: const, value: "USD" }
+      to_currency: { from: currency, how: "3-letter currency code (EUR)." }
+    output:
+      rate: { path: rate }
+  FX_NOW_CAD:
+    endpoint: /fx
+    input:
+      from_currency: { from: const, value: "USD" }
+      to_currency: { from: currency, how: "3-letter currency code (CAD)." }
+    output:
+      rate: { path: rate }
+  FX_NOW_SEK:
+    endpoint: /fx
+    input:
+      from_currency: { from: const, value: "USD" }
+      to_currency: { from: currency, how: "3-letter currency code (SEK)." }
+    output:
+      rate: { path: rate }
+  CURRENCY_EXCHANGE_CONVERT:
+    endpoint: /fx
+    input:
+      from_currency: { from: from_currency, how: "Source ISO-4217 code." }
+      to_currency: { from: to_currency, how: "Target ISO-4217 code." }
+      amount: { from: amount, how: "Numeric amount to convert." }
+    output:
+      converted_amount: { path: converted_amount }

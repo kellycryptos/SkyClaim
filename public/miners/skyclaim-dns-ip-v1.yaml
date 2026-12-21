@@ -1,0 +1,67 @@
+version: "1"
+kind: miner
+slug: skyclaim-dns-ip-v1
+protocol: generic
+name: Google DoH DNS & IP Geolocation Resolver
+description: Resolves authoritative DNS records (A, AAAA, MX, TXT, CNAME, NS, CAA) via DNSSEC-aware DoH and geolocates IPv4/IPv6 addresses with ASN and ISP metadata.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+endpoints:
+  - path: /dns
+    external_path: /api/miner/dns
+    method: GET
+    description: Resolves DNS records for a domain via Google DoH. Use for DNS_RECORD_LOOKUP_GENERAL.
+    intents:
+      - DNS_RECORD_LOOKUP_GENERAL
+    params:
+      query:
+        required:
+          - name: domain
+            type: string
+            intents: ["*"]
+            description: "Domain name (e.g. github.com)."
+        optional:
+          - name: record_type
+            type: string
+            intents: ["*"]
+            description: "DNS record type (A, AAAA, MX, TXT, CNAME, NS, SOA, CAA)."
+  - path: /ip-geo
+    external_path: /api/miner/ip-geo
+    method: GET
+    description: Returns geographic location, country, city, coordinates, ASN, and ISP for an IP address. Use for IP_GEOLOCATION_GENERAL.
+    intents:
+      - IP_GEOLOCATION_GENERAL
+    params:
+      query:
+        required:
+          - name: ip
+            type: string
+            intents: ["*"]
+            description: "IPv4 or IPv6 address (e.g. 8.8.8.8)."
+semantics:
+  supported_intents:
+    - DNS_RECORD_LOOKUP_GENERAL
+    - IP_GEOLOCATION_GENERAL
+intent_mapping:
+  DNS_RECORD_LOOKUP_GENERAL:
+    endpoint: /dns
+    input:
+      domain: { from: domain, how: "Domain name to query." }
+      record_type: { from: record_type, how: "DNS RR type (default A)." }
+    output:
+      values: { path: values }
+      records: { path: records }
+      ad_validated: { path: ad_validated }
+  IP_GEOLOCATION_GENERAL:
+    endpoint: /ip-geo
+    input:
+      ip: { from: ip, how: "IPv4 or IPv6 address." }
+    output:
+      country: { path: country }
+      city: { path: city }
+      latitude: { path: latitude }
+      longitude: { path: longitude }
+      asn: { path: asn }

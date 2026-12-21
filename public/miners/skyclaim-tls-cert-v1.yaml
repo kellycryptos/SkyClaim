@@ -1,0 +1,37 @@
+version: "1"
+kind: miner
+slug: skyclaim-tls-cert-v1
+protocol: generic
+name: Live TLS X.509 Certificate Inspector
+description: Performs a direct TLS handshake to port 443 and verifies certificate chain trust, hostname SAN match, issuer, and expiration window.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+endpoints:
+  - path: /ssl
+    external_path: /api/miner/ssl
+    method: GET
+    description: Inspects live TLS/SSL certificate validity, trust authorization, issuer, and days remaining for a domain hostname. Use for SSL_VERIFICATION_CERT.
+    intents:
+      - SSL_VERIFICATION_CERT
+    params:
+      query:
+        required:
+          - name: host
+            type: string
+            intents: ["*"]
+            description: "Domain hostname (e.g. github.com, anjoman.ai)."
+semantics:
+  supported_intents:
+    - SSL_VERIFICATION_CERT
+  signal_mapping:
+    label_field: certificate_valid
+intent_mapping:
+  SSL_VERIFICATION_CERT:
+    endpoint: /ssl
+    input:
+      host: { from: host, how: "Target domain hostname without path." }
+    output:
+      certificate_valid: { path: certificate_valid }

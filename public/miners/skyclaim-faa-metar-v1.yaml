@@ -1,0 +1,66 @@
+version: "1"
+kind: miner
+slug: skyclaim-faa-metar-v1
+protocol: generic
+name: SkyClaim FAA NAS & METAR Signal
+description: Real-time US airport disruption intelligence from FAA National Airspace System feeds cross-checked with NOAA/AviationWeather station METAR observations and global Open-Meteo temperature readings.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+endpoints:
+  - path: /disruption
+    external_path: /api/miner/disruption
+    method: GET
+    description: Returns real-time airport or flight-corridor disruption status from live FAA NAS status and NOAA/NWS station METAR telemetry. Use for TRAVEL_DISRUPTION_GENERAL.
+    intents:
+      - TRAVEL_DISRUPTION_GENERAL
+    params:
+      query:
+        required:
+          - name: route_or_flight
+            type: string
+            intents: ["*"]
+            description: "Airport IATA/ICAO code (e.g. JFK, KJFK, ORD), flight number (e.g. BA178), or route pair (e.g. JFK-LHR)."
+  - path: /temperature
+    external_path: /api/miner/temperature
+    method: GET
+    description: Returns current station air temperature in degrees Celsius from live NOAA/AviationWeather METAR or Open-Meteo feeds. Use for WEATHER_CHECK_TEMPERATURE.
+    intents:
+      - WEATHER_CHECK_TEMPERATURE
+    params:
+      query:
+        required:
+          - name: location
+            type: string
+            intents: ["*"]
+            description: "Airport code (e.g. JFK, LHR), city name (e.g. London, Tokyo), or latitude,longitude coordinates."
+semantics:
+  supported_intents:
+    - TRAVEL_DISRUPTION_GENERAL
+    - WEATHER_CHECK_TEMPERATURE
+  signal_mapping:
+    label_field: disrupted
+    reason_field: reason
+intent_mapping:
+  TRAVEL_DISRUPTION_GENERAL:
+    endpoint: /disruption
+    input:
+      route_or_flight:
+        from: route_or_flight
+        how: "Airport IATA/ICAO code, flight number, or origin-destination pair."
+    output:
+      route_or_flight: { path: route_or_flight }
+      disrupted: { path: disrupted }
+      status: { path: status }
+      delay_minutes: { path: delay_minutes }
+      reason: { path: reason }
+  WEATHER_CHECK_TEMPERATURE:
+    endpoint: /temperature
+    input:
+      location:
+        from: location
+        how: "Airport code, city name, or lat,lon."
+    output:
+      temperature_c: { path: temperature_c, unit: degrees Celsius }

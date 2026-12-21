@@ -1,0 +1,51 @@
+version: "1"
+kind: miner
+slug: skyclaim-url-phish-v1
+protocol: generic
+name: Live Phishing Feed & URL Threat Verifier
+description: Checks URLs and domains against the live OpenPhish threat feed, Google DoH DNS resolution, and URL lexical/obfuscation risk indicators.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+endpoints:
+  - path: /url-safety
+    external_path: /api/miner/url-safety
+    method: GET
+    description: Evaluates whether a URL is safe, suspicious, or malicious via live phishing feed lookup, DNS verification, and lexical analysis. Use for URL_SCAN_VERDICT and URL_SAFE_GENERAL.
+    intents:
+      - URL_SCAN_VERDICT
+      - URL_SAFE_GENERAL
+    params:
+      query:
+        required:
+          - name: url
+            type: string
+            intents: ["*"]
+            description: "Target URL or hostname to scan."
+semantics:
+  supported_intents:
+    - URL_SCAN_VERDICT
+    - URL_SAFE_GENERAL
+  signal_mapping:
+    label_field: safe
+intent_mapping:
+  URL_SCAN_VERDICT:
+    endpoint: /url-safety
+    input:
+      url: { from: url, how: "Full URL to evaluate." }
+    output:
+      safe: { path: safe }
+      verdict: { path: verdict }
+      risk_score: { path: risk_score }
+      reasons: { path: reasons }
+  URL_SAFE_GENERAL:
+    endpoint: /url-safety
+    input:
+      url: { from: url, how: "URL or domain to check against threat feeds." }
+    output:
+      safe: { path: safe }
+      listed_in_feeds: { path: listed_in_feeds }
+      feeds_checked: { path: feeds_checked }
+      reasons: { path: reasons }

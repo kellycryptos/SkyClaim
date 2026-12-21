@@ -1,0 +1,48 @@
+version: "1"
+kind: miner
+slug: skyclaim-gleif-corp-v1
+protocol: generic
+name: GLEIF Global Legal Entity Verifier
+description: Verifies registered legal entity names, LEI identifiers, active registration status, incorporation dates, and legal addresses via the official GLEIF API.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+endpoints:
+  - path: /corporate
+    external_path: /api/miner/corporate
+    method: GET
+    description: Queries the official GLEIF LEI registry for a company name and optional 2-letter jurisdiction code. Use for CORPORATE_REGISTRY_LOOKUP_GENERAL.
+    intents:
+      - CORPORATE_REGISTRY_LOOKUP_GENERAL
+    params:
+      query:
+        required:
+          - name: company
+            type: string
+            intents: ["*"]
+            description: "Registered company or entity name (e.g. Apple Inc., Galaxy Digital)."
+        optional:
+          - name: jurisdiction
+            type: string
+            intents: ["*"]
+            description: "ISO 3166-1 alpha-2 country code (e.g. US, GB, DE)."
+semantics:
+  supported_intents:
+    - CORPORATE_REGISTRY_LOOKUP_GENERAL
+  signal_mapping:
+    label_field: active
+intent_mapping:
+  CORPORATE_REGISTRY_LOOKUP_GENERAL:
+    endpoint: /corporate
+    input:
+      company: { from: company, how: "Company legal name." }
+      jurisdiction: { from: jurisdiction, how: "Optional 2-letter country code." }
+    output:
+      legal_name: { path: legal_name }
+      registration_id: { path: registration_id }
+      active: { path: active }
+      jurisdiction: { path: jurisdiction }
+      registered_address: { path: registered_address }
+      incorporated: { path: incorporated }

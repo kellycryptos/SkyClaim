@@ -1,0 +1,52 @@
+version: "1"
+kind: miner
+slug: skyclaim-espn-sports-v1
+protocol: generic
+name: Live Multi-League Sports Score & Result Feed
+description: Queries ESPN live and completed scoreboards across NBA, NFL, MLB, NHL, Premier League (EPL), and UEFA Champions League.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+endpoints:
+  - path: /sports
+    external_path: /api/miner/sports
+    method: GET
+    description: Searches active or recently completed sports fixtures for live scores, status, and final winners. Use for SPORTS_SCORE_GENERAL and GAME_RESULT_GENERAL.
+    intents:
+      - SPORTS_SCORE_GENERAL
+      - GAME_RESULT_GENERAL
+    params:
+      query:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Team name(s), fixture, or league name."
+        optional:
+          - name: league
+            type: string
+            intents: ["*"]
+            description: "Optional league filter (nba, nfl, mlb, nhl, epl, ucl)."
+semantics:
+  supported_intents:
+    - SPORTS_SCORE_GENERAL
+    - GAME_RESULT_GENERAL
+intent_mapping:
+  SPORTS_SCORE_GENERAL:
+    endpoint: /sports
+    input:
+      query: { from: query, how: "Team or matchup string." }
+      league: { from: league, how: "Optional league code." }
+    output:
+      top_match: { path: top_match }
+      matches: { path: matches }
+  GAME_RESULT_GENERAL:
+    endpoint: /sports
+    input:
+      query: { from: query, how: "Team or completed fixture string." }
+      league: { from: league, how: "Optional league code." }
+    output:
+      top_match: { path: top_match }
+      matches: { path: matches }

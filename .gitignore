@@ -48,3 +48,7 @@ next-env.d.ts
 /_exploration_notes/
 /skyclaim-publish/
 /temp_repo/
+/part2/mcp/node_modules/
+/part2/contracts-audit/
+/part2/wasm-baseline/
+/part2/tools/

@@ -1,0 +1,43 @@
+version: "1"
+kind: miner
+slug: skyclaim-worldbank-macro-v1
+protocol: generic
+name: World Bank Macroeconomic Indicator Feed
+description: Retrieves official country macroeconomic releases (CPI inflation, GDP, GDP growth, unemployment, real interest rate, debt-to-GDP) from the World Bank Open Data v2 API.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+endpoints:
+  - path: /macro
+    external_path: /api/miner/macro
+    method: GET
+    description: Queries World Bank Open Data v2 for the latest published macroeconomic statistic by country and indicator. Use for MACRO_ECONOMIC_INDICATOR_GENERAL.
+    intents:
+      - MACRO_ECONOMIC_INDICATOR_GENERAL
+    params:
+      query:
+        optional:
+          - name: country
+            type: string
+            intents: ["*"]
+            description: "Country name or ISO code (e.g. USA, GBR, DEU, JPN, CHN)."
+          - name: indicator
+            type: string
+            intents: ["*"]
+            description: "Indicator name (CPI, GDP, GDP_GROWTH, UNEMPLOYMENT, INTEREST_RATE, DEBT_TO_GDP) or World Bank code."
+semantics:
+  supported_intents:
+    - MACRO_ECONOMIC_INDICATOR_GENERAL
+intent_mapping:
+  MACRO_ECONOMIC_INDICATOR_GENERAL:
+    endpoint: /macro
+    input:
+      country: { from: country, how: "Country code or name." }
+      indicator: { from: indicator, how: "Macro statistic name or World Bank indicator code." }
+    output:
+      latest_value: { path: latest_value }
+      period_year: { path: period_year }
+      indicator_name: { path: indicator_name }
+      country: { path: country }

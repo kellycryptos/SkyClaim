@@ -1,0 +1,68 @@
+version: "1"
+kind: miner
+slug: skyclaim-evm-gas-tx-v1
+protocol: generic
+name: Multi-Chain EVM Gas Fee & Transaction Inspector
+description: Queries live EVM gas fees (base fee, priority fee, gwei) and full transaction execution receipts across Ethereum, Base, Arbitrum, Optimism, Polygon, and Sepolia.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+endpoints:
+  - path: /evm-gas
+    external_path: /api/miner/evm-gas
+    method: GET
+    description: Returns live gas_price_gwei, base_fee_gwei, priority_fee_gwei, and block_number for a named EVM chain. Use for GAS_PRICE_GENERAL.
+    intents:
+      - GAS_PRICE_GENERAL
+    params:
+      query:
+        optional:
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Target EVM chain (ethereum, base, arbitrum, optimism, polygon, bsc, avalanche, sepolia)."
+  - path: /evm-tx
+    external_path: /api/miner/evm-tx
+    method: GET
+    description: Inspects an on-chain transaction hash and receipt (status, block_number, from, to, value_eth, gas_used). Use for ONCHAIN_TX_LOOKUP_GENERAL.
+    intents:
+      - ONCHAIN_TX_LOOKUP_GENERAL
+    params:
+      query:
+        required:
+          - name: tx_hash
+            type: string
+            intents: ["*"]
+            description: "0x-prefixed 64-hex EVM transaction hash."
+        optional:
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Target EVM chain (ethereum, base, arbitrum, optimism, polygon, sepolia)."
+semantics:
+  supported_intents:
+    - GAS_PRICE_GENERAL
+    - ONCHAIN_TX_LOOKUP_GENERAL
+intent_mapping:
+  GAS_PRICE_GENERAL:
+    endpoint: /evm-gas
+    input:
+      chain: { from: chain, how: "EVM network name." }
+    output:
+      gas_price_gwei: { path: gas_price_gwei }
+      base_fee_gwei: { path: base_fee_gwei }
+      priority_fee_gwei: { path: priority_fee_gwei }
+      block_number: { path: block_number }
+  ONCHAIN_TX_LOOKUP_GENERAL:
+    endpoint: /evm-tx
+    input:
+      tx_hash: { from: tx_hash, how: "Transaction hash (0x...)." }
+      chain: { from: chain, how: "EVM network name." }
+    output:
+      status: { path: status }
+      block_number: { path: block_number }
+      gas_used: { path: gas_used }
+      from: { path: from }
+      to: { path: to }

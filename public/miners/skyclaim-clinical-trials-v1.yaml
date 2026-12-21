@@ -1,0 +1,40 @@
+version: "1"
+kind: miner
+slug: skyclaim-clinical-trials-v1
+protocol: generic
+name: ClinicalTrials.gov Research Registry Oracle
+description: Queries the official ClinicalTrials.gov v2 registry for active, recruiting, and completed clinical studies, phases, NCT IDs, and trial summaries.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+endpoints:
+  - path: /clinical-trials
+    external_path: /api/miner/clinical-trials
+    method: GET
+    description: Searches ClinicalTrials.gov API v2 for medical and life-sciences trial questions and returns NCT IDs, study statuses, phases, and reference links. Use for RESEARCH_QUERY_GENERAL.
+    intents:
+      - RESEARCH_QUERY_GENERAL
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "Medical condition, therapy, drug, or trial query."
+semantics:
+  supported_intents:
+    - RESEARCH_QUERY_GENERAL
+  signal_mapping:
+    reason_field: brief
+intent_mapping:
+  RESEARCH_QUERY_GENERAL:
+    endpoint: /clinical-trials
+    input:
+      question: { from: question, how: "Clinical trial or medical research query." }
+    output:
+      answer: { path: answer }
+      source_count: { path: source_count }
+      sources: { path: sources }
+      brief: { path: brief }

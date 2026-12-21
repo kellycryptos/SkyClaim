@@ -1,0 +1,62 @@
+version: "1"
+kind: miner
+slug: skyclaim-onchain-rpc-v1
+protocol: generic
+name: Multi-Chain EVM Archive RPC Verifier
+description: Verifies account balances (in gwei/wei) and transaction counts at specific blocks across Ethereum, Base, Arbitrum, Optimism, Polygon, and Sepolia.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+endpoints:
+  - path: /onchain
+    external_path: /api/miner/onchain
+    method: GET
+    description: Queries archive/full EVM JSON-RPC nodes for account balance in gwei and transaction count at a block number. Use for ONCHAIN_METRIC_VERIFY_GENERAL.
+    intents:
+      - ONCHAIN_METRIC_VERIFY_GENERAL
+      - WALLET_BALANCE_CHECK_GENERAL
+    params:
+      query:
+        required:
+          - name: address
+            type: string
+            intents: ["*"]
+            description: "0x-prefixed 40-hex EVM address."
+        optional:
+          - name: block
+            type: string
+            intents: ["*"]
+            description: "Block number (integer) or 'latest'."
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Target EVM chain (ethereum, base, arbitrum, optimism, polygon, sepolia)."
+semantics:
+  supported_intents:
+    - ONCHAIN_METRIC_VERIFY_GENERAL
+    - WALLET_BALANCE_CHECK_GENERAL
+intent_mapping:
+  ONCHAIN_METRIC_VERIFY_GENERAL:
+    endpoint: /onchain
+    input:
+      address: { from: address, how: "0x EVM address." }
+      block: { from: block, how: "Block number or 'latest'." }
+      chain: { from: chain, how: "Chain name (ethereum, base, etc.)." }
+    output:
+      balance_gwei: { path: balance_gwei }
+      address: { path: address }
+      block: { path: block }
+      chain: { path: chain }
+      tx_count: { path: tx_count }
+  WALLET_BALANCE_CHECK_GENERAL:
+    endpoint: /onchain
+    input:
+      address: { from: address, how: "0x EVM address." }
+      chain: { from: chain, how: "Chain name (ethereum, base, etc.)." }
+    output:
+      balance_gwei: { path: balance_gwei }
+      balance_wei: { path: balance_wei }
+      chain: { path: chain }
+      tx_count: { path: tx_count }

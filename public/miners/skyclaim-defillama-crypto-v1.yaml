@@ -1,0 +1,39 @@
+version: "1"
+kind: miner
+slug: skyclaim-defillama-crypto-v1
+protocol: generic
+name: DefiLlama Live Crypto Spot Price Oracle
+description: Fetches real-time USD spot prices and confidence scores for crypto assets via DefiLlama Coins API with CoinGecko fallback.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+endpoints:
+  - path: /crypto-price
+    external_path: /api/miner/crypto-price
+    method: GET
+    description: Returns current USD price, confidence score, and Unix timestamp for a ticker symbol, CoinGecko ID, or chain:0x token key. Use for CRYPTO_PRICE_USD.
+    intents:
+      - CRYPTO_PRICE_USD
+    params:
+      query:
+        required:
+          - name: asset
+            type: string
+            intents: ["*"]
+            description: "Crypto ticker (ETH, BTC, SOL, ARB, POL), CoinGecko ID (ethereum), or chain:0xAddress key."
+semantics:
+  supported_intents:
+    - CRYPTO_PRICE_USD
+  signal_mapping:
+    value_field: price_usd
+intent_mapping:
+  CRYPTO_PRICE_USD:
+    endpoint: /crypto-price
+    input:
+      asset: { from: asset, how: "Crypto ticker symbol or CoinGecko asset id." }
+    output:
+      price_usd: { path: price_usd }
+      symbol: { path: symbol }
+      timestamp: { path: timestamp }

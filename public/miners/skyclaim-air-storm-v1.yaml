@@ -1,0 +1,59 @@
+version: "1"
+kind: miner
+slug: skyclaim-air-storm-v1
+protocol: generic
+name: Global Air Quality & Severe Storm Alert Monitor
+description: Combines Open-Meteo Air Quality (US/EU AQI, PM2.5, PM10, O3, NO2) with NOAA NWS active weather alerts and global storm wind-gust forecasts.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+endpoints:
+  - path: /air-quality
+    external_path: /api/miner/air-quality
+    method: GET
+    description: Returns real-time US AQI, European AQI, PM2.5, PM10, ozone, and air quality category for any city or coordinate. Use for AIR_QUALITY_INDEX_GENERAL.
+    intents:
+      - AIR_QUALITY_INDEX_GENERAL
+    params:
+      query:
+        required:
+          - name: location
+            type: string
+            intents: ["*"]
+            description: "City name or lat,lon coordinates."
+  - path: /storm-alert
+    external_path: /api/miner/storm-alert
+    method: GET
+    description: Returns active NOAA NWS severe weather alerts and 48-hour extreme wind gust / storm risk for a location. Use for STORM_ALERT_GENERAL.
+    intents:
+      - STORM_ALERT_GENERAL
+    params:
+      query:
+        required:
+          - name: location
+            type: string
+            intents: ["*"]
+            description: "City name or lat,lon coordinates."
+semantics:
+  supported_intents:
+    - AIR_QUALITY_INDEX_GENERAL
+    - STORM_ALERT_GENERAL
+intent_mapping:
+  AIR_QUALITY_INDEX_GENERAL:
+    endpoint: /air-quality
+    input:
+      location: { from: location, how: "City name or coordinates." }
+    output:
+      us_aqi: { path: us_aqi }
+      pm2_5_ugm3: { path: pm2_5_ugm3 }
+      category: { path: category }
+  STORM_ALERT_GENERAL:
+    endpoint: /storm-alert
+    input:
+      location: { from: location, how: "City name or coordinates." }
+    output:
+      storm_alert_active: { path: storm_alert_active }
+      alerts: { path: alerts }
+      wind_gusts_kmh: { path: wind_gusts_kmh }

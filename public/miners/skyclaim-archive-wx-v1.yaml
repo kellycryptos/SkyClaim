@@ -1,0 +1,47 @@
+version: "1"
+kind: miner
+slug: skyclaim-archive-wx-v1
+protocol: generic
+name: Open-Meteo Historical Weather Verifier
+description: Verifies historical daily weather observations (max/min temperature, precipitation, WMO condition) for any global city or coordinates via Open-Meteo Archive.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+endpoints:
+  - path: /weather-verify
+    external_path: /api/miner/weather-verify
+    method: GET
+    description: Returns historical daily temperature extremes, precipitation in mm, and weather condition for a location and YYYY-MM-DD date. Use for WEATHER_FORECAST_VERIFY_GENERAL.
+    intents:
+      - WEATHER_FORECAST_VERIFY_GENERAL
+    params:
+      query:
+        required:
+          - name: location
+            type: string
+            intents: ["*"]
+            description: "City/place name (e.g. London, Chicago) or latitude,longitude coordinates."
+          - name: date
+            type: string
+            intents: ["*"]
+            description: "Historical date in YYYY-MM-DD format."
+semantics:
+  supported_intents:
+    - WEATHER_FORECAST_VERIFY_GENERAL
+  signal_mapping:
+    label_field: condition
+intent_mapping:
+  WEATHER_FORECAST_VERIFY_GENERAL:
+    endpoint: /weather-verify
+    input:
+      location: { from: location, how: "City name or lat,lon." }
+      date: { from: date, how: "Date in YYYY-MM-DD format." }
+    output:
+      location: { path: location }
+      date: { path: date }
+      temp_max_c: { path: temp_max_c, unit: degrees Celsius }
+      temp_min_c: { path: temp_min_c, unit: degrees Celsius }
+      precipitation_mm: { path: precipitation_mm, unit: mm }
+      condition: { path: condition }

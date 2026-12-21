@@ -1,0 +1,52 @@
+version: "1"
+kind: miner
+slug: skyclaim-scholar-epmc-v1
+protocol: generic
+name: EuropePMC & Crossref Scholarly Search
+description: Searches peer-reviewed biomedical and scientific literature via EMBL-EBI EuropePMC and Crossref Works, returning paper titles, DOIs, match counts, and grounded research briefs.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+endpoints:
+  - path: /academic
+    external_path: /api/miner/academic
+    method: GET
+    description: Searches peer-reviewed scholarly literature and returns paper titles, DOIs, match counts, and a grounded synthesis brief. Use for ACADEMIC_SEARCH_GENERAL and RESEARCH_SYNTHESIS_GENERAL.
+    intents:
+      - ACADEMIC_SEARCH_GENERAL
+      - RESEARCH_SYNTHESIS_GENERAL
+    params:
+      query:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Scholarly search query or scientific research question."
+semantics:
+  supported_intents:
+    - ACADEMIC_SEARCH_GENERAL
+    - RESEARCH_SYNTHESIS_GENERAL
+  signal_mapping:
+    reason_field: brief
+intent_mapping:
+  ACADEMIC_SEARCH_GENERAL:
+    endpoint: /academic
+    input:
+      query: { from: query, how: "Scholarly search query." }
+    output:
+      answer: { path: answer }
+      paper_titles: { path: paper_titles }
+      dois: { path: dois }
+      total_matches: { path: total_matches }
+      brief: { path: brief }
+  RESEARCH_SYNTHESIS_GENERAL:
+    endpoint: /academic
+    input:
+      query: { from: question, how: "Research question to synthesize from peer-reviewed literature." }
+    output:
+      answer: { path: answer }
+      source_count: { path: source_count }
+      sources: { path: sources }
+      brief: { path: brief }
