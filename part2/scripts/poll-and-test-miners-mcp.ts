@@ -70,7 +70,7 @@ async function runMcpCalls(calls: Array<{ name: string; args: any }>) {
   const out: Array<{ name: string; args: any; resultText: string }> = [];
   for (const c of calls) {
     try {
-      const res = await rpc("tools/call", { name: c.name, arguments: c.args }, 50000);
+      const res = await rpc("tools/call", { name: c.name, arguments: c.args }, 105000);
       const txt = res?.content?.map((x: any) => x.text).join("\n") || JSON.stringify(res);
       out.push({ name: c.name, args: c.args, resultText: txt });
     } catch (err: any) {
