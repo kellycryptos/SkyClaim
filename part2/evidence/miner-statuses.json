@@ -15,13 +15,13 @@
       {
         "intent_id": "AIR_QUALITY_INDEX_GENERAL",
         "state": "queued",
-        "position": 149,
+        "position": 166,
         "routable": false
       },
       {
         "intent_id": "STORM_ALERT_GENERAL",
         "state": "queued",
-        "position": 101,
+        "position": 118,
         "routable": false
       }
     ]
@@ -41,7 +41,7 @@
       {
         "intent_id": "WEATHER_FORECAST_VERIFY_GENERAL",
         "state": "queued",
-        "position": 157,
+        "position": 100,
         "routable": false
       }
     ]
@@ -61,7 +61,7 @@
       {
         "intent_id": "RESEARCH_QUERY_GENERAL",
         "state": "queued",
-        "position": 29,
+        "position": 31,
         "routable": false
       }
     ]
@@ -82,13 +82,13 @@
       {
         "intent_id": "CVE_LOOKUP_CVSS",
         "state": "queued",
-        "position": 17,
+        "position": 19,
         "routable": false
       },
       {
         "intent_id": "VULNERABILITY_TRIAGE_GENERAL",
         "state": "queued",
-        "position": 112,
+        "position": 59,
         "routable": false
       }
     ]
@@ -135,13 +135,13 @@
       {
         "intent_id": "DNS_RECORD_LOOKUP_GENERAL",
         "state": "queued",
-        "position": 7,
+        "position": 27,
         "routable": false
       },
       {
         "intent_id": "IP_GEOLOCATION_GENERAL",
         "state": "queued",
-        "position": 4,
+        "position": 19,
         "routable": false
       }
     ]
@@ -162,13 +162,13 @@
       {
         "intent_id": "SPORTS_SCORE_GENERAL",
         "state": "queued",
-        "position": 42,
+        "position": 99,
         "routable": false
       },
       {
         "intent_id": "GAME_RESULT_GENERAL",
         "state": "queued",
-        "position": 126,
+        "position": 128,
         "routable": false
       }
     ]
@@ -189,13 +189,13 @@
       {
         "intent_id": "GAS_PRICE_GENERAL",
         "state": "queued",
-        "position": 134,
+        "position": 68,
         "routable": false
       },
       {
         "intent_id": "ONCHAIN_TX_LOOKUP_GENERAL",
         "state": "queued",
-        "position": 21,
+        "position": 23,
         "routable": false
       }
     ]
@@ -216,7 +216,7 @@
       {
         "intent_id": "TRAVEL_DISRUPTION_GENERAL",
         "state": "queued",
-        "position": 164,
+        "position": 166,
         "routable": false
       },
       {
@@ -340,13 +340,13 @@
       {
         "intent_id": "ONCHAIN_METRIC_VERIFY_GENERAL",
         "state": "queued",
-        "position": 159,
+        "position": 161,
         "routable": false
       },
       {
         "intent_id": "WALLET_BALANCE_CHECK_GENERAL",
         "state": "queued",
-        "position": 132,
+        "position": 9,
         "routable": false
       }
     ]
@@ -367,13 +367,13 @@
       {
         "intent_id": "ACADEMIC_SEARCH_GENERAL",
         "state": "queued",
-        "position": 10,
+        "position": 34,
         "routable": false
       },
       {
         "intent_id": "RESEARCH_SYNTHESIS_GENERAL",
         "state": "queued",
-        "position": 92,
+        "position": 94,
         "routable": false
       }
     ]
@@ -426,7 +426,7 @@
       {
         "intent_id": "URL_SAFE_GENERAL",
         "state": "queued",
-        "position": 104,
+        "position": 51,
         "routable": false
       }
     ]
@@ -446,7 +446,7 @@
       {
         "intent_id": "MACRO_ECONOMIC_INDICATOR_GENERAL",
         "state": "queued",
-        "position": 93,
+        "position": 95,
         "routable": false
       }
     ]

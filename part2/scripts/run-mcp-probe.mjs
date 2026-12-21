@@ -14,15 +14,26 @@ function loadEnvKey(keyName) {
   return "";
 }
 
+const useApiKey = process.argv.includes("--api-key");
+const rawKey = (loadEnvKey("PRIVATE_KEY") || loadEnvKey("AGENT_PRIVATE_KEY")).trim();
+const privKey = rawKey ? (rawKey.startsWith("0x") ? rawKey : `0x${rawKey}`) : "";
 const apiKey = loadEnvKey("TELEGRAPH_API_KEY");
-if (!apiKey) {
-  console.error("Missing TELEGRAPH_API_KEY");
+if (!privKey && !apiKey) {
+  console.error("Missing PRIVATE_KEY/AGENT_PRIVATE_KEY or TELEGRAPH_API_KEY");
   process.exit(1);
 }
 
 const mcpBin = path.resolve("part2/mcp/node_modules/@telegraphprotocol/telegraph-protocol-mcp/dist/index.js");
+const childEnv = { ...process.env, TELEGRAPH_URL: "https://devnode.telegraphprotocol.com" };
+if (!useApiKey && privKey) {
+  delete childEnv.TELEGRAPH_API_KEY;
+  childEnv.TELEGRAPH_PRIVATE_KEY = privKey;
+  childEnv.TELEGRAPH_PAYMENT = "x402";
+} else {
+  childEnv.TELEGRAPH_API_KEY = apiKey;
+}
 const child = spawn("node", [mcpBin], {
-  env: { ...process.env, TELEGRAPH_API_KEY: apiKey },
+  env: childEnv,
   stdio: ["pipe", "pipe", "pipe"],
 });
 

@@ -16,7 +16,7 @@ async function fetchLeagueEvents(leaguePath: string, dateParam?: string) {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${leaguePath}/scoreboard${qs}`, {
-        signal: AbortSignal.timeout(9000),
+        signal: AbortSignal.timeout(12000),
         cache: "no-store",
       });
       if (!res.ok) continue;

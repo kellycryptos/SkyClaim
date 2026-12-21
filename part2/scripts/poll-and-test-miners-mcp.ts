@@ -16,11 +16,25 @@ function loadEnvKey(keyName: string): string {
   return "";
 }
 
-async function runMcpCalls(calls: Array<{ name: string; args: any }>) {
+async function runMcpCalls(calls: Array<{ name: string; args: any }>, useApiKey = false) {
+  const rawKey = (loadEnvKey("PRIVATE_KEY") || loadEnvKey("AGENT_PRIVATE_KEY")).trim();
+  const privKey = rawKey ? (rawKey.startsWith("0x") ? rawKey : `0x${rawKey}`) : "";
   const apiKey = loadEnvKey("TELEGRAPH_API_KEY");
   const mcpBin = path.resolve("part2/mcp/node_modules/@telegraphprotocol/telegraph-protocol-mcp/dist/index.js");
+  const childEnv: Record<string, string | undefined> = {
+    ...process.env,
+    TELEGRAPH_URL: NODE_URL,
+    TELEGRAPH_MAX_BUDGET_USDC: "150000",
+  };
+  if (!useApiKey && privKey) {
+    delete childEnv.TELEGRAPH_API_KEY;
+    childEnv.TELEGRAPH_PRIVATE_KEY = privKey;
+    childEnv.TELEGRAPH_PAYMENT = "x402";
+  } else if (apiKey) {
+    childEnv.TELEGRAPH_API_KEY = apiKey;
+  }
   const child = spawn("node", [mcpBin], {
-    env: { ...process.env, TELEGRAPH_API_KEY: apiKey, TELEGRAPH_MAX_BUDGET_USDC: "150000" },
+    env: childEnv as NodeJS.ProcessEnv,
     stdio: ["pipe", "pipe", "pipe"],
   });
 
@@ -137,17 +151,19 @@ async function main() {
   } else {
     console.log("\nMiners still pending activation — running network-wide mission MCP asks for evidence...");
     calls.push(
-      { name: "telegraph_ask", args: { intent: "CRYPTO_PRICE_USD", params: { asset: "ETH" }, question: "Current USD price of Ethereum (ETH)" } },
-      { name: "telegraph_ask", args: { intent: "DNS_RECORD_LOOKUP_GENERAL", params: { domain: "github.com", record_type: "A" }, question: "A record of github.com" } },
+      { name: "telegraph_ask", args: { intent: "CRYPTO_PRICE_USD", params: { symbol: "ETH" }, question: "Current USD price of Ethereum (ETH)" } },
+      { name: "telegraph_ask", args: { intent: "DNS_RECORD_LOOKUP_GENERAL", params: { name: "github.com", record_type: "A" }, question: "A record of github.com" } },
       { name: "telegraph_ask", args: { intent: "CVE_LOOKUP_CVSS", params: { cve_id: "CVE-2024-3094" }, question: "CVSS v3 base score of CVE-2024-3094" } },
     );
   }
   calls.push({ name: "telegraph_account", args: {} });
 
-  const results = await runMcpCalls(calls);
+  const useApiKey = process.argv.includes("--api-key");
+  const results = await runMcpCalls(calls, useApiKey);
+  const modeLabel = useApiKey ? "Anjoman API Key (escrow)" : "External Wallet x402 (0x5392fa51f3A62A10Eba58f11a477d457fc81575c)";
   const section = [
     "",
-    `## Batch Verification (${new Date().toISOString()})`,
+    `## Batch Verification (${new Date().toISOString()}) · ${modeLabel}`,
     ...results.map((r) => [
       `### ${r.name} — ${r.args.intent || "account"}`,
       "```json",

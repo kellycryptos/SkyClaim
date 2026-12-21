@@ -14,10 +14,25 @@ function loadEnvKey(keyName) {
   return "";
 }
 
+const useApiKey = process.argv.includes("--api-key");
+const rawKey = (loadEnvKey("PRIVATE_KEY") || loadEnvKey("AGENT_PRIVATE_KEY")).trim();
+const privKey = rawKey ? (rawKey.startsWith("0x") ? rawKey : `0x${rawKey}`) : "";
 const apiKey = loadEnvKey("TELEGRAPH_API_KEY");
 const mcpBin = path.resolve("part2/mcp/node_modules/@telegraphprotocol/telegraph-protocol-mcp/dist/index.js");
+const childEnv = {
+  ...process.env,
+  TELEGRAPH_URL: "https://devnode.telegraphprotocol.com",
+  TELEGRAPH_MAX_BUDGET_USDC: "50000",
+};
+if (!useApiKey && privKey) {
+  delete childEnv.TELEGRAPH_API_KEY;
+  childEnv.TELEGRAPH_PRIVATE_KEY = privKey;
+  childEnv.TELEGRAPH_PAYMENT = "x402";
+} else {
+  childEnv.TELEGRAPH_API_KEY = apiKey;
+}
 const child = spawn("node", [mcpBin], {
-  env: { ...process.env, TELEGRAPH_API_KEY: apiKey, TELEGRAPH_MAX_BUDGET_USDC: "50000" },
+  env: childEnv,
   stdio: ["pipe", "pipe", "pipe"],
 });
 
@@ -95,7 +110,7 @@ async function main() {
     `- **Client:** \`skyclaim-part2-mcp-client\` (MCP SDK JSON-RPC over stdio)`,
     `- **Server:** \`@telegraphprotocol/telegraph-protocol-mcp@2.4.4\``,
     `- **Timestamp (UTC):** \`${new Date().toISOString()}\``,
-    `- **Payment Mode:** Anjoman Account API Key (\`TELEGRAPH_API_KEY\`, budget cap \`0.05\`)`,
+    `- **Payment Mode:** ${!useApiKey && privKey ? "External Wallet x402 (`0x5392fa51f3A62A10Eba58f11a477d457fc81575c`)" : "Anjoman Account API Key (`TELEGRAPH_API_KEY`, budget cap `0.05`)"}`,
     `- **Mission:** Mission 15 (Consumer Automation) · Intent \`TRAVEL_DISRUPTION_GENERAL\``,
     `- **Query:** \`route_or_flight = "ASE"\` (Aspen Pitkin County — live FAA Ground Delay Program active for wind at query time)`,
     "",

@@ -6,7 +6,7 @@ import { decodeChallenge, signPayment } from "../lib/x402";
 
 async function main() {
   console.log("=== Testing TRAVEL_DISRUPTION_GENERAL on Live Node ===");
-  const nodeUrl = "http://13.237.89.59:7044";
+  const nodeUrl = (process.env.TELEGRAPH_NODE_URL || "https://devnode.telegraphprotocol.com").replace(/\/$/, "");
   const intent = "TRAVEL_DISRUPTION_GENERAL";
   const params = { route_or_flight: "JFK" };
 
@@ -36,9 +36,9 @@ async function main() {
   const challenge = decodeChallenge(challengeHeader);
   console.log("Challenge structure:", JSON.stringify(challenge, null, 2));
 
-  const privateKey = process.env.AGENT_PRIVATE_KEY;
+  const privateKey = process.env.PRIVATE_KEY || process.env.AGENT_PRIVATE_KEY;
   if (!privateKey) {
-    console.log("No AGENT_PRIVATE_KEY in .env, cannot execute signed payment");
+    console.log("No PRIVATE_KEY or AGENT_PRIVATE_KEY in .env, cannot execute signed payment");
     return;
   }
 

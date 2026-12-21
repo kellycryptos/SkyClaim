@@ -70,6 +70,31 @@ export function TheReceiptBox({ isOpen, onClose }: TheReceiptBoxProps) {
             </div>
           </div>
 
+          {/* Telegraph Season II Part 2 Miner Fleet & Eval Pool */}
+          <div className="rounded-xl border border-emerald-500/20 bg-emerald-950/15 p-3.5 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-white font-mono">
+                Telegraph Season II · Part 2 (Miners #6764–#6779 &amp; Eval Pool)
+              </span>
+              <span className="text-[10px] text-emerald-400 font-mono px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 font-bold">
+                16 MINERS · 349 EVAL ROWS · 40 ANJOMAN
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono text-[#CBD5E1]">
+              <div>
+                <span className="text-[#94A3B8]">Sepolia Owner Wallet: </span>
+                <span className="text-emerald-300 break-all">0x5392fa51f3A62A10Eba58f11a477d457fc81575c</span>
+              </div>
+              <div>
+                <span className="text-[#94A3B8]">Coverage: </span>
+                <span>25 intents · 28 mapped intent routes · /api/miner/*</span>
+              </div>
+            </div>
+            <p className="text-[11px] font-mono text-[#94A3B8]">
+              Active Routable Miners: #6768 (CRYPTO_PRICE_USD), #6773 (FX_NOW_*/CURRENCY_EXCHANGE_CONVERT), #6774 (CORPORATE_REGISTRY_LOOKUP_GENERAL), #6777 (SSL_VERIFICATION_CERT) · Queued Validation: #6764–#6767, #6769–#6772, #6775–#6776, #6778–#6779
+            </p>
+          </div>
+
           {/* Verification Table */}
           <div className="rounded-xl border border-[#1E293B] bg-[#161F33] overflow-hidden">
             <div className="border-b border-[#1E293B] bg-[#0B1120]/50 px-4 py-2.5 flex items-center justify-between">

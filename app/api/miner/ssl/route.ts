@@ -1,7 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import tls from "node:tls";
+import dns from "node:dns";
+import net from "node:net";
 
 export const dynamic = "force-dynamic";
+
+function isPrivateOrReservedIp(ip: string): boolean {
+  if (net.isIPv4(ip)) {
+    const parts = ip.split(".").map(Number);
+    if (parts[0] === 10 || parts[0] === 127 || parts[0] === 0) return true;
+    if (parts[0] === 169 && parts[1] === 254) return true;
+    if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true;
+    if (parts[0] === 192 && parts[1] === 168) return true;
+    if (parts[0] === 100 && parts[1] >= 64 && parts[1] <= 127) return true;
+    return false;
+  }
+  if (net.isIPv6(ip)) {
+    const norm = ip.toLowerCase();
+    return norm === "::1" || norm === "::" || norm.startsWith("fe80:") || norm.startsWith("fc") || norm.startsWith("fd");
+  }
+  return true;
+}
 
 function normalizeHost(raw: string): string | null {
   let h = raw.trim();
@@ -79,6 +98,10 @@ async function handleSsl(rawHost: string) {
     return NextResponse.json({ error: "Invalid hostname; provide a domain like example.com" }, { status: 400 });
   }
   try {
+    const resolved = await dns.promises.lookup(host, { all: true }).catch(() => []);
+    if (!resolved.length || resolved.some((r) => isPrivateOrReservedIp(r.address))) {
+      return NextResponse.json({ error: "Target hostname resolves to a disallowed or unresolvable IP." }, { status: 400 });
+    }
     const info = await inspectTlsCert(host);
     return NextResponse.json(info, { status: 200 });
   } catch (err: any) {

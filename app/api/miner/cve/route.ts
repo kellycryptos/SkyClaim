@@ -40,6 +40,15 @@ function computeCvssV3FromVector(vec: string): { score: number; severity: string
 }
 
 const cveCache = new Map<string, { payload: any; expiresAt: number }>();
+const MAX_CVE_CACHE = 500;
+
+function setCveCache(cveId: string, payload: any) {
+  if (cveCache.size >= MAX_CVE_CACHE) {
+    const oldestKey = cveCache.keys().next().value;
+    if (oldestKey) cveCache.delete(oldestKey);
+  }
+  cveCache.set(cveId, { payload, expiresAt: Date.now() + 15 * 60 * 1000 });
+}
 
 async function lookupCve(rawId: string) {
   const cveId = rawId.trim().toUpperCase();
@@ -88,7 +97,7 @@ async function lookupCve(rawId: string) {
             references: refs,
             source: nvdUrl,
           };
-          cveCache.set(cveId, { payload, expiresAt: Date.now() + 15 * 60 * 1000 });
+          setCveCache(cveId, payload);
           return NextResponse.json(payload);
         }
       }
@@ -120,7 +129,7 @@ async function lookupCve(rawId: string) {
           references: Array.isArray(adv.references) ? adv.references.slice(0, 6) : [],
           source: ghUrl,
         };
-        cveCache.set(cveId, { payload, expiresAt: Date.now() + 15 * 60 * 1000 });
+        setCveCache(cveId, payload);
         return NextResponse.json(payload);
       }
     }

@@ -40,6 +40,16 @@ export async function GET() {
     mode: hasEvmKey || hasSolanaKey ? "live-settlement-ready" : "zero-config-fixture-sandbox",
     primaryMiner: "PREFLIGHT (20260828)",
     verdictSafety: "conflict-abstain-metar-hazard",
+    part2: {
+      season: "Telegraph Protocol Season II · Part 2",
+      registrationWallet: "0x5392fa51f3A62A10Eba58f11a477d457fc81575c",
+      network: "Ethereum Sepolia (11155111) + Base Sepolia x402 (84532)",
+      minersRegistered: 16,
+      minerIds: "6764-6779",
+      evalPoolAdmitted: 349,
+      evalPoolIntents: 25,
+      anjomanSubmissions: 40,
+    },
     sandboxResilience: true,
     timestamp: new Date().toISOString(),
   });

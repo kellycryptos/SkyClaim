@@ -304,15 +304,15 @@ export function configureBot(bot: Bot) {
   // Command: /start
   bot.command("start", async (ctx) => {
     const welcome = `
-✈️ *SkyClaim · Transatlantic Flight Disruption & Statutory Audit*
-_Autonomous passenger claims verification under Regulation (EC) No 261/2004 & UK261._
+✈️ *SkyClaim · Telegraph Season II Part 2*
+_16 Registered Miners (#6764–#6779) · 349 Admitted Eval Pool Rows across 25 Intents_
 
-SkyClaim screens arrival delays against airline weather defenses by querying decentralized atmospheric radar consensus through Telegraph Protocol.
+Core Part 2 value lives on-chain and in the Eval Pool under external wallet \`0x5392fa51f3A62A10Eba58f11a477d457fc81575c\`. This bot demonstrates the consumer flight-claim UI (\`TRAVEL_DISRUPTION_GENERAL\` + \`WEATHER_CHECK_TEMPERATURE\`).
 
 *Quick Actions:*
 • Tap an example flight corridor below
 • Or reply with any flight number (e.g. \`BA178\`, \`AF112\`, \`DL401\`)
-• Type \`/rights\` for statutory compensation rules
+• Type \`/miners\` for Part 2 Miner IDs & Eval Pool · \`/receipts\` for on-chain proofs · \`/rights\` for EU261/UK261 rules
 `.trim();
 
     await ctx.reply(welcome, {
@@ -374,16 +374,35 @@ SkyClaim screens arrival delays against airline weather defenses by querying dec
   // Command: /receipts (Safety audited: only public addresses)
   bot.command("receipts", async (ctx) => {
     const text = `
-🏆 *Telegraph Protocol · On-Chain Evidence Matrix*
-• *Network:* Base Sepolia (Chain ID 84532)
-• *Diamond Contract:* \`${SKYCLAIM_CONFIG.diamondAddress}\`
-• *Circle USDC (x402 Gate):* \`${SKYCLAIM_CONFIG.usdcAddress}\`
-• *Supported Intents:* \`TRAVEL_DISRUPTION_GENERAL\` (ChainSight 302, PREFLIGHT 20260828) · \`TRAVEL_TRANSIT_LOCK_GENERAL\` (TxLens 9002)
+🏆 *Telegraph Protocol Season II · Part 2 Evidence Matrix*
+• *Part 2 Sepolia Registration Wallet:* \`0x5392fa51f3A62A10Eba58f11a477d457fc81575c\`
+• *Part 2 Miners:* 16 registered on Ethereum Sepolia (\`#6764–#6779\`, \`/api/miner/*\`)
+• *Eval Pool:* 349 admitted rows across 25 intents (387 submitted)
+• *Anjoman SIWE:* 40 hackathon entries submitted
+• *Consumer Demo Settlement:* Base Sepolia x402 USDC (\`${SKYCLAIM_CONFIG.usdcAddress}\`) & Diamond (\`${SKYCLAIM_CONFIG.diamondAddress}\`)
 • *Audit Status:* Active & Verified
 `.trim();
 
     const kb = new InlineKeyboard()
       .url("🔍 View on Basescan", `${SKYCLAIM_CONFIG.basescan}/address/${SKYCLAIM_CONFIG.diamondAddress}`)
+      .row()
+      .text("⬅️ Main Menu", "menu:start");
+
+    await ctx.reply(text, { parse_mode: "Markdown", reply_markup: kb });
+  });
+
+  bot.command("miners", async (ctx) => {
+    const text = `
+⛏️ *SkyClaim Part 2 · Telegraph Miners & Eval Pool*
+• *Owner Wallet (Sepolia):* \`0x5392fa51f3A62A10Eba58f11a477d457fc81575c\`
+• *Active Routable:* \`#6768\` DeFiLlama · \`#6773\` Frankfurter FX · \`#6774\` GLEIF Corp · \`#6777\` TLS Cert
+• *Queued Validation:* \`#6764\` Air/Storm · \`#6765\` Archive Wx · \`#6766\` Clinical Trials · \`#6767\` CVE · \`#6769\` DNS/IP · \`#6770\` ESPN · \`#6771\` EVM Gas/Tx · \`#6772\` FAA/METAR · \`#6775\` Onchain RPC · \`#6776\` Scholar · \`#6778\` URL Phish · \`#6779\` WorldBank
+• *Eval Pool:* 349 admitted rows across 25 intents
+• *Live Endpoints:* https://skyclaimpro.vercel.app/api/miner/disruption
+`.trim();
+
+    const kb = new InlineKeyboard()
+      .url("🌐 Live Part 2 Site", "https://skyclaimpro.vercel.app")
       .row()
       .text("⬅️ Main Menu", "menu:start");
 

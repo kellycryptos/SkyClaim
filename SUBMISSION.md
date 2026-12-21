@@ -37,29 +37,26 @@
 ## 3. Short Commercial Summary (Season II Official 5 Questions)
 
 ### Question 1: Who is it for?
-Air passengers on long-haul flights who are delayed 3 hours or more and told the cause was weather or air traffic control. Secondary users are claim-help services and travel assistants that need dated evidence for each case.
+Air passengers on long-haul US-to-Europe flights (UK/EU carriers) who are delayed 3 hours or more and told the cause was weather or air traffic control. Secondary users are claim-help services and corporate travel assistants that need timestamped, independent evidence for each case.
 
 ### Question 2: What does it improve?
-Airlines can defend a compensation claim by pointing to weather or air traffic restrictions. Passengers rarely have dated evidence either way, and weather records are hard to get later. SkyClaim captures independent evidence while the delay is happening.
+Airlines can defend a compensation claim by pointing to weather or air traffic restrictions. Passengers rarely have dated evidence either way, and weather records are hard to get later. SkyClaim captures and cross-checks independent evidence while the delay is happening, at $0.01 testnet USDC per check instead of trying to reconstruct historical records months later.
 
 ### Question 3: What does it do today?
-SkyClaim targets **`PREFLIGHT` (`20260828`)** directly via Telegraph x402 (`/miner-dispatcher/v1/20260828/travel-disruption`, $0.01 testnet USDC on Base Sepolia or Solana Devnet, with `/engine/v1/ask` as fallback). Every receipt splits evidence into two labeled blocks on the web app—**Purchased from Telegraph (`[miner name] [id]`)** and **Station METAR Cross-Check (`aviationweather.gov`)**—while the Telegram bot (`@SkyClaimprobot`) outputs **Telegraph Protocol evidence only**.
-
-- **Why the guardrails exist:** During live testing on routed `/engine/v1/ask`, miner `ChainSight (302)` gave three conflicting answers for JFK in one morning (disrupted with heavy rain, unable to determine, then on time). SkyClaim pairs `PREFLIGHT (20260828)` + station METARs with **Conflict, Abstain, and METAR-Hazard** fail-closed rules: any disruption claim conflicting with a clear `VFR >= 5SM` METAR or missing a structured `disrupted` field (`disrupted: null`) fails closed to `INSUFFICIENT_EVIDENCE`, and any METAR hazard (`>= 25 kt` gusts, precipitation, visibility `< 5 SM`, ceiling `< 3,000 ft`, `PRESFR`, or thunderstorm) overrides an "on time" claim.
-- **Statutory & Pre-Spend Gating:** Flight queries accept custom date and arrival delay inputs and gate UK261/EU261 eligibility (`< 3h` delays, non-EU operating metal ex-USA, past dates, and non-US departures fail closed at **$0.00 spent**). Airport-only queries return the evidence summary without compensation ranges.
+You enter a flight or US departure airport. SkyClaim checks UK261/EU261 coverage (operating carrier and 3h/4h delay threshold rules), buys live FAA airspace status directly from the `PREFLIGHT` (`20260828`) miner via Telegraph x402 at $0.01 testnet USDC per purchase (falling back to `/engine/v1/ask`), and cross-checks it on the web app against a station METAR from `aviationweather.gov` (the Telegram bot `@SkyClaimprobot` returns Telegraph evidence only). Conflicting, unstructured (`disrupted: null`), past-date, non-US, `<3h` delay, or non-EU-metal queries fail closed to `INSUFFICIENT_EVIDENCE` or `INELIGIBLE` ($0 spent on pre-query blocks). When evidence supports a claim, it shows the verdict, compensation range, on-chain receipt, and draft claim letter. Verified live on Base Sepolia (`0x77d0b7de07500b107370a526f1af9a7945582b9c619b51e428d5c49ea67f3719`) and Solana Devnet (`4mhfq77T9jMikWV7C66o8MYKATk1Wafv27cMKoCyTJbcGQf3TcbFx46nFgMSkTxP1WKXq4md9oxyMvwR7KmB1A5w`) at $0.01 USDC per check (12 logged app purchases in [`evidence/live-test-log.md`](evidence/live-test-log.md)).
 
 ### Question 4: Why would someone adopt it?
-A claim can be worth £260 to £520 or more, while the evidence costs one cent. A dated, purchased record at the time of the delay is something a passenger or claim service can attach to a claim. The pay-per-check model also creates recurring demand for the specialist miners it buys from.
+A valid UK261/EU261 claim can be worth £260–£520 or €300–€600, while the evidence check costs $0.01. Capturing a dated, on-chain purchased record during the delay gives passengers and claim services immediate documentation to attach to a claim, and creates recurring pay-per-check demand for specialist Telegraph miners.
 
 ### Question 5: How can it be tried?
 - **Web App:** https://skyclaimpro.vercel.app
-- **Telegram Bot:** https://t.me/SkyClaimprobot (Simulator: `npm run bot:sim`)
+- **Telegram Bot:** https://t.me/SkyClaimprobot (Terminal simulator: `npm run bot:sim`)
 - **Code & Run Steps:** https://github.com/kellycryptos/SkyClaim
-- **Run Locally:** `npm install && npm test && npm start`
+- **Run Locally (zero-config):** `npm install && npm test && npm start`
 - **Live Base Sepolia Purchase:** `npm run purchase:live`
 - **Live Solana Devnet Purchase:** `npm run purchase:consumer-solana`
 
-*Limits:* Testnet only. Live miners return current conditions for US airports only. The delay duration comes from the passenger or a fixture, not a verified source. Not legal advice. No paying users yet. Community feedback logged in [`INDEPENDENT_TESTERS.md`](INDEPENDENT_TESTERS.md).
+*Limits:* Testnet only (Base Sepolia & Solana Devnet). Live miners return current conditions for US airports only. The delay duration is entered by the user or provided by fixtures, not an ADS-B feed. Draft claim letters are informational templates, not legal advice. No paying users yet. Community feedback logged in [`INDEPENDENT_TESTERS.md`](INDEPENDENT_TESTERS.md).
 
 ---
 

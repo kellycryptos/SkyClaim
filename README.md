@@ -6,10 +6,53 @@
   </picture>
 </p>
 
-# SkyClaim · Autonomous Flight Disruption Shield
-### Telegraph Protocol Season II · Track 03: Apps & Agents (Mission 15: Consumer Automation)
+# SkyClaim · Telegraph Season II Part 2 (Miners + Eval Pool) & Flight Claim Demo
+### Telegraph Protocol Season II · Part 2 Submission (16 Registered Miners + 349 Admitted Eval Pool Rows)
 
-[**Live Web App**](https://skyclaimpro.vercel.app) · [**3-Minute Demo Video**](https://x.com/kellycryptos/status/2127290312879952237) · [**Telegram Bot**](https://t.me/SkyClaimprobot) · [**Tutorial**](TUTORIAL.md) · [**Tester Log**](INDEPENDENT_TESTERS.md)
+[**Live Web App & Miner APIs**](https://skyclaimpro.vercel.app) · [**Health & Part 2 Status API**](https://skyclaimpro.vercel.app/api/health) · [**Telegram Bot (`@SkyClaimprobot`)**](https://t.me/SkyClaimprobot) · [**3-Minute Demo Video**](https://x.com/kellycryptos/status/2127290312879952237)
+
+> **Telegraph Season II Part 2 Scope**: The core Part 2 deliverable is **16 Telegraph Miners (`#6764`–`#6779`)** backed by 20 deterministic real-data `/api/miner/*` routes on Vercel and **349 admitted Eval Pool rows across 25 intents** (`387` submitted, `40` SIWE-signed hackathon entries on [Anjoman](https://www.anjoman.ai)). The consumer EU261/UK261 flight-claim web app and `@SkyClaimprobot` Telegram bot remain live as interactive demonstrations of `TRAVEL_DISRUPTION_GENERAL` + `WEATHER_CHECK_TEMPERATURE` (also noting on-site and in-bot that Part 2's primary engineering contribution is the Miner fleet + Eval Pool).
+
+| Part 2 Pillar | Verified State | Evidence / Link |
+| :--- | :--- | :--- |
+| **Registration Wallet (Sepolia)** | `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` | [`part2/evidence/registered-miners.json`](part2/evidence/registered-miners.json) |
+| **Registered Miners** | **16 Miners (`6764`–`6779`)** across **28 intent bindings** (`4` Active & Routable, `12` Queued in validation) | [`public/miners/`](public/miners/) · `https://skyclaimpro.vercel.app/miners/*.yaml` |
+| **Eval Pool Coverage** | **349 admitted rows** across **25 intents** (`387` total submitted under `0x5392...`) | [`part2/eval/`](part2/eval/) · [`part2/scripts/evalpool.ts`](part2/scripts/evalpool.ts) |
+| **Anjoman Hackathon Status** | **40 SIWE-signed submissions** (`16` MINER + `24` EVAL; `39` HTTP 201, `1` HTTP 409) | [`part2/evidence/hackathon-submissions.json`](part2/evidence/hackathon-submissions.json) |
+| **Live Miner APIs & Health** | 20 `/api/miner/*` routes + `/api/health` + 16 YAML specs live (HTTP 200) | [`https://skyclaimpro.vercel.app/api/health`](https://skyclaimpro.vercel.app/api/health) |
+| **Telegram Demo Bot** | `@SkyClaimprobot` (`/start`, `/miners`, `/receipts`, `/rights`, flight lookup) | [`https://t.me/SkyClaimprobot`](https://t.me/SkyClaimprobot) · [`lib/telegram-bot.ts`](lib/telegram-bot.ts) |
+
+<details>
+<summary><strong>All 16 Registered Telegraph Miners (#6764–#6779) & 25 Admitted Eval Pool Intents</strong></summary>
+
+| Miner ID | Slug | Mapped Intents | Live Vercel Endpoint |
+| :--- | :--- | :--- | :--- |
+| **6764** | `skyclaim-air-storm-v1` | `AIR_QUALITY_INDEX_GENERAL`, `STORM_ALERT_GENERAL` | `/api/miner/air-quality`, `/api/miner/storm-alert` |
+| **6765** | `skyclaim-archive-wx-v1` | `WEATHER_FORECAST_VERIFY_GENERAL` | `/api/miner/weather-verify` |
+| **6766** | `skyclaim-clinical-trials-v1` | `RESEARCH_QUERY_GENERAL` | `/api/miner/clinical-trials` |
+| **6767** | `skyclaim-cve-nvd-osv-v1` | `CVE_LOOKUP_CVSS`, `VULNERABILITY_TRIAGE_GENERAL` | `/api/miner/cve` |
+| **6768** | `skyclaim-defillama-crypto-v1` | `CRYPTO_PRICE_USD` *(Active & Routable 3/3)* | `/api/miner/crypto-price` |
+| **6769** | `skyclaim-dns-ip-v1` | `DNS_RECORD_LOOKUP_GENERAL`, `IP_GEOLOCATION_GENERAL` | `/api/miner/dns`, `/api/miner/ip-geo` |
+| **6770** | `skyclaim-espn-sports-v1` | `SPORTS_SCORE_GENERAL`, `GAME_RESULT_GENERAL` | `/api/miner/sports` |
+| **6771** | `skyclaim-evm-gas-tx-v1` | `GAS_PRICE_GENERAL`, `ONCHAIN_TX_LOOKUP_GENERAL` | `/api/miner/evm-gas`, `/api/miner/evm-tx` |
+| **6772** | `skyclaim-faa-metar-v1` | `TRAVEL_DISRUPTION_GENERAL`, `WEATHER_CHECK_TEMPERATURE` *(approved 3/3)* | `/api/miner/disruption`, `/api/miner/temperature` |
+| **6773** | `skyclaim-frankfurter-fx-v1` | `FX_NOW_EUR`, `FX_NOW_CAD`, `FX_NOW_SEK`, `CURRENCY_EXCHANGE_CONVERT` *(Active & Routable)* | `/api/miner/fx` |
+| **6774** | `skyclaim-gleif-corp-v1` | `CORPORATE_REGISTRY_LOOKUP_GENERAL` *(Active & Routable 4/5)* | `/api/miner/corporate` |
+| **6775** | `skyclaim-onchain-rpc-v1` | `ONCHAIN_METRIC_VERIFY_GENERAL`, `WALLET_BALANCE_CHECK_GENERAL` | `/api/miner/onchain` |
+| **6776** | `skyclaim-scholar-epmc-v1` | `ACADEMIC_SEARCH_GENERAL`, `RESEARCH_SYNTHESIS_GENERAL` | `/api/miner/academic` |
+| **6777** | `skyclaim-tls-cert-v1` | `SSL_VERIFICATION_CERT` *(Active & Routable 2/2)* | `/api/miner/ssl` |
+| **6778** | `skyclaim-url-phish-v1` | `URL_SCAN_VERDICT`, `URL_SAFE_GENERAL` | `/api/miner/url-safety` |
+| **6779** | `skyclaim-worldbank-macro-v1` | `MACRO_ECONOMIC_INDICATOR_GENERAL` | `/api/miner/macro` |
+
+**Eval Pool (349 admitted / 25 intents):** `ACADEMIC_SEARCH_GENERAL`, `AIR_QUALITY_INDEX_GENERAL`, `API_STATUS_CHECK_GENERAL`, `CORPORATE_REGISTRY_LOOKUP_GENERAL`, `CRYPTO_PRICE_USD`, `CURRENCY_EXCHANGE_CONVERT`, `CVE_LOOKUP_CVSS`, `DNS_RECORD_LOOKUP_GENERAL`, `ECOSYSTEM_CHECK_GENERAL`, `FINANCIAL_QUERY_GENERAL`, `FX_NOW_EUR`, `GAS_PRICE_GENERAL`, `IP_GEOLOCATION_GENERAL`, `MACRO_ECONOMIC_INDICATOR_GENERAL`, `ONCHAIN_METRIC_VERIFY_GENERAL`, `ONCHAIN_TX_LOOKUP_GENERAL`, `PREDICTION_MARKET_STATUS_GENERAL`, `RESEARCH_QUERY_GENERAL`, `SPORTS_SCORE_GENERAL`, `SSL_VERIFICATION_CERT`, `STORM_ALERT_GENERAL`, `TRAVEL_DISRUPTION_GENERAL`, `URL_SAFE_GENERAL`, `WEATHER_CHECK_TEMPERATURE`, `WEATHER_FORECAST_GENERAL`.
+
+</details>
+
+---
+
+### Consumer Flight Disruption Shield · Track 03: Apps & Agents (Mission 15: Consumer Automation)
+
+[**Tutorial**](TUTORIAL.md) · [**Tester Log**](INDEPENDENT_TESTERS.md)
 
 > **SkyClaim captures purchased weather and airspace evidence at the moment a flight delay occurs, then holds it for the statutory compensation claim.**
 > 
