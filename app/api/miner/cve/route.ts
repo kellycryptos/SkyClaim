@@ -39,10 +39,17 @@ function computeCvssV3FromVector(vec: string): { score: number; severity: string
   return { score, severity };
 }
 
+const cveCache = new Map<string, { payload: any; expiresAt: number }>();
+
 async function lookupCve(rawId: string) {
   const cveId = rawId.trim().toUpperCase();
   if (!/^CVE-\d{4}-\d{4,}$/.test(cveId)) {
     return NextResponse.json({ error: "Invalid cve_id; expected format CVE-YYYY-NNNN+" }, { status: 400 });
+  }
+
+  const cached = cveCache.get(cveId);
+  if (cached && cached.expiresAt > Date.now()) {
+    return NextResponse.json(cached.payload);
   }
 
   // 1. Primary: NIST NVD API v2
@@ -71,7 +78,7 @@ async function lookupCve(rawId: string) {
         const published = vuln.published ? String(vuln.published).slice(0, 10) : null;
 
         if (score !== null) {
-          return NextResponse.json({
+          const payload = {
             cve_id: vuln.id || cveId,
             cvss_score: score,
             cvss_base_score: score,
@@ -80,8 +87,41 @@ async function lookupCve(rawId: string) {
             published,
             references: refs,
             source: nvdUrl,
-          });
+          };
+          cveCache.set(cveId, { payload, expiresAt: Date.now() + 15 * 60 * 1000 });
+          return NextResponse.json(payload);
         }
+      }
+    }
+  } catch {}
+
+  // 2. Fallback: GitHub Advisory Database (handles NVD 429 bursts with exact CVSS scores)
+  try {
+    const ghUrl = `https://api.github.com/advisories?cve_id=${encodeURIComponent(cveId)}`;
+    const res = await fetch(ghUrl, {
+      headers: { "User-Agent": "SkyClaim-Telegraph-Miner/1.0", Accept: "application/vnd.github+json" },
+      signal: AbortSignal.timeout(4500),
+      cache: "no-store",
+    });
+    if (res.ok) {
+      const arr = await res.json().catch(() => []);
+      const adv = Array.isArray(arr) ? arr[0] : null;
+      const vecScore = computeCvssV3FromVector(adv?.cvss?.vector_string || "");
+      const numScore = typeof adv?.cvss?.score === "number" ? adv.cvss.score : vecScore?.score ?? null;
+      if (adv && numScore !== null) {
+        const payload = {
+          cve_id: adv.cve_id || cveId,
+          cvss_score: numScore,
+          cvss_base_score: numScore,
+          cvss_vector: adv?.cvss?.vector_string || null,
+          severity: String(adv.severity || vecScore?.severity || "UNKNOWN").toUpperCase(),
+          description: adv.summary || adv.description || "Vulnerability record from GitHub Advisory Database.",
+          published: adv.published_at ? String(adv.published_at).slice(0, 10) : null,
+          references: Array.isArray(adv.references) ? adv.references.slice(0, 6) : [],
+          source: ghUrl,
+        };
+        cveCache.set(cveId, { payload, expiresAt: Date.now() + 15 * 60 * 1000 });
+        return NextResponse.json(payload);
       }
     }
   } catch {}

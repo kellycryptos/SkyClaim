@@ -157,6 +157,7 @@ async function main() {
   ].join("\n");
   fs.appendFileSync(path.resolve("part2/evidence/mcp-usage-log.md"), section + "\n", "utf8");
   console.log(`\nAppended ${results.length} MCP call logs to part2/evidence/mcp-usage-log.md`);
+  process.exit(0);
 }
 
 main().catch((e) => {

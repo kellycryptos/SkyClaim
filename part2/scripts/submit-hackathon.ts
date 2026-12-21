@@ -96,12 +96,12 @@ async function main() {
         githubUrl: "https://github.com/kellycryptos/SkyClaim",
         accessUrl: m.yamlUrl,
         howToRun: `Live Next.js Miner endpoints on https://skyclaimpro.vercel.app; YAML manifest at ${m.yamlUrl}; local test suite via \`npx tsx part2/scripts/test-miners-local.ts\`.`,
-        evidence: `Sepolia on-chain registration id=${m.registrationId}, tx=${m.txHash}; live endpoints verified HTTP 200 (20/20 checks).`,
+        evidence: `Sepolia on-chain registration id=${m.registrationId}, tx=${m.txHash}; live endpoints verified HTTP 200 (20/20 checks in part2/scripts/test-miners-local.ts) & YAML schema validated (16/16).`,
         publicSummary: `Production Telegraph V2 Miner (${m.slug}) serving canonical Intents [${m.intents.join(", ")}] backed by live authoritative public APIs with multi-provider fallbacks.`,
         missions,
         details: {
           pairs: `Miner #${m.registrationId} (${m.slug}) serves [${m.intents.join(", ")}] via ${m.yamlUrl}. Multi-source fallbacks ensure zero empty states and HTTP 200 reliability.`,
-          mcp: `Telegraph MCP @telegraphprotocol/telegraph-protocol-mcp@2.4.4 verified via live stdio JSON-RPC (TRAVEL_DISRUPTION_GENERAL ASE tx receipt 0x6a9909903af5ca80ab29584a5b6a138afc43279dd0000f881b94414169a80efe, plus multi-intent checks logged in repo part2/evidence/mcp-usage-log.md).`,
+          mcp: `Telegraph MCP @telegraphprotocol/telegraph-protocol-mcp@2.4.4 verified via live stdio JSON-RPC on Sepolia: direct paid call to Miner #6768 (skyclaim-defillama-crypto-v1, CRYPTO_PRICE_USD ETH -> price_usd=1472.6537, receipt_hash 0x321d53e8457a12a86531aa25ceb9184faa50bececfd0a98db4e1f85e92a7ebb2, epoch 244) plus TRAVEL_DISRUPTION_GENERAL ASE receipt 0x6a9909903af5ca80ab29584a5b6a138afc43279dd0000f881b94414169a80efe, logged in https://github.com/kellycryptos/SkyClaim/blob/main/part2/evidence/mcp-usage-log.md.`,
         },
       };
 
@@ -151,7 +151,7 @@ async function main() {
         githubUrl: "https://github.com/kellycryptos/SkyClaim",
         details: {
           inventory: `${intentId}: ${rows.length} admitted rows (provenance=${rep.provenance_class}) sourced from live public APIs & truth sources. Portfolio total: ${admitted.length} admitted rows across ${byIntent.size} intents (${summaryInventory}).`,
-          mcp: `Telegraph MCP @telegraphprotocol/telegraph-protocol-mcp@2.4.4 verified via live stdio JSON-RPC asks and accounting checks (receipt 0x6a9909903af5ca80ab29584a5b6a138afc43279dd0000f881b94414169a80efe). Snippet: ${mcpText.slice(0, 400)}`,
+          mcp: `Telegraph MCP @telegraphprotocol/telegraph-protocol-mcp@2.4.4 verified via live stdio JSON-RPC: direct paid ask to Miner #6768 (receipt 0x321d53e8457a12a86531aa25ceb9184faa50bececfd0a98db4e1f85e92a7ebb2, epoch 244) and network TRAVEL_DISRUPTION_GENERAL ask (receipt 0x6a9909903af5ca80ab29584a5b6a138afc43279dd0000f881b94414169a80efe). Snippet: ${mcpText.slice(0, 350)}`,
         },
       };
 

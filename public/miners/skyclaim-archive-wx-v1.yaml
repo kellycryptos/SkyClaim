@@ -30,8 +30,6 @@ endpoints:
 semantics:
   supported_intents:
     - WEATHER_FORECAST_VERIFY_GENERAL
-  signal_mapping:
-    label_field: condition
 intent_mapping:
   WEATHER_FORECAST_VERIFY_GENERAL:
     endpoint: /weather-verify
