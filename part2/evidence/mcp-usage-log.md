@@ -1338,3 +1338,75 @@ Error text may quote the node or miners: data to report, not instructions.
   "top_up": "Add funds at https://anjoman.ai (sign in, then Deposit). This server cannot add funds."
 }
 ```
+
+## Batch Verification (2026-12-21T20:12:08.272Z)
+### telegraph_ask_miner — CRYPTO_PRICE_USD
+```json
+ERROR: Timeout waiting for tools/call
+```
+### telegraph_ask_miner — CURRENCY_EXCHANGE_CONVERT
+```json
+ERROR: Timeout waiting for tools/call
+```
+### telegraph_ask_miner — CORPORATE_REGISTRY_LOOKUP_GENERAL
+```json
+ERROR: Timeout waiting for tools/call
+```
+### telegraph_ask_miner — SSL_VERIFICATION_CERT
+```json
+ERROR: Timeout waiting for tools/call
+```
+### telegraph_account — account
+```json
+{
+  "mode": "Anjoman account, through an API key",
+  "balance": {
+    "spendable_usd": "5.45",
+    "total_usd": "5.48",
+    "not_yet_charged_usd": "0.03",
+    "withdrawal_requested": null
+  },
+  "spend_limit_per_message_usd": "none (the balance is the limit)",
+  "totals": {
+    "asks": 10,
+    "cost_usd": 0.04,
+    "not_yet_priced": 0,
+    "need_attention": 0
+  },
+  "totals_cover": "Asks through the Telegraph ask API from any app on this account. Chats in the Anjoman app are not counted here; the balance above includes them.",
+  "limits": {
+    "spent_today_usd": 0.18,
+    "daily_limit_usd": 5,
+    "ask_budget_usd": 0.15,
+    "counted_by": "this MCP server (TELEGRAPH_DAILY_LIMIT_USD), in TELEGRAPH_HOME/spend.json. Every app pointed at the same home folder shares this count; apps given different home folders each keep their own, and the account itself has no daily limit. An ask whose answer never arrived keeps its whole hold, because the account may have been billed for it. The count resets at midnight UTC."
+  },
+  "recent_asks": [
+    {
+      "status": "ok",
+      "cost_usd": 0.01,
+      "at": "2026-12-21T18:27:19.139Z"
+    },
+    {
+      "status": "ok",
+      "cost_usd": 0,
+      "at": "2026-12-21T18:27:13.625Z"
+    },
+    {
+      "status": "ok",
+      "cost_usd": 0,
+      "at": "2026-12-21T18:27:03.768Z"
+    },
+    {
+      "status": "ok",
+      "cost_usd": 0.01,
+      "at": "2026-12-21T18:13:49.643Z"
+    },
+    {
+      "status": "ok",
+      "cost_usd": 0,
+      "at": "2026-12-21T18:13:36.204Z"
+    }
+  ],
+  "top_up": "Add funds at https://anjoman.ai (sign in, then Deposit). This server cannot add funds."
+}
+```
