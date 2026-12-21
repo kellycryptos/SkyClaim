@@ -26,8 +26,6 @@ endpoints:
 semantics:
   supported_intents:
     - CRYPTO_PRICE_USD
-  signal_mapping:
-    value_field: price_usd
 intent_mapping:
   CRYPTO_PRICE_USD:
     endpoint: /crypto-price
