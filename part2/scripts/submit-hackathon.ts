@@ -174,7 +174,16 @@ async function main() {
 
   if (!dryRun && submittedLog.length > 0) {
     fs.mkdirSync(path.resolve("part2/evidence"), { recursive: true });
-    fs.writeFileSync(path.resolve("part2/evidence/hackathon-submissions.json"), JSON.stringify(submittedLog, null, 2));
+    const outFile = path.resolve("part2/evidence/hackathon-submissions.json");
+    let existing: any[] = [];
+    if (fs.existsSync(outFile)) {
+      try {
+        existing = JSON.parse(fs.readFileSync(outFile, "utf8"));
+      } catch {}
+    }
+    const merged = new Map<string, any>(existing.map((x: any) => [`${x.track}:${x.item}`, x]));
+    for (const s of submittedLog) merged.set(`${s.track}:${s.item}`, s);
+    fs.writeFileSync(outFile, JSON.stringify(Array.from(merged.values()), null, 2));
   }
 }
 

@@ -31,22 +31,20 @@
 - Prepared turnkey Linux `x86_64` Docker build & serve kit in `part2/adapter-kit/` (`Dockerfile`, `train_and_serve.sh`) + cleaned datasets for **3 unclaimed parent families** (`TRAVEL_DISRUPTION`, `CONTRACT_OBLIGATION_AUDIT`, `ENTITY_EXTRACTION`) + `part2/scripts/register-wasm.ts`.
 - Run on any Linux `x86_64` cloud VM/container (local WSL2 virtualization is disabled on this Windows host), expose behind HTTPS, and register via `register-wasm.ts`.
 
-### Remaining Manual / Authenticated Actions (Before `2027-01-01T23:59:00Z`)
-1. **GitHub (`gh auth login`):**
+### Hackathon Submission Status (Live Verified)
+- **Account:** `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` (`userId: b3e18164-3d7b-4d24-b8c5-5a45ca281091`, SIWE wallet-verified on `anjoman.ai`)
+- **Submitted & Saved on Telegraph Backend (`POST /hackathon/signed/submissions/list` -> `40` entries):**
+  - **Track 1 (`MINER`):** `16/16` (`6764`–`6779`) — all `HTTP 201` (saved in `part2/evidence/hackathon-submissions.json`)
+  - **Track 3 (`EVAL`):** `24` unique representative intent batches covering `349` admitted rows across `25` canonical Intents — all `HTTP 201`
+  - Duplicate check cleanup: deregistered accidental `6789` (`tx 0xa78055f382b2ba07e4900ce7a2b617659c1495b8333d9b68cbbfd6e526a5edaf`)
+
+### Remaining Manual / Optional Actions (Before `2027-01-01T23:59:00Z`)
+1. **View Everything in `anjoman.ai` UI:** In your browser, connect MetaMask with `.env`'s `PRIVATE_KEY` (`0x5392fa51f3A62A10Eba58f11a477d457fc81575c`) and click **Sign in with wallet** on `https://anjoman.ai` — both **My registrations** and **My submissions** will display all 16 Miners + 40 Hackathon entries.
+2. **GitHub (`gh auth login`):**
    - Star `https://github.com/telegraphprotocol/bounties` and `https://github.com/telegraphprotocol/telegraph-mcp`.
-   - Comment `/claim` and `/submit` on the Mission Issues you want highlighted (`#189`–`#203`, `#266`–`#268`) referencing the Miner registration IDs (`6764`–`6779`) and `part2/evidence/mcp-usage-log.md`.
-2. **Submit Hackathon Entries (API or Dashboard):**
-   Run:
-   ```bash
-   npx tsx part2/scripts/submit-hackathon.ts \
-     --account=0xac8dce2ce7d66e68bf272772ba96ccdac34e9a1d \
-     --name="Your Name" \
-     --email="you@example.com" \
-     --discord="your_discord"
-   ```
-   *(Replace `--account` if your anjoman.ai login wallet is `0x5392fa51f3A62A10Eba58f11a477d457fc81575c`.)*
-3. **Wait ~10–15 minutes & re-run `poll-and-test-miners-mcp.ts`:**
+   - Comment `/claim` and `/submit` on the Mission Issues (`#189`–`#203`, `#266`–`#268`) referencing IDs `6764`–`6779` and `part2/evidence/mcp-usage-log.md`.
+3. **Wait ~10 minutes & re-run `poll-and-test-miners-mcp.ts`:**
    ```bash
    npx tsx part2/scripts/poll-and-test-miners-mcp.ts
    ```
-   This captures direct `telegraph_ask_miner` receipts once Sepolia validator indexing promotes IDs `6764`–`6779` to `active`.
+   This captures additional direct `telegraph_ask_miner` receipts once `6764`–`6767` and `6769`–`6779` finish draining the validation queue.

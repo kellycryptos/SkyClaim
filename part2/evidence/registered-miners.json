@@ -17,8 +17,8 @@
       "WEATHER_FORECAST_VERIFY_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-archive-wx-v1.yaml",
-    "yamlHash": "0x34d8f77c768d8bda436cb856f148a1a680c8ae52ba3f531cf0ce942e81151b7e",
-    "txHash": "0x345d77e7a772cd6a12dea45dee7b7c302af119b6538f2540d8390e13cc89e16b"
+    "yamlHash": "0x20c6c7b86c5e53dd84cecd4bcbcd5c52dd4e31c70463e307d36597f1d11184ef",
+    "txHash": "0x41d2b4abc0ce439d1639ba077d191c0f59edfef70c82d3f3555e5131ca38d2b4"
   },
   {
     "slug": "skyclaim-clinical-trials-v1",
@@ -38,8 +38,8 @@
       "VULNERABILITY_TRIAGE_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-cve-nvd-osv-v1.yaml",
-    "yamlHash": "0x7d07ead5b07fd758e88a1bdd4553eeaafeb0badd7ce70959097d652b4fc0a3bf",
-    "txHash": "0xe35bb8f9ae40681bfdc800f3d11a80d375c97699680081a90ad257e05b6ee6b7"
+    "yamlHash": "0x5396933d2ce343303dece43d1e843bae6eb116d37e0ed8e369b82d8956e6ba4e",
+    "txHash": "0x7d412f99597027db3d896d014f4913ef565be201d72c83298b970d356532b48f"
   },
   {
     "slug": "skyclaim-defillama-crypto-v1",
@@ -158,8 +158,8 @@
       "URL_SAFE_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-url-phish-v1.yaml",
-    "yamlHash": "0x76e4f6173ea1e05db588d6cf2ad56daa76a8b27f61df54e9597357f2a73f2ef7",
-    "txHash": "0x844549b187c60124a5c28c56cbf9185731c72c1fcab6b8de570cc5f70bede4fb"
+    "yamlHash": "0x9710ce22feaadf5ba45c8345c12d5aaf549f295a64b9182b78fdfc846a7ddd97",
+    "txHash": "0x625288a5a049c25f3fa0715d2c11dbfd8430e7e0769791a3dfedda020390adcc"
   },
   {
     "slug": "skyclaim-worldbank-macro-v1",

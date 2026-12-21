@@ -77,15 +77,39 @@ async function main() {
     return { file, slug, intents, yamlHash, yamlUrl, rawBytes };
   }).filter((m) => !onlySlug || m.slug === onlySlug);
 
-  const [ethBal, usdcBal, allowance, existingBond, existingList] = await Promise.all([
+  const [ethBal, usdcBal, allowance, existingBond] = await Promise.all([
     provider.getBalance(wallet.address),
     usdc.balanceOf(wallet.address),
     usdc.allowance(wallet.address, DIAMOND_ADDRESS),
     diamond.minerBondOf(wallet.address),
-    fetch(`${NODE_URL}/miner-dispatcher/miners/address/${wallet.address.toLowerCase()}/yamls`).then((r) => r.json()).catch(() => ({ yamls: [] })),
   ]);
+  const existingList = await (async () => {
+    for (let i = 0; i < 3; i++) {
+      try {
+        const r = await fetch(`${NODE_URL}/miner-dispatcher/miners/address/${wallet.address.toLowerCase()}/yamls`, {
+          signal: AbortSignal.timeout(8000),
+        });
+        if (r.ok) return await r.json();
+      } catch {}
+    }
+    return null;
+  })();
 
   const existingBySlug = new Map<string, any>();
+  const regPath = path.resolve("part2/evidence/registered-miners.json");
+  if (fs.existsSync(regPath)) {
+    try {
+      for (const r of JSON.parse(fs.readFileSync(regPath, "utf8"))) {
+        if (r.slug && r.registrationId) {
+          existingBySlug.set(r.slug, {
+            registration_id: r.registrationId,
+            yaml_hash: String(r.yamlHash || "").replace(/^0x/i, ""),
+            activation_status: "known",
+          });
+        }
+      }
+    } catch {}
+  }
   for (const y of existingList?.yamls || []) {
     if (y.slug && y.activation_status !== "deregistered" && y.activation_status !== "superseded") {
       existingBySlug.set(y.slug, y);
