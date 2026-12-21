@@ -19,8 +19,8 @@ ENV FOUNDATION_ENGINE_WASM_PATH=/opt/telegraph/foundation/foundation_engine.wasm
 ENV FOUNDATION_ENGINE_WASM_HASH=7927d9c857e575ac21b3f2a7b6d5b2fa0d1af8f2c8dd68ef75078ff56ef9a5e8
 
 COPY data /opt/telegraph/data
-COPY train_and_build.sh /opt/telegraph/train_and_build.sh
-RUN chmod +x /opt/telegraph/train_and_build.sh
+COPY train_and_serve.sh /opt/telegraph/train_and_serve.sh
+RUN chmod +x /opt/telegraph/train_and_serve.sh
 
 EXPOSE 8080
-CMD ["/opt/telegraph/train_and_build.sh"]
+CMD ["/opt/telegraph/train_and_serve.sh"]
