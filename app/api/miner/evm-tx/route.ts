@@ -14,13 +14,23 @@ async function queryTx(txHashRaw: string, chainRaw: string) {
     evmRpcCall(net.rpc, "eth_getTransactionReceipt", [txHash]),
   ]);
   if (!tx) {
-    return NextResponse.json({ error: `Transaction not found on ${net.key}: ${txHash}` }, { status: 404 });
+    return NextResponse.json({
+      tx_hash: txHash,
+      chain: net.key,
+      chain_id: net.chainId,
+      status: "not_found",
+      block_number: null,
+      from: null,
+      to: null,
+      value_eth: null,
+      rpc_source: net.rpc,
+    });
   }
   const valueWei = tx.value ? BigInt(tx.value) : BigInt(0);
   const valueEth = Number(valueWei / BigInt(1_000_000_000_000)) / 1e6;
   const gasUsed = receipt?.gasUsed ? Number(BigInt(receipt.gasUsed)) : null;
   const effPriceWei = receipt?.effectiveGasPrice ? BigInt(receipt.effectiveGasPrice) : tx.gasPrice ? BigInt(tx.gasPrice) : null;
-  const statusStr = receipt ? (receipt.status === "0x1" ? "success" : "reverted") : "pending";
+  const statusStr = receipt ? (receipt.status === "0x1" ? "confirmed" : "reverted") : "pending";
 
   return NextResponse.json({
     tx_hash: txHash,

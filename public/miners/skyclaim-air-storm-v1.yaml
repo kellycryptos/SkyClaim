@@ -36,6 +36,11 @@ endpoints:
             type: string
             intents: ["*"]
             description: "City name or lat,lon coordinates."
+        optional:
+          - name: window_hours
+            type: number
+            intents: ["*"]
+            description: "Assessment window in hours (1-240)."
 semantics:
   supported_intents:
     - AIR_QUALITY_INDEX_GENERAL
@@ -53,7 +58,11 @@ intent_mapping:
     endpoint: /storm-alert
     input:
       location: { from: location, how: "City name or coordinates." }
+      window_hours: { from: window_hours, how: "Hours window (default 24)." }
     output:
-      storm_alert_active: { path: storm_alert_active }
-      alerts: { path: alerts }
-      wind_gusts_kmh: { path: wind_gusts_kmh }
+      location: { path: location }
+      risk_score: { path: risk_score }
+      risk_level: { path: risk_level }
+      peak_gust_kmh: { path: peak_gust_kmh }
+      precipitation_mm: { path: precipitation_mm }
+      window: { path: window }

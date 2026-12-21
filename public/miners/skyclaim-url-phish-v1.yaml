@@ -37,15 +37,12 @@ intent_mapping:
       url: { from: url, how: "Full URL to evaluate." }
     output:
       safe: { path: safe }
-      verdict: { path: verdict }
-      risk_score: { path: risk_score }
-      reasons: { path: reasons }
   URL_SAFE_GENERAL:
     endpoint: /url-safety
     input:
       url: { from: url, how: "URL or domain to check against threat feeds." }
     output:
-      safe: { path: safe }
-      listed_in_feeds: { path: listed_in_feeds }
-      feeds_checked: { path: feeds_checked }
-      reasons: { path: reasons }
+      url: { path: url }
+      verdict: { path: verdict }
+      detections: { path: detections }
+      summary: { path: summary }

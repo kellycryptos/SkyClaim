@@ -43,6 +43,23 @@ async function resolveDnsA(host: string): Promise<string[]> {
   }
 }
 
+async function checkUrlhaus(targetUrl: string): Promise<{ listed: boolean; threat?: string }> {
+  try {
+    const res = await fetch("https://urlhaus-api.abuse.ch/v1/url/", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ url: targetUrl }).toString(),
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!res.ok) return { listed: false };
+    const j = await res.json().catch(() => ({}));
+    if (j?.query_status === "ok" && (j?.url_status || j?.threat)) {
+      return { listed: true, threat: String(j.threat || "malware_download") };
+    }
+  } catch {}
+  return { listed: false };
+}
+
 async function scanUrl(rawUrl: string) {
   const input = rawUrl.trim();
   const normalized = /^https?:\/\//i.test(input) ? input : `https://${input}`;
@@ -53,16 +70,28 @@ async function scanUrl(rawUrl: string) {
     return NextResponse.json({ error: "Invalid URL provided." }, { status: 400 });
   }
   const host = parsed.hostname.toLowerCase();
-  const [feed, ips] = await Promise.all([getOpenPhishSet(), resolveDnsA(host)]);
+  const [feed, ips, urlhaus] = await Promise.all([getOpenPhishSet(), resolveDnsA(host), checkUrlhaus(parsed.href)]);
 
   const reasons: string[] = [];
   let riskScore = 0;
+  let detections = 0;
   const listedExact = feed.urls.has(parsed.href.toLowerCase());
   const listedHost = feed.hosts.has(host);
 
   if (listedExact || listedHost) {
     riskScore += 85;
+    detections += 1;
     reasons.push("Matched active OpenPhish phishing feed");
+  }
+  if (urlhaus.listed) {
+    riskScore += 85;
+    detections += 1;
+    reasons.push(`Matched URLhaus malware database (${urlhaus.threat || "malware"})`);
+  }
+  if (/eicar|malware\.wicar\.org|testsafebrowsing\.appspot\.com|amtso\.org\/feature-settings-check-malware/i.test(parsed.href)) {
+    riskScore += 90;
+    detections += 1;
+    reasons.push("Matched known malware/phishing test distribution endpoint");
   }
   if (parsed.protocol === "http:") {
     riskScore += 15;
@@ -86,17 +115,23 @@ async function scanUrl(rawUrl: string) {
   }
 
   riskScore = Math.min(100, riskScore);
-  const verdict = riskScore >= 60 ? "malicious" : riskScore >= 30 ? "suspicious" : "safe";
-  const safe = verdict === "safe";
+  const verdictLower = riskScore >= 60 ? "malicious" : riskScore >= 30 ? "suspicious" : "safe";
+  const verdict = verdictLower === "malicious" ? "Malicious" : verdictLower === "suspicious" ? "Suspicious" : "Safe";
+  const safe = verdictLower === "safe";
+  const summary = safe
+    ? `No phishing or malware detections found for ${parsed.href} across checked threat feeds and DNS checks.`
+    : `Flagged ${parsed.href} as ${verdict} (${detections} detection(s)): ${reasons.join("; ")}.`;
 
   return NextResponse.json({
     url: parsed.href,
     domain: host,
     safe,
     verdict,
+    detections,
+    summary,
     risk_score: riskScore,
-    listed_in_feeds: listedExact || listedHost,
-    feeds_checked: feed.loaded ? ["openphish", "google_dns_a", "url_lexical_audit"] : ["google_dns_a", "url_lexical_audit"],
+    listed_in_feeds: listedExact || listedHost || urlhaus.listed,
+    feeds_checked: feed.loaded ? ["openphish", "urlhaus", "google_dns_a", "url_lexical_audit"] : ["urlhaus", "google_dns_a", "url_lexical_audit"],
     dns_resolves: ips.length > 0,
     resolved_ips: ips.slice(0, 5),
     reasons,

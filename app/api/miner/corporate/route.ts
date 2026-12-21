@@ -2,31 +2,32 @@ import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
+async function safeFetchJson(url: string, headers: Record<string, string>, timeoutMs = 8000) {
+  try {
+    const res = await fetch(url, { headers, signal: AbortSignal.timeout(timeoutMs), cache: "no-store" });
+    if (!res.ok) return null;
+    return await res.json().catch(() => null);
+  } catch {
+    return null;
+  }
+}
+
 async function lookupCompany(companyRaw: string, jurisdictionRaw?: string) {
   const company = companyRaw.trim();
   const jurisdiction = (jurisdictionRaw || "").trim().toUpperCase();
+  const gleifHeaders = { Accept: "application/vnd.api+json", "User-Agent": "SkyClaim-Telegraph-Miner/1.0" };
 
   let url = `https://api.gleif.org/api/v1/lei-records?filter[entity.legalName]=${encodeURIComponent(company)}&page[size]=5`;
   if (jurisdiction && /^[A-Z]{2}$/.test(jurisdiction)) {
     url += `&filter[entity.legalAddress.country]=${encodeURIComponent(jurisdiction)}`;
   }
 
-  let res = await fetch(url, {
-    headers: { Accept: "application/vnd.api+json", "User-Agent": "SkyClaim-Telegraph-Miner/1.0" },
-    signal: AbortSignal.timeout(5500),
-    cache: "no-store",
-  });
-  let json = res.ok ? await res.json().catch(() => null) : null;
+  let json = await safeFetchJson(url, gleifHeaders, 8000);
 
-  // Retry with fulltext query if exact legalName filter had no match
+  // Retry with fulltext query if exact legalName filter timed out or had no match
   if (!json?.data?.length) {
     const fuzzyUrl = `https://api.gleif.org/api/v1/lei-records?filter[fulltext]=${encodeURIComponent(company)}&page[size]=5`;
-    res = await fetch(fuzzyUrl, {
-      headers: { Accept: "application/vnd.api+json", "User-Agent": "SkyClaim-Telegraph-Miner/1.0" },
-      signal: AbortSignal.timeout(5500),
-      cache: "no-store",
-    });
-    json = res.ok ? await res.json().catch(() => null) : null;
+    json = await safeFetchJson(fuzzyUrl, gleifHeaders, 8000);
   }
 
   const records: any[] = json?.data || [];

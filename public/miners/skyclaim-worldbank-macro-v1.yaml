@@ -18,15 +18,20 @@ endpoints:
       - MACRO_ECONOMIC_INDICATOR_GENERAL
     params:
       query:
-        optional:
+        required:
+          - name: indicator
+            type: string
+            intents: ["*"]
+            description: "Macroeconomic indicator (unemployment rate)."
           - name: country
             type: string
             intents: ["*"]
             description: "Country name or ISO code (e.g. USA, GBR, DEU, JPN, CHN)."
-          - name: indicator
-            type: string
+        optional:
+          - name: year
+            type: number
             intents: ["*"]
-            description: "Indicator name (CPI, GDP, GDP_GROWTH, UNEMPLOYMENT, INTEREST_RATE, DEBT_TO_GDP) or World Bank code."
+            description: "Optional calendar year (1960-2100)."
 semantics:
   supported_intents:
     - MACRO_ECONOMIC_INDICATOR_GENERAL
@@ -34,10 +39,8 @@ intent_mapping:
   MACRO_ECONOMIC_INDICATOR_GENERAL:
     endpoint: /macro
     input:
+      indicator: { from: indicator, how: "Macro statistic name (unemployment rate)." }
       country: { from: country, how: "Country code or name." }
-      indicator: { from: indicator, how: "Macro statistic name or World Bank indicator code." }
+      year: { from: year, how: "Optional year." }
     output:
-      latest_value: { path: latest_value }
-      period_year: { path: period_year }
-      indicator_name: { path: indicator_name }
-      country: { path: country }
+      rate_pct: { path: rate_pct }

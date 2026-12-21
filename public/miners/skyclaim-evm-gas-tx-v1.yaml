@@ -51,18 +51,18 @@ intent_mapping:
     input:
       chain: { from: chain, how: "EVM network name." }
     output:
+      chain: { path: chain }
       gas_price_gwei: { path: gas_price_gwei }
-      base_fee_gwei: { path: base_fee_gwei }
-      priority_fee_gwei: { path: priority_fee_gwei }
-      block_number: { path: block_number }
+      as_of: { path: checked_at }
   ONCHAIN_TX_LOOKUP_GENERAL:
     endpoint: /evm-tx
     input:
       tx_hash: { from: tx_hash, how: "Transaction hash (0x...)." }
       chain: { from: chain, how: "EVM network name." }
     output:
+      tx_hash: { path: tx_hash }
       status: { path: status }
-      block_number: { path: block_number }
-      gas_used: { path: gas_used }
       from: { path: from }
       to: { path: to }
+      block_number: { path: block_number }
+      value_eth: { path: value_eth }

@@ -33,8 +33,10 @@ async function queryDns(domainRaw: string, recordTypeRaw: string) {
   }));
 
   return NextResponse.json({
+    name: domain,
     domain,
     record_type: type,
+    has_record: records.length > 0,
     dns_status: data.Status,
     ad_validated: Boolean(data.AD),
     record_count: records.length,
@@ -45,10 +47,14 @@ async function queryDns(domainRaw: string, recordTypeRaw: string) {
 }
 
 export async function GET(req: NextRequest) {
-  const domain = req.nextUrl.searchParams.get("domain") || req.nextUrl.searchParams.get("host") || "";
+  const domain =
+    req.nextUrl.searchParams.get("name") ||
+    req.nextUrl.searchParams.get("domain") ||
+    req.nextUrl.searchParams.get("host") ||
+    "";
   const recordType = req.nextUrl.searchParams.get("record_type") || req.nextUrl.searchParams.get("type") || "A";
   if (!domain.trim()) {
-    return NextResponse.json({ error: "Missing required query parameter: domain" }, { status: 400 });
+    return NextResponse.json({ error: "Missing required query parameter: name" }, { status: 400 });
   }
   try {
     return await queryDns(domain, recordType);
@@ -59,10 +65,10 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
-  const domain = String(body?.domain || body?.host || "");
+  const domain = String(body?.name || body?.domain || body?.host || "");
   const recordType = String(body?.record_type || body?.type || "A");
   if (!domain.trim()) {
-    return NextResponse.json({ error: "Missing required field: domain" }, { status: 400 });
+    return NextResponse.json({ error: "Missing required field: name" }, { status: 400 });
   }
   try {
     return await queryDns(domain, recordType);

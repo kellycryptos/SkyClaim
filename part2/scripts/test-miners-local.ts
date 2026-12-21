@@ -73,6 +73,7 @@ async function main() {
 
   await check("onchain", onchainGet, "http://localhost:3000/api/miner/onchain?address=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045&block=latest&chain=ethereum", (b) => {
     assert.strictEqual(typeof b.balance_gwei, "number");
+    assert.strictEqual(typeof b.balance, "number");
     assert.strictEqual(typeof b.tx_count, "number");
   });
 
@@ -94,16 +95,18 @@ async function main() {
   const realTxHash = latestBlockRes?.result?.transactions?.[0] || "0x0000000000000000000000000000000000000000000000000000000000000000";
 
   await check("evm-tx", evmTxGet, `http://localhost:3000/api/miner/evm-tx?chain=ethereum&tx_hash=${realTxHash}`, (b) => {
-    assert.strictEqual(b.status, "success");
+    assert.strictEqual(b.status, "confirmed");
     assert.strictEqual(typeof b.gas_used, "number");
   });
 
   await check("url-safety", urlSafetyGet, "http://localhost:3000/api/miner/url-safety?url=https://github.com", (b) => {
     assert.strictEqual(b.safe, true);
-    assert.strictEqual(b.verdict, "safe");
+    assert.strictEqual(b.verdict, "Safe");
+    assert.strictEqual(typeof b.detections, "number");
   });
 
-  await check("dns", dnsGet, "http://localhost:3000/api/miner/dns?domain=github.com&record_type=A", (b) => {
+  await check("dns", dnsGet, "http://localhost:3000/api/miner/dns?name=github.com&record_type=A", (b) => {
+    assert.strictEqual(b.has_record, true);
     assert.ok(Array.isArray(b.values) && b.values.length > 0);
   });
 
@@ -116,16 +119,18 @@ async function main() {
     assert.strictEqual(typeof b.us_aqi, "number");
   });
 
-  await check("storm-alert", stormAlertGet, "http://localhost:3000/api/miner/storm-alert?location=Miami", (b) => {
-    assert.strictEqual(typeof b.storm_alert_active, "boolean");
+  await check("storm-alert", stormAlertGet, "http://localhost:3000/api/miner/storm-alert?location=Miami&window_hours=24", (b) => {
+    assert.strictEqual(typeof b.risk_score, "number");
+    assert.ok(["LOW", "MODERATE", "HIGH", "SEVERE"].includes(b.risk_level));
   });
 
-  await check("macro", macroGet, "http://localhost:3000/api/miner/macro?country=USA&indicator=CPI", (b) => {
-    assert.strictEqual(typeof b.latest_value, "number");
+  await check("macro", macroGet, "http://localhost:3000/api/miner/macro?country=USA&indicator=unemployment%20rate", (b) => {
+    assert.strictEqual(typeof b.rate_pct, "number");
   });
 
-  await check("sports", sportsGet, "http://localhost:3000/api/miner/sports?query=Lakers&league=nba", (b) => {
+  await check("sports", sportsGet, "http://localhost:3000/api/miner/sports?game=Lakers&league=nba", (b) => {
     assert.ok(Array.isArray(b.matches));
+    assert.ok(b.home_team);
   });
 
   console.log("\nALL 20 MINER ENDPOINT CHECKS PASSED.");

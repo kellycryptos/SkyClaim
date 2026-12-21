@@ -19,15 +19,14 @@ endpoints:
     params:
       query:
         required:
-          - name: domain
+          - name: name
             type: string
             intents: ["*"]
             description: "Domain name (e.g. github.com)."
-        optional:
           - name: record_type
             type: string
             intents: ["*"]
-            description: "DNS record type (A, AAAA, MX, TXT, CNAME, NS, SOA, CAA)."
+            description: "DNS record type (A, AAAA, MX, TXT, CNAME, NS, SOA, CAA, SRV, PTR)."
   - path: /ip-geo
     external_path: /api/miner/ip-geo
     method: GET
@@ -49,19 +48,18 @@ intent_mapping:
   DNS_RECORD_LOOKUP_GENERAL:
     endpoint: /dns
     input:
-      domain: { from: domain, how: "Domain name to query." }
-      record_type: { from: record_type, how: "DNS RR type (default A)." }
+      name: { from: name, how: "Domain name to query." }
+      record_type: { from: record_type, how: "DNS RR type (A, MX, TXT, etc.)." }
     output:
-      values: { path: values }
-      records: { path: records }
-      ad_validated: { path: ad_validated }
+      has_record: { path: has_record }
   IP_GEOLOCATION_GENERAL:
     endpoint: /ip-geo
     input:
       ip: { from: ip, how: "IPv4 or IPv6 address." }
     output:
+      ip: { path: ip }
       country: { path: country }
       city: { path: city }
       latitude: { path: latitude }
       longitude: { path: longitude }
-      asn: { path: asn }
+      isp: { path: isp }

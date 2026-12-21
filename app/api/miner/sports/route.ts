@@ -11,14 +11,20 @@ const LEAGUES: Array<{ key: string; path: string }> = [
   { key: "ucl", path: "soccer/uefa.champions" },
 ];
 
-async function fetchLeagueEvents(leaguePath: string) {
-  const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${leaguePath}/scoreboard`, {
-    signal: AbortSignal.timeout(6500),
-    cache: "no-store",
-  });
-  if (!res.ok) return [];
-  const d = await res.json().catch(() => ({}));
-  return Array.isArray(d?.events) ? d.events : [];
+async function fetchLeagueEvents(leaguePath: string, dateParam?: string) {
+  const qs = dateParam ? `?dates=${dateParam}` : "";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${leaguePath}/scoreboard${qs}`, {
+        signal: AbortSignal.timeout(9000),
+        cache: "no-store",
+      });
+      if (!res.ok) continue;
+      const d = await res.json().catch(() => ({}));
+      if (Array.isArray(d?.events) && d.events.length > 0) return d.events;
+    } catch {}
+  }
+  return [];
 }
 
 function summarizeEvent(ev: any, leagueKey: string) {
@@ -27,6 +33,8 @@ function summarizeEvent(ev: any, leagueKey: string) {
   const home = competitors.find((c: any) => c.homeAway === "home") || competitors[0];
   const away = competitors.find((c: any) => c.homeAway === "away") || competitors[1];
   const completed = Boolean(ev?.status?.type?.completed);
+  const stateRaw = String(ev?.status?.type?.state || "").toLowerCase();
+  const statusNorm = completed ? "final" : stateRaw === "in" ? "in progress" : "scheduled";
   const homeScore = home?.score !== undefined ? Number(home.score) : null;
   const awayScore = away?.score !== undefined ? Number(away.score) : null;
   let winner: string | null = null;
@@ -41,7 +49,7 @@ function summarizeEvent(ev: any, leagueKey: string) {
     event_id: ev.id,
     name: ev.name || ev.shortName,
     date: ev.date,
-    status: ev?.status?.type?.description || ev?.status?.type?.state || "unknown",
+    status: statusNorm,
     completed,
     home_team: home?.team?.displayName || null,
     home_score: homeScore,
@@ -54,6 +62,9 @@ function summarizeEvent(ev: any, leagueKey: string) {
 
 async function querySports(queryRaw: string, leagueRaw: string) {
   const q = queryRaw.trim().toLowerCase();
+  const dateMatch = queryRaw.match(/\b(20\d{2})-(\d{2})-(\d{2})\b/);
+  const dateParam = dateMatch ? `${dateMatch[1]}${dateMatch[2]}${dateMatch[3]}` : undefined;
+
   const leagueFilter = leagueRaw.trim().toLowerCase();
   const targets = leagueFilter
     ? LEAGUES.filter((l) => l.key === leagueFilter || l.path.includes(leagueFilter))
@@ -63,7 +74,7 @@ async function querySports(queryRaw: string, leagueRaw: string) {
   const boards = await Promise.all(
     activeTargets.map(async (l) => ({
       key: l.key,
-      events: await fetchLeagueEvents(l.path).catch(() => []),
+      events: await fetchLeagueEvents(l.path, dateParam),
     }))
   );
 
@@ -82,6 +93,13 @@ async function querySports(queryRaw: string, leagueRaw: string) {
 
   return NextResponse.json({
     query: queryRaw,
+    home_team: top?.home_team ?? null,
+    away_team: top?.away_team ?? null,
+    home_score: top?.home_score ?? null,
+    away_score: top?.away_score ?? null,
+    winner: top?.winner ?? null,
+    status: top?.status ?? "scheduled",
+    date: top?.date ?? null,
     match_count: matches.length,
     top_match: top,
     matches: matches.slice(0, 5),
@@ -91,10 +109,15 @@ async function querySports(queryRaw: string, leagueRaw: string) {
 }
 
 export async function GET(req: NextRequest) {
-  const query = req.nextUrl.searchParams.get("query") || req.nextUrl.searchParams.get("team") || req.nextUrl.searchParams.get("match") || "";
+  const query =
+    req.nextUrl.searchParams.get("game") ||
+    req.nextUrl.searchParams.get("query") ||
+    req.nextUrl.searchParams.get("team") ||
+    req.nextUrl.searchParams.get("match") ||
+    "";
   const league = req.nextUrl.searchParams.get("league") || "";
   if (!query.trim() && !league.trim()) {
-    return NextResponse.json({ error: "Missing required query parameter: query or league" }, { status: 400 });
+    return NextResponse.json({ error: "Missing required query parameter: game" }, { status: 400 });
   }
   try {
     return await querySports(query || league, league);
@@ -105,10 +128,10 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
-  const query = String(body?.query || body?.team || body?.match || "");
+  const query = String(body?.game || body?.query || body?.team || body?.match || "");
   const league = String(body?.league || "");
   if (!query.trim() && !league.trim()) {
-    return NextResponse.json({ error: "Missing required field: query or league" }, { status: 400 });
+    return NextResponse.json({ error: "Missing required field: game" }, { status: 400 });
   }
   try {
     return await querySports(query || league, league);

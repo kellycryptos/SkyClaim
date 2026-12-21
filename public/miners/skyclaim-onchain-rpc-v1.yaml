@@ -33,6 +33,10 @@ endpoints:
             type: string
             intents: ["*"]
             description: "Target EVM chain (ethereum, base, arbitrum, optimism, polygon, sepolia)."
+          - name: token
+            type: string
+            intents: ["*"]
+            description: "Optional token symbol (empty for native coin)."
 semantics:
   supported_intents:
     - ONCHAIN_METRIC_VERIFY_GENERAL
@@ -56,7 +60,8 @@ intent_mapping:
       address: { from: address, how: "0x EVM address." }
       chain: { from: chain, how: "Chain name (ethereum, base, etc.)." }
     output:
-      balance_gwei: { path: balance_gwei }
-      balance_wei: { path: balance_wei }
+      address: { path: address }
       chain: { path: chain }
-      tx_count: { path: tx_count }
+      balance: { path: balance }
+      token_symbol: { path: token_symbol }
+      as_of: { path: as_of }

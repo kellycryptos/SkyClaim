@@ -20,7 +20,7 @@ endpoints:
     params:
       query:
         required:
-          - name: query
+          - name: game
             type: string
             intents: ["*"]
             description: "Team name(s), fixture, or league name."
@@ -37,16 +37,22 @@ intent_mapping:
   SPORTS_SCORE_GENERAL:
     endpoint: /sports
     input:
-      query: { from: query, how: "Team or matchup string." }
-      league: { from: league, how: "Optional league code." }
+      game: { from: game, how: "Team or matchup string." }
     output:
-      top_match: { path: top_match }
-      matches: { path: matches }
+      home_team: { path: home_team }
+      away_team: { path: away_team }
+      home_score: { path: home_score }
+      away_score: { path: away_score }
+      status: { path: status }
+      date: { path: date }
   GAME_RESULT_GENERAL:
     endpoint: /sports
     input:
-      query: { from: query, how: "Team or completed fixture string." }
-      league: { from: league, how: "Optional league code." }
+      game: { from: game, how: "Team or completed fixture string." }
     output:
-      top_match: { path: top_match }
-      matches: { path: matches }
+      winner: { path: winner }
+      home_team: { path: home_team }
+      away_team: { path: away_team }
+      home_score: { path: home_score }
+      away_score: { path: away_score }
+      date: { path: date }

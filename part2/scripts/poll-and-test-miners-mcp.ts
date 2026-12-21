@@ -89,14 +89,18 @@ async function main() {
 
   const statuses: any[] = [];
   for (const m of miners) {
-    const [disp, minInfo] = await Promise.all([
-      fetch(`${NODE_URL}/miner-dispatcher/miners/${m.slug}`).then((r) => r.json()).catch(() => null),
-      fetch(`${NODE_URL}/api/miners/${m.registrationId}`).then((r) => r.json()).catch(() => null),
-    ]);
-    const st = disp?.activation_status || minInfo?.status || "unknown";
-    const disqualified = disp?.disqualified_intents || minInfo?.disqualified_intents || [];
-    statuses.push({ ...m, activation_status: st, disqualified });
-    console.log(`id=${m.registrationId} | ${m.slug.padEnd(29)} | status=${st}`);
+    const minInfo = await fetch(`${NODE_URL}/api/miners/${m.registrationId}`)
+      .then((r) => r.json())
+      .catch(() => null);
+    const miner = minInfo?.miner || minInfo;
+    const st = miner?.activation_status || miner?.status || "unknown";
+    const disqualified = miner?.disqualified_intents || [];
+    const validation = miner?.validation || [];
+    statuses.push({ ...m, activation_status: st, disqualified, validation });
+    const summary = Array.isArray(validation)
+      ? validation.map((v: any) => `${v.intent_id}:${v.state}${v.position != null ? "#" + v.position : ""}`).join(", ")
+      : "";
+    console.log(`id=${m.registrationId} | ${m.slug.padEnd(29)} | status=${st} | ${summary}`);
   }
 
   fs.writeFileSync(path.resolve("part2/evidence/miner-statuses.json"), JSON.stringify(statuses, null, 2), "utf8");
@@ -127,7 +131,7 @@ async function main() {
       const m = miners.find((x) => x.slug === c.slug)!;
       calls.push({
         name: "telegraph_ask_miner",
-        args: { miner_id: Number(m.registrationId), intent: c.intent, params: c.params, question: c.question },
+        args: { miner: c.slug, intent: c.intent, params: c.params, question: c.question },
       });
     }
   } else {
