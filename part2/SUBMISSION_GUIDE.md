@@ -25,7 +25,7 @@
 | `6779` | `skyclaim-worldbank-macro-v1` | `MACRO_ECONOMIC_INDICATOR_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-worldbank-macro-v1.yaml) | `0x5bb457221dace5516488482991ae418acc0e52b2ce09888c0fc935852a079d95` |
 
 ### Track 3 — Evaluation Pool Material (`3 × $200`)
-- Uploaded & admitted **196 rows** across **25 canonical Intents** (live API `preference_pair`s with `truth` + authoritative public zero-key `truth_source` YAMLs) under wallet `0x5392fa51f3A62A10Eba58f11a477d457fc81575c`.
+- Uploaded `387` rows & admitted **`349` rows** across **25 canonical Intents** (live API `preference_pair`s with `truth` + 9 authoritative public zero-key `truth_source` YAMLs) under wallet `0x5392fa51f3A62A10Eba58f11a477d457fc81575c`.
 
 ### Track 2 — Evaluator Adapters (`3 × $250`)
 - Prepared turnkey Linux `x86_64` Docker build & serve kit in `part2/adapter-kit/` (`Dockerfile`, `train_and_serve.sh`) + cleaned datasets for **3 unclaimed parent families** (`TRAVEL_DISRUPTION`, `CONTRACT_OBLIGATION_AUDIT`, `ENTITY_EXTRACTION`) + `part2/scripts/register-wasm.ts`.

@@ -111,9 +111,9 @@ async function main() {
     { slug: "skyclaim-archive-wx-v1", intent: "WEATHER_FORECAST_VERIFY_GENERAL", params: { location: "London", date: "2025-11-01" }, question: "Verify observed weather in London on 2025-11-01" },
     { slug: "skyclaim-clinical-trials-v1", intent: "RESEARCH_QUERY_GENERAL", params: { question: "CRISPR" }, question: "Find clinical trials for CRISPR" },
     { slug: "skyclaim-cve-nvd-osv-v1", intent: "CVE_LOOKUP_CVSS", params: { cve_id: "CVE-2024-3094" }, question: "Look up CVSS score for CVE-2024-3094" },
-    { slug: "skyclaim-defillama-crypto-v1", intent: "CRYPTO_PRICE_USD", params: { asset: "ETH" }, question: "What is the current USD price of ETH?" },
-    { slug: "skyclaim-dns-ip-v1", intent: "DNS_RECORD_LOOKUP_GENERAL", params: { domain: "github.com", record_type: "A" }, question: "Resolve A records for github.com" },
-    { slug: "skyclaim-espn-sports-v1", intent: "SPORTS_SCORE_GENERAL", params: { query: "Lakers", league: "nba" }, question: "Check latest Lakers NBA scoreboard" },
+    { slug: "skyclaim-defillama-crypto-v1", intent: "CRYPTO_PRICE_USD", params: { symbol: "ETH" }, question: "What is the current USD price of ETH?" },
+    { slug: "skyclaim-dns-ip-v1", intent: "DNS_RECORD_LOOKUP_GENERAL", params: { name: "github.com", record_type: "A" }, question: "Resolve A records for github.com" },
+    { slug: "skyclaim-espn-sports-v1", intent: "SPORTS_SCORE_GENERAL", params: { game: "Lakers" }, question: "Check latest Lakers NBA scoreboard" },
     { slug: "skyclaim-evm-gas-tx-v1", intent: "GAS_PRICE_GENERAL", params: { chain: "ethereum" }, question: "Check current Ethereum gas fee in gwei" },
     { slug: "skyclaim-faa-metar-v1", intent: "TRAVEL_DISRUPTION_GENERAL", params: { route_or_flight: "ASE" }, question: "Check FAA delay status at Aspen (ASE)" },
     { slug: "skyclaim-frankfurter-fx-v1", intent: "CURRENCY_EXCHANGE_CONVERT", params: { from_currency: "USD", to_currency: "EUR", amount: 100 }, question: "Convert 100 USD to EUR" },
@@ -122,7 +122,7 @@ async function main() {
     { slug: "skyclaim-scholar-epmc-v1", intent: "ACADEMIC_SEARCH_GENERAL", params: { query: "CRISPR" }, question: "Search scholarly papers on CRISPR" },
     { slug: "skyclaim-tls-cert-v1", intent: "SSL_VERIFICATION_CERT", params: { host: "github.com" }, question: "Inspect TLS certificate validity for github.com" },
     { slug: "skyclaim-url-phish-v1", intent: "URL_SCAN_VERDICT", params: { url: "https://github.com" }, question: "Check whether https://github.com is safe" },
-    { slug: "skyclaim-worldbank-macro-v1", intent: "MACRO_ECONOMIC_INDICATOR_GENERAL", params: { country: "USA", indicator: "CPI" }, question: "Latest US CPI annual percentage print" },
+    { slug: "skyclaim-worldbank-macro-v1", intent: "MACRO_ECONOMIC_INDICATOR_GENERAL", params: { country: "USA", indicator: "unemployment rate" }, question: "Latest US unemployment rate percent" },
   ].filter((c) => activeSet.has(c.slug));
 
   const calls: Array<{ name: string; args: any }> = [];

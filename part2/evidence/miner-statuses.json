@@ -1,0 +1,430 @@
+[
+  {
+    "slug": "skyclaim-air-storm-v1",
+    "registrationId": "6764",
+    "intents": [
+      "AIR_QUALITY_INDEX_GENERAL",
+      "STORM_ALERT_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-air-storm-v1.yaml",
+    "yamlHash": "0xeb8fad9d5e7a877b22558d2ec70935665500a1fca17ecf881975250c3dc6f23c",
+    "txHash": "0xd3ebab4d4780bc7914daa0e480fe6701f211cc5cfb7330b92e4fee6778b3f0d5",
+    "activation_status": "pending",
+    "disqualified": [],
+    "validation": [
+      {
+        "intent_id": "AIR_QUALITY_INDEX_GENERAL",
+        "state": "queued",
+        "position": 97,
+        "routable": false
+      },
+      {
+        "intent_id": "STORM_ALERT_GENERAL",
+        "state": "queued",
+        "position": 134,
+        "routable": false
+      }
+    ]
+  },
+  {
+    "slug": "skyclaim-archive-wx-v1",
+    "registrationId": "6765",
+    "intents": [
+      "WEATHER_FORECAST_VERIFY_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-archive-wx-v1.yaml",
+    "yamlHash": "0x34d8f77c768d8bda436cb856f148a1a680c8ae52ba3f531cf0ce942e81151b7e",
+    "txHash": "0x345d77e7a772cd6a12dea45dee7b7c302af119b6538f2540d8390e13cc89e16b",
+    "activation_status": "pending",
+    "disqualified": [],
+    "validation": [
+      {
+        "intent_id": "WEATHER_FORECAST_VERIFY_GENERAL",
+        "state": "queued",
+        "position": 53,
+        "routable": false
+      }
+    ]
+  },
+  {
+    "slug": "skyclaim-clinical-trials-v1",
+    "registrationId": "6766",
+    "intents": [
+      "RESEARCH_QUERY_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-clinical-trials-v1.yaml",
+    "yamlHash": "0x2da29ae1e78c32c5d4933653b635abe20b58e98221718a2ae43e2f376bfcbb50",
+    "txHash": "0x8e7f807a86749f1364cbba59893a8f00ece642e67925b8fd8cd927dca77ce805",
+    "activation_status": "pending",
+    "disqualified": [],
+    "validation": [
+      {
+        "intent_id": "RESEARCH_QUERY_GENERAL",
+        "state": "queued",
+        "position": 107,
+        "routable": false
+      }
+    ]
+  },
+  {
+    "slug": "skyclaim-cve-nvd-osv-v1",
+    "registrationId": "6767",
+    "intents": [
+      "CVE_LOOKUP_CVSS",
+      "VULNERABILITY_TRIAGE_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-cve-nvd-osv-v1.yaml",
+    "yamlHash": "0x7d07ead5b07fd758e88a1bdd4553eeaafeb0badd7ce70959097d652b4fc0a3bf",
+    "txHash": "0xe35bb8f9ae40681bfdc800f3d11a80d375c97699680081a90ad257e05b6ee6b7",
+    "activation_status": "pending",
+    "disqualified": [],
+    "validation": [
+      {
+        "intent_id": "CVE_LOOKUP_CVSS",
+        "state": "queued",
+        "position": 114,
+        "routable": false
+      },
+      {
+        "intent_id": "VULNERABILITY_TRIAGE_GENERAL",
+        "state": "queued",
+        "position": 126,
+        "routable": false
+      }
+    ]
+  },
+  {
+    "slug": "skyclaim-defillama-crypto-v1",
+    "registrationId": "6768",
+    "intents": [
+      "CRYPTO_PRICE_USD"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-defillama-crypto-v1.yaml",
+    "yamlHash": "0x9ce77a41a024548ba88dd27e393a9bb37cfb9e860b18d33c2e5a6854652b1068",
+    "txHash": "0xf9b3ff0f9b67999661a66aea3ca4746b16f7fe58ab201ef0298d04ec460f90cb",
+    "activation_status": "active",
+    "disqualified": [],
+    "validation": [
+      {
+        "intent_id": "CRYPTO_PRICE_USD",
+        "state": "approved",
+        "basis": "graded",
+        "asked": 3,
+        "answered": 3,
+        "graded": 3,
+        "passed": 3,
+        "decided_at": "2026-12-21T18:29:29Z",
+        "attempts": 1,
+        "routable": true
+      }
+    ]
+  },
+  {
+    "slug": "skyclaim-dns-ip-v1",
+    "registrationId": "6769",
+    "intents": [
+      "DNS_RECORD_LOOKUP_GENERAL",
+      "IP_GEOLOCATION_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-dns-ip-v1.yaml",
+    "yamlHash": "0x2892e337c29514e6cc305d1da27078214cb7ef715745f4af2b5d25264f57ee16",
+    "txHash": "0x4468c1ae7e09360dee9e7d5f6bc2b8fd22b1f1ae630224011a2d52c7acea2bc1",
+    "activation_status": "pending",
+    "disqualified": [],
+    "validation": [
+      {
+        "intent_id": "DNS_RECORD_LOOKUP_GENERAL",
+        "state": "queued",
+        "position": 158,
+        "routable": false
+      },
+      {
+        "intent_id": "IP_GEOLOCATION_GENERAL",
+        "state": "queued",
+        "position": 151,
+        "routable": false
+      }
+    ]
+  },
+  {
+    "slug": "skyclaim-espn-sports-v1",
+    "registrationId": "6770",
+    "intents": [
+      "SPORTS_SCORE_GENERAL",
+      "GAME_RESULT_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-espn-sports-v1.yaml",
+    "yamlHash": "0xc577055ccf8891af76d2ad443b615e9c05d9b19e774945ceeb3e9769c301da44",
+    "txHash": "0xffe3f52ebe8c2a7030365b1f3c98ccd9761b9db1f4a68a9137f647f1f30d6943",
+    "activation_status": "pending",
+    "disqualified": [],
+    "validation": [
+      {
+        "intent_id": "SPORTS_SCORE_GENERAL",
+        "state": "queued",
+        "position": 70,
+        "routable": false
+      },
+      {
+        "intent_id": "GAME_RESULT_GENERAL",
+        "state": "queued",
+        "position": 127,
+        "routable": false
+      }
+    ]
+  },
+  {
+    "slug": "skyclaim-evm-gas-tx-v1",
+    "registrationId": "6771",
+    "intents": [
+      "GAS_PRICE_GENERAL",
+      "ONCHAIN_TX_LOOKUP_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-evm-gas-tx-v1.yaml",
+    "yamlHash": "0x62ba3a3433dd963c64d41440836de1ff0d9b038e819efeb52eb631ff080f1602",
+    "txHash": "0x2b67a85ae7182b616b340d6bd73c64323f81b6210b1c813496aa1df30444752f",
+    "activation_status": "pending",
+    "disqualified": [],
+    "validation": [
+      {
+        "intent_id": "GAS_PRICE_GENERAL",
+        "state": "queued",
+        "position": 145,
+        "routable": false
+      },
+      {
+        "intent_id": "ONCHAIN_TX_LOOKUP_GENERAL",
+        "state": "queued",
+        "position": 99,
+        "routable": false
+      }
+    ]
+  },
+  {
+    "slug": "skyclaim-faa-metar-v1",
+    "registrationId": "6772",
+    "intents": [
+      "TRAVEL_DISRUPTION_GENERAL",
+      "WEATHER_CHECK_TEMPERATURE"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-faa-metar-v1.yaml",
+    "yamlHash": "0x180bf65759b2bf207e64e8a5506247264bdb66a0d94b5f0d976444ce29f36e51",
+    "txHash": "0x582b1be2cd1e18c7a16c542405f4a9180a6250c9bc830403f12e9357e272e7e9",
+    "activation_status": "pending",
+    "disqualified": [],
+    "validation": [
+      {
+        "intent_id": "TRAVEL_DISRUPTION_GENERAL",
+        "state": "queued",
+        "position": 163,
+        "routable": false
+      },
+      {
+        "intent_id": "WEATHER_CHECK_TEMPERATURE",
+        "state": "approved",
+        "basis": "graded",
+        "asked": 3,
+        "answered": 3,
+        "graded": 3,
+        "passed": 3,
+        "decided_at": "2026-12-21T18:16:57Z",
+        "attempts": 1,
+        "routable": false
+      }
+    ]
+  },
+  {
+    "slug": "skyclaim-frankfurter-fx-v1",
+    "registrationId": "6773",
+    "intents": [
+      "FX_NOW_EUR",
+      "FX_NOW_CAD",
+      "FX_NOW_SEK",
+      "CURRENCY_EXCHANGE_CONVERT"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-frankfurter-fx-v1.yaml",
+    "yamlHash": "0x87ee5c23059c154c906453128f45a5f1a891e78bdc9e3309244c17e624815798",
+    "txHash": "0x9e38835863a812b3dfd9c714259e7b882e92f1c501a86527cb4c5a0299f3bcb3",
+    "activation_status": "pending",
+    "disqualified": [],
+    "validation": [
+      {
+        "intent_id": "FX_NOW_EUR",
+        "state": "approved",
+        "basis": "graded",
+        "asked": 1,
+        "answered": 1,
+        "graded": 1,
+        "passed": 1,
+        "decided_at": "2026-12-21T18:17:14Z",
+        "attempts": 1,
+        "routable": false
+      },
+      {
+        "intent_id": "FX_NOW_CAD",
+        "state": "queued",
+        "position": 169,
+        "routable": false
+      },
+      {
+        "intent_id": "FX_NOW_SEK",
+        "state": "queued",
+        "position": 168,
+        "routable": false
+      },
+      {
+        "intent_id": "CURRENCY_EXCHANGE_CONVERT",
+        "state": "approved",
+        "basis": "graded",
+        "asked": 2,
+        "answered": 2,
+        "graded": 2,
+        "passed": 2,
+        "decided_at": "2026-12-21T18:17:58Z",
+        "attempts": 1,
+        "routable": false
+      }
+    ]
+  },
+  {
+    "slug": "skyclaim-gleif-corp-v1",
+    "registrationId": "6774",
+    "intents": [
+      "CORPORATE_REGISTRY_LOOKUP_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-gleif-corp-v1.yaml",
+    "yamlHash": "0x5e6afc1d9d9326f506e6f5edb0c92d13830576397f65976c8218da15b76071d4",
+    "txHash": "0x6def33d7f7df69c84b45dc55df8ca4b73344e0c70e5abfe4c34587f68963ea7c",
+    "activation_status": "pending",
+    "disqualified": [],
+    "validation": [
+      {
+        "intent_id": "CORPORATE_REGISTRY_LOOKUP_GENERAL",
+        "state": "queued",
+        "position": 34,
+        "routable": false
+      }
+    ]
+  },
+  {
+    "slug": "skyclaim-onchain-rpc-v1",
+    "registrationId": "6775",
+    "intents": [
+      "ONCHAIN_METRIC_VERIFY_GENERAL",
+      "WALLET_BALANCE_CHECK_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-onchain-rpc-v1.yaml",
+    "yamlHash": "0xae87bef1839576a185a3fab791a09f75b327efaa89188512588cabe7d44d2a34",
+    "txHash": "0x1a8eee688eaeb3b54d16a6fe788f543ce2c2fd163012af06b16871e15967b2fe",
+    "activation_status": "pending",
+    "disqualified": [],
+    "validation": [
+      {
+        "intent_id": "ONCHAIN_METRIC_VERIFY_GENERAL",
+        "state": "queued",
+        "position": 40,
+        "routable": false
+      },
+      {
+        "intent_id": "WALLET_BALANCE_CHECK_GENERAL",
+        "state": "queued",
+        "position": 153,
+        "routable": false
+      }
+    ]
+  },
+  {
+    "slug": "skyclaim-scholar-epmc-v1",
+    "registrationId": "6776",
+    "intents": [
+      "ACADEMIC_SEARCH_GENERAL",
+      "RESEARCH_SYNTHESIS_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-scholar-epmc-v1.yaml",
+    "yamlHash": "0x51dd92ecef3051ee303c088c52321d013a0cbd09fc4bc141e8d7c03157010544",
+    "txHash": "0xd6bd6e12f2996f0bf1dc578f3bb8b3ffb0a756e3bb0b1b589a08e65f398b1c75",
+    "activation_status": "pending",
+    "disqualified": [],
+    "validation": [
+      {
+        "intent_id": "ACADEMIC_SEARCH_GENERAL",
+        "state": "queued",
+        "position": 6,
+        "routable": false
+      },
+      {
+        "intent_id": "RESEARCH_SYNTHESIS_GENERAL",
+        "state": "queued",
+        "position": 132,
+        "routable": false
+      }
+    ]
+  },
+  {
+    "slug": "skyclaim-tls-cert-v1",
+    "registrationId": "6777",
+    "intents": [
+      "SSL_VERIFICATION_CERT"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-tls-cert-v1.yaml",
+    "yamlHash": "0xee732355314528ce5ade302c638b14b38dc41c34bba14f5a7b7d2d8818eddeb4",
+    "txHash": "0x624689ba8ba9d1f4b3d2db6984d3a1b4a0ad04c3ca043936ae094ff6dc7838d3",
+    "activation_status": "pending",
+    "disqualified": [],
+    "validation": [
+      {
+        "intent_id": "SSL_VERIFICATION_CERT",
+        "state": "queued",
+        "position": 167,
+        "routable": false
+      }
+    ]
+  },
+  {
+    "slug": "skyclaim-url-phish-v1",
+    "registrationId": "6778",
+    "intents": [
+      "URL_SCAN_VERDICT",
+      "URL_SAFE_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-url-phish-v1.yaml",
+    "yamlHash": "0x76e4f6173ea1e05db588d6cf2ad56daa76a8b27f61df54e9597357f2a73f2ef7",
+    "txHash": "0x844549b187c60124a5c28c56cbf9185731c72c1fcab6b8de570cc5f70bede4fb",
+    "activation_status": "pending",
+    "disqualified": [],
+    "validation": [
+      {
+        "intent_id": "URL_SCAN_VERDICT",
+        "state": "queued",
+        "position": 9,
+        "routable": false
+      },
+      {
+        "intent_id": "URL_SAFE_GENERAL",
+        "state": "queued",
+        "position": 134,
+        "routable": false
+      }
+    ]
+  },
+  {
+    "slug": "skyclaim-worldbank-macro-v1",
+    "registrationId": "6779",
+    "intents": [
+      "MACRO_ECONOMIC_INDICATOR_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-worldbank-macro-v1.yaml",
+    "yamlHash": "0x6e1c78bc46f658bb65033d9a4d3ffe3d2678137d85f93604dd328b341056e93b",
+    "txHash": "0xbd8856a117422961e8f68010feaf511c2d69339ba06b438568ca76e8029efcc2",
+    "activation_status": "pending",
+    "disqualified": [],
+    "validation": [
+      {
+        "intent_id": "MACRO_ECONOMIC_INDICATOR_GENERAL",
+        "state": "queued",
+        "position": 26,
+        "routable": false
+      }
+    ]
+  }
+]
