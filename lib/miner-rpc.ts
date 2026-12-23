@@ -1,20 +1,82 @@
-export const CHAIN_RPCS: Record<string, { rpc: string; chainId: number; nativeSymbol: string }> = {
-  ethereum: { rpc: "https://ethereum-rpc.publicnode.com", chainId: 1, nativeSymbol: "ETH" },
-  mainnet: { rpc: "https://ethereum-rpc.publicnode.com", chainId: 1, nativeSymbol: "ETH" },
-  eth: { rpc: "https://ethereum-rpc.publicnode.com", chainId: 1, nativeSymbol: "ETH" },
-  base: { rpc: "https://base-rpc.publicnode.com", chainId: 8453, nativeSymbol: "ETH" },
-  arbitrum: { rpc: "https://arbitrum-one-rpc.publicnode.com", chainId: 42161, nativeSymbol: "ETH" },
-  optimism: { rpc: "https://optimism-rpc.publicnode.com", chainId: 10, nativeSymbol: "ETH" },
-  polygon: { rpc: "https://polygon-bor-rpc.publicnode.com", chainId: 137, nativeSymbol: "POL" },
-  matic: { rpc: "https://polygon-bor-rpc.publicnode.com", chainId: 137, nativeSymbol: "POL" },
-  bsc: { rpc: "https://bsc-rpc.publicnode.com", chainId: 56, nativeSymbol: "BNB" },
-  avalanche: { rpc: "https://avalanche-c-chain-rpc.publicnode.com", chainId: 43114, nativeSymbol: "AVAX" },
-  sepolia: { rpc: "https://ethereum-sepolia-rpc.publicnode.com", chainId: 11155111, nativeSymbol: "ETH" },
-  "base-sepolia": { rpc: "https://sepolia.base.org", chainId: 84532, nativeSymbol: "ETH" },
+export const CHAIN_RPCS: Record<string, { rpc: string; fallbacks: string[]; chainId: number; nativeSymbol: string }> = {
+  ethereum: {
+    rpc: "https://ethereum-rpc.publicnode.com",
+    fallbacks: ["https://eth.llamarpc.com", "https://eth.drpc.org", "https://1rpc.io/eth"],
+    chainId: 1,
+    nativeSymbol: "ETH",
+  },
+  mainnet: {
+    rpc: "https://ethereum-rpc.publicnode.com",
+    fallbacks: ["https://eth.llamarpc.com", "https://eth.drpc.org", "https://1rpc.io/eth"],
+    chainId: 1,
+    nativeSymbol: "ETH",
+  },
+  eth: {
+    rpc: "https://ethereum-rpc.publicnode.com",
+    fallbacks: ["https://eth.llamarpc.com", "https://eth.drpc.org", "https://1rpc.io/eth"],
+    chainId: 1,
+    nativeSymbol: "ETH",
+  },
+  base: {
+    rpc: "https://base-rpc.publicnode.com",
+    fallbacks: ["https://mainnet.base.org", "https://base.llamarpc.com", "https://base.drpc.org"],
+    chainId: 8453,
+    nativeSymbol: "ETH",
+  },
+  arbitrum: {
+    rpc: "https://arbitrum-one-rpc.publicnode.com",
+    fallbacks: ["https://arb1.arbitrum.io/rpc", "https://arbitrum.llamarpc.com", "https://arbitrum.drpc.org"],
+    chainId: 42161,
+    nativeSymbol: "ETH",
+  },
+  optimism: {
+    rpc: "https://optimism-rpc.publicnode.com",
+    fallbacks: ["https://mainnet.optimism.io", "https://optimism.llamarpc.com", "https://optimism.drpc.org"],
+    chainId: 10,
+    nativeSymbol: "ETH",
+  },
+  polygon: {
+    rpc: "https://polygon-bor-rpc.publicnode.com",
+    fallbacks: ["https://polygon-rpc.com", "https://polygon.llamarpc.com", "https://polygon.drpc.org"],
+    chainId: 137,
+    nativeSymbol: "POL",
+  },
+  matic: {
+    rpc: "https://polygon-bor-rpc.publicnode.com",
+    fallbacks: ["https://polygon-rpc.com", "https://polygon.llamarpc.com", "https://polygon.drpc.org"],
+    chainId: 137,
+    nativeSymbol: "POL",
+  },
+  bsc: {
+    rpc: "https://bsc-rpc.publicnode.com",
+    fallbacks: ["https://bsc-dataseed.binance.org", "https://bsc.drpc.org"],
+    chainId: 56,
+    nativeSymbol: "BNB",
+  },
+  avalanche: {
+    rpc: "https://avalanche-c-chain-rpc.publicnode.com",
+    fallbacks: ["https://api.avax.network/ext/bc/C/rpc", "https://avalanche.drpc.org"],
+    chainId: 43114,
+    nativeSymbol: "AVAX",
+  },
+  sepolia: {
+    rpc: "https://ethereum-sepolia-rpc.publicnode.com",
+    fallbacks: ["https://sepolia.drpc.org", "https://1rpc.io/sepolia"],
+    chainId: 11155111,
+    nativeSymbol: "ETH",
+  },
+  "base-sepolia": {
+    rpc: "https://sepolia.base.org",
+    fallbacks: ["https://base-sepolia-rpc.publicnode.com"],
+    chainId: 84532,
+    nativeSymbol: "ETH",
+  },
 };
 
 export function resolveChainRpc(chainRaw?: string) {
-  const key = (chainRaw || "ethereum").trim().toLowerCase();
+  const clean = (chainRaw || "ethereum").trim().toLowerCase();
+  const alias = clean === "arb" || clean === "arbitrum-one" ? "arbitrum" : clean === "op" ? "optimism" : clean;
+  const key = CHAIN_RPCS[alias] ? alias : "ethereum";
   return { key, ...(CHAIN_RPCS[key] || CHAIN_RPCS.ethereum) };
 }
 
@@ -23,11 +85,38 @@ export async function evmRpcCall(rpcUrl: string, method: string, params: any[]) 
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(7000),
     cache: "no-store",
   });
   if (!res.ok) throw new Error(`RPC HTTP ${res.status}`);
   const j = await res.json();
   if (j.error) throw new Error(j.error.message || "RPC error");
   return j.result;
+}
+
+export async function evmRpcCallWithFallback(
+  net: { rpc: string; fallbacks?: string[] },
+  method: string,
+  params: any[]
+): Promise<{ result: any; rpcUsed: string }> {
+  const urls = [net.rpc, ...(net.fallbacks || [])];
+  let lastErr: Error | null = null;
+  for (const url of urls) {
+    try {
+      const result = await evmRpcCall(url, method, params);
+      return { result, rpcUsed: url };
+    } catch (err: any) {
+      lastErr = err instanceof Error ? err : new Error(String(err));
+    }
+  }
+  throw lastErr || new Error("All RPC endpoints failed");
+}
+
+export function formatWeiDecimal(wei: bigint, decimals = 18): string {
+  const neg = wei < BigInt(0);
+  const abs = neg ? -wei : wei;
+  const base = BigInt(10) ** BigInt(decimals);
+  const whole = abs / base;
+  const frac = (abs % base).toString().padStart(decimals, "0").replace(/0+$/, "");
+  return `${neg ? "-" : ""}${whole}${frac ? `.${frac}` : ""}`;
 }

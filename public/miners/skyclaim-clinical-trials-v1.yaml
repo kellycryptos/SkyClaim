@@ -2,8 +2,8 @@ version: "1"
 kind: miner
 slug: skyclaim-clinical-trials-v1
 protocol: generic
-name: ClinicalTrials.gov Research Registry Oracle
-description: Queries the official ClinicalTrials.gov v2 registry for active, recruiting, and completed clinical studies, phases, NCT IDs, and trial summaries.
+name: ClinicalTrials.gov & Peer-Reviewed Research Oracle
+description: Answers biomedical and scientific research questions with cited peer-reviewed literature (EuropePMC, OpenAlex) and active/completed ClinicalTrials.gov v2 study records.
 base_url: https://skyclaimpro.vercel.app
 auth:
   type: none
@@ -13,7 +13,7 @@ endpoints:
   - path: /clinical-trials
     external_path: /api/miner/clinical-trials
     method: GET
-    description: Searches ClinicalTrials.gov API v2 for medical and life-sciences trial questions and returns NCT IDs, study statuses, phases, and reference links. Use for RESEARCH_QUERY_GENERAL.
+    description: Searches peer-reviewed scientific literature (EuropePMC, OpenAlex) and ClinicalTrials.gov API v2 to return cited answers, DOIs, NCT IDs, and reference links. Use for RESEARCH_QUERY_GENERAL.
     intents:
       - RESEARCH_QUERY_GENERAL
     params:
@@ -22,17 +22,18 @@ endpoints:
           - name: question
             type: string
             intents: ["*"]
-            description: "Medical condition, therapy, drug, or trial query."
+            description: "Research question, medical condition, therapy, or clinical trial query."
 semantics:
   supported_intents:
     - RESEARCH_QUERY_GENERAL
   signal_mapping:
-    reason_field: brief
+    label_field: answer
+    reason_field: answer
 intent_mapping:
   RESEARCH_QUERY_GENERAL:
     endpoint: /clinical-trials
     input:
-      question: { from: question, how: "Clinical trial or medical research query." }
+      question: { from: question, how: "Scientific or clinical research question." }
     output:
       answer: { path: answer }
       source_count: { path: source_count }

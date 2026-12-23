@@ -52,3 +52,5 @@ next-env.d.ts
 /part2/contracts-audit/
 /part2/wasm-baseline/
 /part2/tools/
+/Faultline/
+/telegraph-cascade/

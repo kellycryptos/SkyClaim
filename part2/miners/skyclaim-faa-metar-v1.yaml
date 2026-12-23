@@ -22,7 +22,7 @@ endpoints:
           - name: route_or_flight
             type: string
             intents: ["*"]
-            description: "Airport IATA/ICAO code (e.g. JFK, KJFK, ORD), flight number (e.g. BA178), or route pair (e.g. JFK-LHR)."
+            description: "Airport IATA/ICAO code (e.g. JFK, KJFK, ORD), city (e.g. Atlanta, Chicago), flight number (e.g. BA178, DL404), or route pair (e.g. JFK-LHR)."
   - path: /temperature
     external_path: /api/miner/temperature
     method: GET
@@ -49,13 +49,14 @@ intent_mapping:
     input:
       route_or_flight:
         from: route_or_flight
-        how: "Airport IATA/ICAO code, flight number, or origin-destination pair."
+        how: "Airport IATA/ICAO code, city name, flight number, or origin-destination pair."
     output:
       route_or_flight: { path: route_or_flight }
       disrupted: { path: disrupted }
       status: { path: status }
       delay_minutes: { path: delay_minutes }
       reason: { path: reason }
+      answer: { path: answer }
   WEATHER_CHECK_TEMPERATURE:
     endpoint: /temperature
     input:

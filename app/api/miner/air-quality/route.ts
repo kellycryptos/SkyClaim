@@ -19,11 +19,15 @@ async function queryAqi(location: string) {
     return NextResponse.json({ error: `Could not resolve location: ${location}` }, { status: 404 });
   }
   const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${geo.lat}&longitude=${geo.lon}&current=us_aqi,european_aqi,pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,ozone`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(5500), cache: "no-store" });
+  const res = await fetch(url, { signal: AbortSignal.timeout(7000), cache: "no-store" });
   if (!res.ok) throw new Error(`Open-Meteo AQI HTTP ${res.status}`);
   const d = await res.json();
   const c = d.current || {};
   const usAqi = typeof c.us_aqi === "number" ? c.us_aqi : null;
+  const cat = aqiCategory(usAqi);
+  const obsAt = c.time || new Date().toISOString();
+
+  const summary = `Current observed air quality for ${geo.label} (${obsAt} UTC): US AQI is ${usAqi ?? "unavailable"} (${cat}), European AQI is ${c.european_aqi ?? "n/a"}, PM2.5 is ${c.pm2_5 ?? "n/a"} ug/m3, PM10 is ${c.pm10 ?? "n/a"} ug/m3, ozone is ${c.ozone ?? "n/a"} ug/m3, NO2 is ${c.nitrogen_dioxide ?? "n/a"} ug/m3. Source: Open-Meteo Air Quality.`;
 
   return NextResponse.json({
     location: geo.label,
@@ -31,18 +35,24 @@ async function queryAqi(location: string) {
     longitude: geo.lon,
     us_aqi: usAqi,
     european_aqi: c.european_aqi ?? null,
-    category: aqiCategory(usAqi),
+    category: cat,
     pm2_5_ugm3: c.pm2_5 ?? null,
     pm10_ugm3: c.pm10 ?? null,
     ozone_ugm3: c.ozone ?? null,
     nitrogen_dioxide_ugm3: c.nitrogen_dioxide ?? null,
-    observed_at: c.time || new Date().toISOString(),
+    observed_at: obsAt,
+    summary,
+    answer: summary,
     source: "open-meteo-air-quality",
   });
 }
 
 export async function GET(req: NextRequest) {
-  const location = req.nextUrl.searchParams.get("location") || req.nextUrl.searchParams.get("city") || "";
+  const location =
+    req.nextUrl.searchParams.get("location") ||
+    req.nextUrl.searchParams.get("city") ||
+    req.nextUrl.searchParams.get("question") ||
+    "";
   if (!location.trim()) {
     return NextResponse.json({ error: "Missing required query parameter: location" }, { status: 400 });
   }
@@ -55,7 +65,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
-  const location = String(body?.location || body?.city || "");
+  const location = String(body?.location || body?.city || body?.question || "");
   if (!location.trim()) {
     return NextResponse.json({ error: "Missing required field: location" }, { status: 400 });
   }

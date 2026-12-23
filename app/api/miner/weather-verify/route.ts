@@ -27,10 +27,28 @@ const WMO_CODES: Record<number, string> = {
   99: "Thunderstorm with heavy hail",
 };
 
+function normalizeDate(raw: string): string | null {
+  const s = raw.trim();
+  const isoMatch = s.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+  if (isoMatch) return isoMatch[1];
+  if (/yesterday/i.test(s)) {
+    const d = new Date(Date.now() - 86_400_000);
+    return d.toISOString().slice(0, 10);
+  }
+  if (/today/i.test(s)) {
+    return new Date().toISOString().slice(0, 10);
+  }
+  const parsed = Date.parse(s);
+  if (!Number.isNaN(parsed)) {
+    return new Date(parsed).toISOString().slice(0, 10);
+  }
+  return null;
+}
+
 async function handleVerify(locationRaw: string, dateRaw: string) {
   const location = locationRaw.trim();
-  const date = dateRaw.trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+  const date = normalizeDate(dateRaw);
+  if (!date) {
     return NextResponse.json({ error: "Invalid date format; expected YYYY-MM-DD." }, { status: 400 });
   }
 
@@ -40,24 +58,25 @@ async function handleVerify(locationRaw: string, dateRaw: string) {
   }
   const { lat, lon, label: resolvedName } = geo;
 
-  const archiveUrl = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&start_date=${date}&end_date=${date}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code&timezone=UTC`;
+  const dailyFields = "temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code,wind_speed_10m_max,wind_gusts_10m_max";
+  const archiveUrl = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&start_date=${date}&end_date=${date}&daily=${dailyFields}&timezone=UTC`;
   let res = await fetch(archiveUrl, {
     headers: { "User-Agent": "SkyClaim-Telegraph-Miner/1.0" },
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(6500),
     cache: "no-store",
-  });
+  }).catch(() => null);
 
-  let data: any = res.ok ? await res.json().catch(() => null) : null;
+  let data: any = res?.ok ? await res.json().catch(() => null) : null;
   let usedUrl = archiveUrl;
 
   if (!data?.daily?.time?.length || data.daily.temperature_2m_max?.[0] == null) {
-    const forecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&start_date=${date}&end_date=${date}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code&timezone=UTC`;
+    const forecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&start_date=${date}&end_date=${date}&daily=${dailyFields}&timezone=UTC`;
     res = await fetch(forecastUrl, {
       headers: { "User-Agent": "SkyClaim-Telegraph-Miner/1.0" },
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(6500),
       cache: "no-store",
-    });
-    if (res.ok) {
+    }).catch(() => null);
+    if (res?.ok) {
       data = await res.json().catch(() => null);
       usedUrl = forecastUrl;
     }
@@ -69,13 +88,27 @@ async function handleVerify(locationRaw: string, dateRaw: string) {
   }
 
   const code = Number(d.weather_code?.[0] ?? 0);
+  const condition = WMO_CODES[code] || `WMO code ${code}`;
+  const tempMax = Number(d.temperature_2m_max[0]);
+  const tempMin = Number(d.temperature_2m_min?.[0] ?? tempMax);
+  const precipMm = Number(d.precipitation_sum?.[0] ?? 0);
+  const windMaxKmh = d.wind_speed_10m_max?.[0] != null ? Number(d.wind_speed_10m_max[0]) : null;
+  const gustMaxKmh = d.wind_gusts_10m_max?.[0] != null ? Number(d.wind_gusts_10m_max[0]) : null;
+
+  const windNote = windMaxKmh !== null ? `, max wind ${windMaxKmh} km/h${gustMaxKmh !== null ? ` (gusts ${gustMaxKmh} km/h)` : ""}` : "";
+  const answer = `Observed weather record for ${resolvedName} on ${date}: ${condition}. High ${tempMax}°C, low ${tempMin}°C, total precipitation ${precipMm} mm${windNote}. Source: Open-Meteo (${usedUrl.includes("archive-api") ? "ERA5/Archive" : "Forecast/Recent Observations"}).`;
+
   return NextResponse.json({
     location: resolvedName,
     date,
-    temp_max_c: Number(d.temperature_2m_max[0]),
-    temp_min_c: Number(d.temperature_2m_min?.[0] ?? d.temperature_2m_max[0]),
-    precipitation_mm: Number(d.precipitation_sum?.[0] ?? 0),
-    condition: WMO_CODES[code] || `WMO code ${code}`,
+    temp_max_c: tempMax,
+    temp_min_c: tempMin,
+    precipitation_mm: precipMm,
+    wind_max_kmh: windMaxKmh,
+    wind_gusts_max_kmh: gustMaxKmh,
+    condition,
+    answer,
+    summary: answer,
     source: usedUrl,
   });
 }

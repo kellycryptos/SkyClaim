@@ -3,36 +3,40 @@ import { NextRequest, NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 const IATA_TO_ICAO: Record<string, string> = {
-  JFK: "KJFK",
-  ORD: "KORD",
-  BOS: "KBOS",
-  EWR: "KEWR",
-  LGA: "KLGA",
-  LAX: "KLAX",
-  SFO: "KSFO",
-  IAD: "KIAD",
-  DCA: "KDCA",
-  MIA: "KMIA",
-  ATL: "KATL",
-  DFW: "KDFW",
-  DEN: "KDEN",
-  SEA: "KSEA",
-  IAH: "KIAH",
-  PHL: "KPHL",
-  CLT: "KCLT",
-  LAS: "KLAS",
-  SAN: "KSAN",
-  HNL: "PHNL",
-  LHR: "EGLL",
-  LGW: "EGKK",
-  CDG: "LFPG",
-  FRA: "EDDF",
-  AMS: "EHAM",
-  MAD: "LEMD",
-  DUB: "EIDW",
-  FCO: "LIRF",
-  MUC: "EDDM",
-  ZRH: "LSZH",
+  JFK: "KJFK", ORD: "KORD", BOS: "KBOS", EWR: "KEWR", LGA: "KLGA",
+  LAX: "KLAX", SFO: "KSFO", IAD: "KIAD", DCA: "KDCA", BWI: "KBWI",
+  MIA: "KMIA", FLL: "KFLL", MCO: "KMCO", TPA: "KTPA", ATL: "KATL",
+  DFW: "KDFW", DAL: "KDAL", DEN: "KDEN", SEA: "KSEA", IAH: "KIAH",
+  HOU: "KHOU", PHL: "KPHL", CLT: "KCLT", LAS: "KLAS", SAN: "KSAN",
+  PHX: "KPHX", DTW: "KDTW", MSP: "KMSP", SLC: "KSLC", BNA: "KBNA",
+  AUS: "KAUS", RDU: "KRDU", PDX: "KPDX", SJC: "KSJC", SMF: "KSMF",
+  MDW: "KMDW", ASE: "KASE", HNL: "PHNL", ANC: "PANC", SJU: "TJSJ",
+  LHR: "EGLL", LGW: "EGKK", MAN: "EGCC", EDI: "EGPH", CDG: "LFPG",
+  ORY: "LFPO", FRA: "EDDF", MUC: "EDDM", BER: "EDDB", AMS: "EHAM",
+  MAD: "LEMD", BCN: "LEBL", DUB: "EIDW", FCO: "LIRF", MXP: "LIMC",
+  ZRH: "LSZH", GVA: "LSGG", VIE: "LOWW", BRU: "EBBR", LIS: "LPPT",
+  CPH: "EKCH", OSL: "ENGM", ARN: "ESSA", IST: "LTFM", ATH: "LGAV",
+  YYZ: "CYYZ", YVR: "CYVR", YUL: "CYUL", MEX: "MMMX", GRU: "SBGR",
+  DXB: "OMDB", DOH: "OTHH", AUH: "OMAA", SIN: "WSSS", HND: "RJTT",
+  NRT: "RJAA", ICN: "RKSI", HKG: "VHHH", TPE: "RCTP", PVG: "ZSPD",
+  PEK: "ZBAA", SYD: "YSSY", MEL: "YMML", DEL: "VIDP", BOM: "VABB",
+};
+
+const CITY_TO_IATA: Record<string, string> = {
+  "NEW YORK": "JFK", NEWARK: "EWR", LAGUARDIA: "LGA", CHICAGO: "ORD",
+  BOSTON: "BOS", "LOS ANGELES": "LAX", "SAN FRANCISCO": "SFO", WASHINGTON: "IAD",
+  BALTIMORE: "BWI", MIAMI: "MIA", ORLANDO: "MCO", TAMPA: "TPA",
+  ATLANTA: "ATL", DALLAS: "DFW", DENVER: "DEN", SEATTLE: "SEA",
+  HOUSTON: "IAH", PHILADELPHIA: "PHL", CHARLOTTE: "CLT", "LAS VEGAS": "LAS",
+  "SAN DIEGO": "SAN", PHOENIX: "PHX", DETROIT: "DTW", MINNEAPOLIS: "MSP",
+  "SALT LAKE": "SLC", NASHVILLE: "BNA", AUSTIN: "AUS", PORTLAND: "PDX",
+  ASPEN: "ASE", HONOLULU: "HNL", LONDON: "LHR", HEATHROW: "LHR",
+  GATWICK: "LGW", PARIS: "CDG", FRANKFURT: "FRA", MUNICH: "MUC",
+  BERLIN: "BER", AMSTERDAM: "AMS", MADRID: "MAD", BARCELONA: "BCN",
+  DUBLIN: "DUB", ROME: "FCO", MILAN: "MXP", ZURICH: "ZRH",
+  LISBON: "LIS", ISTANBUL: "IST", TORONTO: "YYZ", VANCOUVER: "YVR",
+  MONTREAL: "YUL", DUBAI: "DXB", DOHA: "DOH", SINGAPORE: "SIN",
+  TOKYO: "HND", SEOUL: "ICN", "HONG KONG": "HKG", SYDNEY: "SYD",
 };
 
 const KNOWN_FLIGHT_ORIGINS: Record<string, { dep: string; arr: string }> = {
@@ -40,12 +44,20 @@ const KNOWN_FLIGHT_ORIGINS: Record<string, { dep: string; arr: string }> = {
   BA112: { dep: "JFK", arr: "LHR" },
   BA117: { dep: "LHR", arr: "JFK" },
   DL401: { dep: "JFK", arr: "CDG" },
+  DL404: { dep: "ATL", arr: "JFK" },
   AF007: { dep: "JFK", arr: "CDG" },
   AF112: { dep: "ORD", arr: "CDG" },
   LH401: { dep: "JFK", arr: "FRA" },
   UA900: { dep: "SFO", arr: "LHR" },
   AA100: { dep: "JFK", arr: "LHR" },
 };
+
+const NON_AIRPORT_WORDS = new Set([
+  "THE", "AND", "FOR", "ARE", "ANY", "NOT", "NOW", "YES", "FLY", "AIR",
+  "HAS", "HAD", "WAS", "OUT", "ALL", "CAN", "MAY", "FAA", "NAS", "ATC",
+  "DELAY", "DELAYED", "GROUND", "STOP", "STATUS", "TODAY", "FLIGHT",
+  "THERE", "WHAT", "WHEN", "FROM", "WITH", "INTO", "OVER", "GATE",
+]);
 
 function parseDurationMinutes(text: string): number {
   if (!text) return 0;
@@ -68,29 +80,45 @@ function extractAirportTarget(raw: string): { iata: string; icao: string } | nul
   }
 
   // Corridor like JFK-LHR or KJFK-EGLL
-  const corridor = clean.match(/\b([A-Z]{3,4})\s*[-/→>]+\s*([A-Z]{3,4})\b/);
-  if (corridor) {
+  const corridor = clean.match(/\b([A-Z]{3,4})\s*(?:-|\/|→|>|TO)\s*([A-Z]{3,4})\b/);
+  if (corridor && !NON_AIRPORT_WORDS.has(corridor[1])) {
     const code = corridor[1];
-    if (code.length === 4) {
+    if (code.length === 4 && /^[KPCEYLOSVRZ][A-Z]{3}$/.test(code)) {
       const iata = code.startsWith("K") ? code.slice(1) : code;
       return { iata, icao: code };
     }
-    return { iata: code, icao: IATA_TO_ICAO[code] || `K${code}` };
+    if (code.length === 3) {
+      return { iata: code, icao: IATA_TO_ICAO[code] || `K${code}` };
+    }
   }
 
-  // Standalone 3 or 4 letter airport code anywhere in query
+  // Standalone known IATA or ICAO tokens
   const tokens = clean.split(/[^A-Z0-9]+/).filter(Boolean);
   for (const t of tokens) {
     if (IATA_TO_ICAO[t]) return { iata: t, icao: IATA_TO_ICAO[t] };
-    if (/^[KPCE][A-Z]{3}$/.test(t)) {
+    if (/^[KPCE][A-Z]{3}$/.test(t) && !NON_AIRPORT_WORDS.has(t)) {
       return { iata: t.slice(1), icao: t };
     }
   }
-  if (/^[A-Z]{3}$/.test(clean)) {
+
+  // City names inside natural language
+  for (const [city, iata] of Object.entries(CITY_TO_IATA)) {
+    if (clean.includes(city)) {
+      return { iata, icao: IATA_TO_ICAO[iata] || `K${iata}` };
+    }
+  }
+
+  // Fallback: bare 3-letter or 4-letter code (or unknown 3-letter token not in stopwords)
+  if (/^[A-Z]{3}$/.test(clean) && !NON_AIRPORT_WORDS.has(clean)) {
     return { iata: clean, icao: IATA_TO_ICAO[clean] || `K${clean}` };
   }
-  if (/^[A-Z]{4}$/.test(clean)) {
+  if (/^[A-Z]{4}$/.test(clean) && !NON_AIRPORT_WORDS.has(clean)) {
     return { iata: clean.startsWith("K") ? clean.slice(1) : clean, icao: clean };
+  }
+  for (const t of tokens) {
+    if (/^[A-Z]{3}$/.test(t) && !NON_AIRPORT_WORDS.has(t)) {
+      return { iata: t, icao: `K${t}` };
+    }
   }
   return null;
 }
@@ -106,7 +134,6 @@ function parseFaaXmlForAirport(xml: string, iata: string): FaaFinding {
   const updateMatch = xml.match(/<Update_Time>([^<]+)<\/Update_Time>/i);
   const updateTime = updateMatch ? updateMatch[1].trim() : undefined;
 
-  // Ground Stops
   const gsMatches = [...xml.matchAll(/<Program>[\s\S]*?<ARPT>\s*([A-Z0-9]{3,4})\s*<\/ARPT>[\s\S]*?<Reason>([^<]*)<\/Reason>[\s\S]*?(?:<End_Time>([^<]*)<\/End_Time>)?[\s\S]*?<\/Program>/gi)];
   for (const m of gsMatches) {
     if (m[1].toUpperCase() === iata) {
@@ -119,7 +146,6 @@ function parseFaaXmlForAirport(xml: string, iata: string): FaaFinding {
     }
   }
 
-  // Ground Delay Programs
   const gdpMatches = [...xml.matchAll(/<Ground_Delay>[\s\S]*?<ARPT>\s*([A-Z0-9]{3,4})\s*<\/ARPT>[\s\S]*?<Reason>([^<]*)<\/Reason>[\s\S]*?<Avg>([^<]*)<\/Avg>[\s\S]*?(?:<Max>([^<]*)<\/Max>)?[\s\S]*?<\/Ground_Delay>/gi)];
   for (const m of gdpMatches) {
     if (m[1].toUpperCase() === iata) {
@@ -133,7 +159,6 @@ function parseFaaXmlForAirport(xml: string, iata: string): FaaFinding {
     }
   }
 
-  // General Arrival/Departure Delays
   const delayMatches = [...xml.matchAll(/<Delay>[\s\S]*?<ARPT>\s*([A-Z0-9]{3,4})\s*<\/ARPT>[\s\S]*?<Reason>([^<]*)<\/Reason>[\s\S]*?<Arrival_Departure[^>]*>[\s\S]*?<Min>([^<]*)<\/Min>[\s\S]*?<Max>([^<]*)<\/Max>[\s\S]*?<\/Delay>/gi)];
   for (const m of delayMatches) {
     if (m[1].toUpperCase() === iata) {
@@ -148,7 +173,6 @@ function parseFaaXmlForAirport(xml: string, iata: string): FaaFinding {
     }
   }
 
-  // Commercial closures only (ignore GA-only / VTOL-only NOTAMs)
   const closureMatches = [...xml.matchAll(/<Airport>[\s\S]*?<ARPT>\s*([A-Z0-9]{3,4})\s*<\/ARPT>[\s\S]*?<Reason>([^<]*)<\/Reason>[\s\S]*?<\/Airport>/gi)];
   for (const m of closureMatches) {
     if (m[1].toUpperCase() === iata) {
@@ -178,7 +202,7 @@ async function handleRequest(routeOrFlightRaw: string) {
   if (!target) {
     return NextResponse.json(
       {
-        error: "Could not resolve an airport IATA/ICAO code from route_or_flight. Provide an airport code (e.g. JFK, ORD, LHR) or corridor (e.g. JFK-LHR).",
+        error: "Could not resolve an airport IATA/ICAO code from route_or_flight. Provide an airport code (e.g. JFK, ORD, LHR), city (e.g. Atlanta, Chicago), or corridor (e.g. JFK-LHR).",
       },
       { status: 400 }
     );
@@ -187,12 +211,12 @@ async function handleRequest(routeOrFlightRaw: string) {
   const [faaRes, metarRes] = await Promise.allSettled([
     fetch("https://nasstatus.faa.gov/api/airport-status-information", {
       headers: { "User-Agent": "SkyClaim-Telegraph-Miner/1.0" },
-      signal: AbortSignal.timeout(4500),
+      signal: AbortSignal.timeout(7000),
       cache: "no-store",
     }),
     fetch(`https://aviationweather.gov/api/data/metar?ids=${target.icao}&format=json`, {
       headers: { "User-Agent": "SkyClaim-Telegraph-Miner/1.0" },
-      signal: AbortSignal.timeout(4500),
+      signal: AbortSignal.timeout(7000),
       cache: "no-store",
     }),
   ]);
@@ -204,11 +228,13 @@ async function handleRequest(routeOrFlightRaw: string) {
   };
   let faaOk = false;
   if (faaRes.status === "fulfilled" && faaRes.value.ok) {
-    const xml = await faaRes.value.text();
-    if (xml.includes("<AIRPORT_STATUS_INFORMATION>")) {
-      faaOk = true;
-      faaFinding = parseFaaXmlForAirport(xml, target.iata);
-    }
+    try {
+      const xml = await faaRes.value.text();
+      if (xml.includes("<AIRPORT_STATUS_INFORMATION>")) {
+        faaOk = true;
+        faaFinding = parseFaaXmlForAirport(xml, target.iata);
+      }
+    } catch {}
   }
 
   let metarLine = "";
@@ -246,7 +272,7 @@ async function handleRequest(routeOrFlightRaw: string) {
     try {
       const nwsRes = await fetch(`https://api.weather.gov/stations/${target.icao}/observations/latest`, {
         headers: { "User-Agent": "SkyClaim-Telegraph-Miner/1.0" },
-        signal: AbortSignal.timeout(4500),
+        signal: AbortSignal.timeout(6000),
         cache: "no-store",
       });
       if (nwsRes.ok) {
@@ -292,6 +318,7 @@ async function handleRequest(routeOrFlightRaw: string) {
         : `Station METAR ${target.icao} reports ${fltCat || "VFR"} (${metarLine}).`
     );
   }
+  const fullReason = reasonParts.join(" ");
 
   return NextResponse.json(
     {
@@ -301,7 +328,8 @@ async function handleRequest(routeOrFlightRaw: string) {
       disrupted,
       status,
       delay_minutes: delayMinutes,
-      reason: reasonParts.join(" "),
+      reason: fullReason,
+      answer: `${target.iata} (${target.icao}) operational status: ${status} (disrupted=${disrupted}, delay_minutes=${delayMinutes}). ${fullReason}`,
       flight_category: fltCat || null,
       metar: metarLine || null,
       faa_updated_at: faaFinding.updateTime || null,

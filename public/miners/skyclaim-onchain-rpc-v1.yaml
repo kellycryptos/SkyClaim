@@ -3,7 +3,7 @@ kind: miner
 slug: skyclaim-onchain-rpc-v1
 protocol: generic
 name: Multi-Chain EVM Archive RPC Verifier
-description: Verifies account balances (in gwei/wei) and transaction counts at specific blocks across Ethereum, Base, Arbitrum, Optimism, Polygon, and Sepolia.
+description: Verifies account balances (in gwei/wei/ETH) and transaction counts at specific blocks across Ethereum, Base, Arbitrum, Optimism, Polygon, and Sepolia, with ENS resolution.
 base_url: https://skyclaimpro.vercel.app
 auth:
   type: none
@@ -13,7 +13,7 @@ endpoints:
   - path: /onchain
     external_path: /api/miner/onchain
     method: GET
-    description: Queries archive/full EVM JSON-RPC nodes for account balance in gwei and transaction count at a block number. Use for ONCHAIN_METRIC_VERIFY_GENERAL.
+    description: Queries archive/full EVM JSON-RPC nodes for account balance in gwei/ETH and transaction count at a block number (supports 0x addresses and .eth ENS names). Use for ONCHAIN_METRIC_VERIFY_GENERAL and WALLET_BALANCE_CHECK_GENERAL.
     intents:
       - ONCHAIN_METRIC_VERIFY_GENERAL
       - WALLET_BALANCE_CHECK_GENERAL
@@ -23,7 +23,7 @@ endpoints:
           - name: address
             type: string
             intents: ["*"]
-            description: "0x-prefixed 40-hex EVM address."
+            description: "0x-prefixed 40-hex EVM address or .eth ENS name."
         optional:
           - name: block
             type: string
@@ -33,31 +33,36 @@ endpoints:
             type: string
             intents: ["*"]
             description: "Target EVM chain (ethereum, base, arbitrum, optimism, polygon, sepolia)."
-          - name: token
+          - name: metric
             type: string
             intents: ["*"]
-            description: "Optional token symbol (empty for native coin)."
+            description: "Optional metric name (balance, nonce, tx_count)."
 semantics:
   supported_intents:
     - ONCHAIN_METRIC_VERIFY_GENERAL
     - WALLET_BALANCE_CHECK_GENERAL
+  signal_mapping:
+    label_field: answer
+    reason_field: answer
 intent_mapping:
   ONCHAIN_METRIC_VERIFY_GENERAL:
     endpoint: /onchain
     input:
-      address: { from: address, how: "0x EVM address." }
+      address: { from: address, how: "0x EVM address or .eth ENS name." }
       block: { from: block, how: "Block number or 'latest'." }
-      chain: { from: chain, how: "Chain name (ethereum, base, etc.)." }
+      chain: { from: chain, how: "Chain name (ethereum, polygon, arbitrum, etc.)." }
+      metric: { from: metric, how: "Optional metric (balance, nonce, tx_count)." }
     output:
       balance_gwei: { path: balance_gwei }
       address: { path: address }
       block: { path: block }
       chain: { path: chain }
       tx_count: { path: tx_count }
+      answer: { path: answer }
   WALLET_BALANCE_CHECK_GENERAL:
     endpoint: /onchain
     input:
-      address: { from: address, how: "0x EVM address." }
+      address: { from: address, how: "0x EVM address or .eth ENS name." }
       chain: { from: chain, how: "Chain name (ethereum, base, etc.)." }
     output:
       address: { path: address }
@@ -65,3 +70,4 @@ intent_mapping:
       balance: { path: balance }
       token_symbol: { path: token_symbol }
       as_of: { path: as_of }
+      answer: { path: answer }

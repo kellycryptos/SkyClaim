@@ -13,7 +13,7 @@ endpoints:
   - path: /air-quality
     external_path: /api/miner/air-quality
     method: GET
-    description: Returns real-time US AQI, European AQI, PM2.5, PM10, ozone, and air quality category for any city or coordinate. Use for AIR_QUALITY_INDEX_GENERAL.
+    description: Returns real-time US AQI, European AQI, PM2.5, PM10, ozone, air quality category, and grounded summary for any city or coordinate. Use for AIR_QUALITY_INDEX_GENERAL.
     intents:
       - AIR_QUALITY_INDEX_GENERAL
     params:
@@ -26,7 +26,7 @@ endpoints:
   - path: /storm-alert
     external_path: /api/miner/storm-alert
     method: GET
-    description: Returns active NOAA NWS severe weather alerts and 48-hour extreme wind gust / storm risk for a location. Use for STORM_ALERT_GENERAL.
+    description: Returns active NOAA NWS severe weather alerts, 48-hour extreme wind gust / storm risk, and grounded summary for a location. Use for STORM_ALERT_GENERAL.
     intents:
       - STORM_ALERT_GENERAL
     params:
@@ -45,6 +45,9 @@ semantics:
   supported_intents:
     - AIR_QUALITY_INDEX_GENERAL
     - STORM_ALERT_GENERAL
+  signal_mapping:
+    label_field: summary
+    reason_field: summary
 intent_mapping:
   AIR_QUALITY_INDEX_GENERAL:
     endpoint: /air-quality
@@ -54,6 +57,8 @@ intent_mapping:
       us_aqi: { path: us_aqi }
       pm2_5_ugm3: { path: pm2_5_ugm3 }
       category: { path: category }
+      summary: { path: summary }
+      answer: { path: answer }
   STORM_ALERT_GENERAL:
     endpoint: /storm-alert
     input:
@@ -66,3 +71,4 @@ intent_mapping:
       peak_gust_kmh: { path: peak_gust_kmh }
       precipitation_mm: { path: precipitation_mm }
       window: { path: window }
+      answer: { path: answer }

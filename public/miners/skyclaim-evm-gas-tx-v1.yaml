@@ -13,7 +13,7 @@ endpoints:
   - path: /evm-gas
     external_path: /api/miner/evm-gas
     method: GET
-    description: Returns live gas_price_gwei, base_fee_gwei, priority_fee_gwei, and block_number for a named EVM chain. Use for GAS_PRICE_GENERAL.
+    description: Returns live gas_price_gwei, base_fee_gwei, priority_fee_gwei, block_number, and summary answer for a named EVM chain. Use for GAS_PRICE_GENERAL.
     intents:
       - GAS_PRICE_GENERAL
     params:
@@ -26,7 +26,7 @@ endpoints:
   - path: /evm-tx
     external_path: /api/miner/evm-tx
     method: GET
-    description: Inspects an on-chain transaction hash and receipt (status, block_number, from, to, value_eth, gas_used). Use for ONCHAIN_TX_LOOKUP_GENERAL.
+    description: Inspects an on-chain transaction hash and receipt (status, block_number, from, to, value_eth, gas_used, answer). Use for ONCHAIN_TX_LOOKUP_GENERAL.
     intents:
       - ONCHAIN_TX_LOOKUP_GENERAL
     params:
@@ -45,6 +45,9 @@ semantics:
   supported_intents:
     - GAS_PRICE_GENERAL
     - ONCHAIN_TX_LOOKUP_GENERAL
+  signal_mapping:
+    label_field: answer
+    reason_field: answer
 intent_mapping:
   GAS_PRICE_GENERAL:
     endpoint: /evm-gas
@@ -54,6 +57,7 @@ intent_mapping:
       chain: { path: chain }
       gas_price_gwei: { path: gas_price_gwei }
       as_of: { path: checked_at }
+      answer: { path: answer }
   ONCHAIN_TX_LOOKUP_GENERAL:
     endpoint: /evm-tx
     input:
@@ -66,3 +70,4 @@ intent_mapping:
       to: { path: to }
       block_number: { path: block_number }
       value_eth: { path: value_eth }
+      answer: { path: answer }

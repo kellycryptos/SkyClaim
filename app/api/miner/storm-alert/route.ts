@@ -15,12 +15,12 @@ async function queryStormAlert(location: string, windowHours = 24) {
   const [nwsRes, omRes] = await Promise.all([
     fetch(`https://api.weather.gov/alerts/active?point=${geo.lat.toFixed(4)},${geo.lon.toFixed(4)}`, {
       headers: { "User-Agent": "SkyClaim-Telegraph-Miner/1.0 (ops@skyclaim.dev)", Accept: "application/geo+json" },
-      signal: AbortSignal.timeout(4500),
+      signal: AbortSignal.timeout(5500),
       cache: "no-store",
     }).catch(() => null),
     fetch(
       `https://api.open-meteo.com/v1/forecast?latitude=${geo.lat}&longitude=${geo.lon}&current=weather_code,wind_speed_10m,wind_gusts_10m,precipitation&daily=weather_code,wind_gusts_10m_max,precipitation_sum&forecast_days=${forecastDays}&timezone=UTC`,
-      { signal: AbortSignal.timeout(5000), cache: "no-store" }
+      { signal: AbortSignal.timeout(6500), cache: "no-store" }
     ).catch(() => null),
   ]);
 
@@ -67,6 +67,10 @@ async function queryStormAlert(location: string, windowHours = 24) {
   riskScore = Number(Math.min(1, Math.max(0, riskScore)).toFixed(4));
 
   const riskLevel = riskScore >= 0.75 ? "SEVERE" : riskScore >= 0.5 ? "HIGH" : riskScore >= 0.25 ? "MODERATE" : "LOW";
+  const alertSummary = nwsAlerts.length
+    ? nwsAlerts.map((a) => `${a.event} (${a.severity})`).join("; ")
+    : "No active NOAA NWS severe storm alerts";
+  const answer = `Storm assessment for ${geo.label} over ${boundedHours} hours: risk level ${riskLevel} (score ${riskScore}), storm_alert_active=${activeAlert}. ${alertSummary}. Peak forecasted wind gust: ${Number(maxGustWindowKmh.toFixed(2))} km/h; cumulative precipitation: ${precipMm} mm.`;
 
   return NextResponse.json({
     location: geo.label,
@@ -84,13 +88,19 @@ async function queryStormAlert(location: string, windowHours = 24) {
     wind_gusts_kmh: windGustKmh,
     max_gust_48h_kmh: Number(maxGustWindowKmh.toFixed(2)),
     current_precipitation_mm: precipMm,
+    answer,
+    summary: answer,
     sources: nwsRes?.ok ? ["noaa-nws", "open-meteo"] : ["open-meteo"],
     checked_at: new Date().toISOString(),
   });
 }
 
 export async function GET(req: NextRequest) {
-  const location = req.nextUrl.searchParams.get("location") || req.nextUrl.searchParams.get("city") || "";
+  const location =
+    req.nextUrl.searchParams.get("location") ||
+    req.nextUrl.searchParams.get("city") ||
+    req.nextUrl.searchParams.get("question") ||
+    "";
   const windowHours = Number(req.nextUrl.searchParams.get("window_hours") || "24");
   if (!location.trim()) {
     return NextResponse.json({ error: "Missing required query parameter: location" }, { status: 400 });
@@ -104,7 +114,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
-  const location = String(body?.location || body?.city || "");
+  const location = String(body?.location || body?.city || body?.question || "");
   const windowHours = Number(body?.window_hours || 24);
   if (!location.trim()) {
     return NextResponse.json({ error: "Missing required field: location" }, { status: 400 });

@@ -22,11 +22,11 @@ endpoints:
           - name: indicator
             type: string
             intents: ["*"]
-            description: "Macroeconomic indicator (unemployment rate)."
+            description: "Macroeconomic indicator (e.g. unemployment rate, cpi inflation, gdp growth, interest rate)."
           - name: country
             type: string
             intents: ["*"]
-            description: "Country name or ISO code (e.g. USA, GBR, DEU, JPN, CHN)."
+            description: "Country name or ISO-2/ISO-3 code (e.g. USA, Germany, Japan, United Kingdom, Italy)."
         optional:
           - name: year
             type: number
@@ -35,12 +35,16 @@ endpoints:
 semantics:
   supported_intents:
     - MACRO_ECONOMIC_INDICATOR_GENERAL
+  signal_mapping:
+    label_field: answer
+    reason_field: answer
 intent_mapping:
   MACRO_ECONOMIC_INDICATOR_GENERAL:
     endpoint: /macro
     input:
-      indicator: { from: indicator, how: "Macro statistic name (unemployment rate)." }
-      country: { from: country, how: "Country code or name." }
+      indicator: { from: indicator, how: "Macro statistic name (unemployment rate, cpi inflation, gdp growth, etc.)." }
+      country: { from: country, how: "Country code or full name." }
       year: { from: year, how: "Optional year." }
     output:
       rate_pct: { path: rate_pct }
+      answer: { path: answer }

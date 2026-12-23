@@ -1,6 +1,8 @@
 export const CITY_COORDS: Record<string, { lat: number; lon: number; label: string }> = {
   london: { lat: 51.5074, lon: -0.1278, label: "London, GB" },
   "new york": { lat: 40.7128, lon: -74.006, label: "New York, US" },
+  "new york city": { lat: 40.7128, lon: -74.006, label: "New York, US" },
+  nyc: { lat: 40.7128, lon: -74.006, label: "New York, US" },
   tokyo: { lat: 35.6762, lon: 139.6503, label: "Tokyo, JP" },
   paris: { lat: 48.8566, lon: 2.3522, label: "Paris, FR" },
   chicago: { lat: 41.8781, lon: -87.6298, label: "Chicago, US" },
@@ -28,17 +30,33 @@ export const CITY_COORDS: Record<string, { lat: number; lon: number; label: stri
   beijing: { lat: 39.9042, lon: 116.4074, label: "Beijing, CN" },
   seoul: { lat: 37.5665, lon: 126.978, label: "Seoul, KR" },
   "new delhi": { lat: 28.6139, lon: 77.209, label: "New Delhi, IN" },
+  delhi: { lat: 28.6139, lon: 77.209, label: "New Delhi, IN" },
+  lisbon: { lat: 38.7223, lon: -9.1393, label: "Lisbon, PT" },
+  madrid: { lat: 40.4168, lon: -3.7038, label: "Madrid, ES" },
+  rome: { lat: 41.9028, lon: 12.4964, label: "Rome, IT" },
+  athens: { lat: 37.9838, lon: 23.7275, label: "Athens, GR" },
+  dublin: { lat: 53.3498, lon: -6.2603, label: "Dublin, IE" },
+  brussels: { lat: 50.8503, lon: 4.3517, label: "Brussels, BE" },
+  vienna: { lat: 48.2082, lon: 16.3738, label: "Vienna, AT" },
+  warsaw: { lat: 52.2297, lon: 21.0122, label: "Warsaw, PL" },
+  oslo: { lat: 59.9139, lon: 10.7522, label: "Oslo, NO" },
+  copenhagen: { lat: 55.6761, lon: 12.5683, label: "Copenhagen, DK" },
+  atlanta: { lat: 33.749, lon: -84.388, label: "Atlanta, US" },
+  dallas: { lat: 32.7767, lon: -96.797, label: "Dallas, US" },
+  phoenix: { lat: 33.4484, lon: -112.074, label: "Phoenix, US" },
+  cairo: { lat: 30.0444, lon: 31.2357, label: "Cairo, EG" },
+  lagos: { lat: 6.5244, lon: 3.3792, label: "Lagos, NG" },
+  "mexico city": { lat: 19.4326, lon: -99.1332, label: "Mexico City, MX" },
+  "sao paulo": { lat: -23.5505, lon: -46.6333, label: "Sao Paulo, BR" },
+  "buenos aires": { lat: -34.6037, lon: -58.3816, label: "Buenos Aires, AR" },
+  bangkok: { lat: 13.7563, lon: 100.5018, label: "Bangkok, TH" },
+  jakarta: { lat: -6.2088, lon: 106.8456, label: "Jakarta, ID" },
 };
 
-export async function geocodeLocation(location: string): Promise<{ lat: number; lon: number; label: string } | null> {
-  const coord = location.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
-  if (coord) {
-    return { lat: Number(coord[1]), lon: Number(coord[2]), label: location };
-  }
-
+async function openMeteoGeocode(name: string): Promise<{ lat: number; lon: number; label: string } | null> {
   try {
     const geoRes = await fetch(
-      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(location)}&count=1&language=en&format=json`,
+      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=en&format=json`,
       { headers: { "User-Agent": "SkyClaim-Telegraph-Miner/1.0" }, signal: AbortSignal.timeout(4500) }
     );
     if (geoRes.ok) {
@@ -53,13 +71,35 @@ export async function geocodeLocation(location: string): Promise<{ lat: number; 
       }
     }
   } catch {}
+  return null;
+}
 
-  const key = location.trim().toLowerCase().split(",")[0].trim();
+export async function geocodeLocation(location: string): Promise<{ lat: number; lon: number; label: string } | null> {
+  const coord = location.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+  if (coord) {
+    return { lat: Number(coord[1]), lon: Number(coord[2]), label: `${coord[1]},${coord[2]}` };
+  }
+
+  const trimmed = location.trim();
+  const primaryName = trimmed.split(",")[0].trim();
+  const key = primaryName.toLowerCase();
+
+  const hit = (await openMeteoGeocode(trimmed)) || (primaryName !== trimmed ? await openMeteoGeocode(primaryName) : null);
+  if (hit) return hit;
+
   if (CITY_COORDS[key]) return CITY_COORDS[key];
+
+  // Try extracting city from natural-language question (e.g. "What is the AQI in Paris right now?")
+  const inMatch = trimmed.match(/\b(?:in|at|for|near)\s+([A-Z][a-zA-Z\s-]{2,32}?)(?:\s+(?:today|now|currently|right now|yesterday|on\s+\d)|\?|$|,)/i);
+  if (inMatch) {
+    const extracted = inMatch[1].trim();
+    const exHit = CITY_COORDS[extracted.toLowerCase()] || (await openMeteoGeocode(extracted));
+    if (exHit) return exHit;
+  }
 
   try {
     const nomRes = await fetch(
-      `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(location)}&format=json&limit=1`,
+      `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(trimmed)}&format=json&limit=1`,
       { headers: { "User-Agent": "SkyClaim-Telegraph-Miner/1.0 (contact@skyclaim.dev)" }, signal: AbortSignal.timeout(4500) }
     );
     if (nomRes.ok) {
@@ -68,7 +108,7 @@ export async function geocodeLocation(location: string): Promise<{ lat: number; 
         return {
           lat: Number(arr[0].lat),
           lon: Number(arr[0].lon),
-          label: String(arr[0].display_name || location).split(",").slice(0, 2).join(","),
+          label: String(arr[0].display_name || trimmed).split(",").slice(0, 2).join(","),
         };
       }
     }
