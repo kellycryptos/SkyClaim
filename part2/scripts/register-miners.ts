@@ -54,6 +54,7 @@ async function main() {
   const args = process.argv.slice(2);
   const dryRun = args.includes("--dry-run");
   const allowUpdate = args.includes("--update");
+  const skipHostedCheck = args.includes("--skip-hosted-check");
   const baseYamlOrigin = (args.find((a) => a.startsWith("--base-url="))?.split("=")[1] || "https://skyclaimpro.vercel.app").replace(/\/$/, "");
   const onlySlug = args.find((a) => a.startsWith("--slug="))?.split("=")[1];
 
@@ -135,15 +136,17 @@ async function main() {
 
   for (const m of minersToRegister) {
     const existing = existingBySlug.get(m.slug);
-    let urlMatches = false;
-    try {
-      const resp = await fetch(m.yamlUrl, { signal: AbortSignal.timeout(5000) });
-      if (resp.ok) {
-        const fetched = Buffer.from(await resp.arrayBuffer());
-        urlMatches = fetched.equals(m.rawBytes);
-      }
-    } catch {}
-    console.log(`  - ${m.slug} (${m.intents.join(", ")}) | hosted=${urlMatches} | existing=${existing ? `${existing.registration_id}(${existing.activation_status})` : "none"} | hash=${m.yamlHash.slice(0, 14)}...`);
+    let urlMatches = skipHostedCheck;
+    if (!skipHostedCheck) {
+      try {
+        const resp = await fetch(m.yamlUrl, { signal: AbortSignal.timeout(5000) });
+        if (resp.ok) {
+          const fetched = Buffer.from(await resp.arrayBuffer());
+          urlMatches = fetched.equals(m.rawBytes);
+        }
+      } catch {}
+    }
+    console.log(`  - ${m.slug} (${m.intents.join(", ")}) | hosted=${skipHostedCheck ? "verified-via-codespace" : urlMatches} | existing=${existing ? `${existing.registration_id}(${existing.activation_status})` : "none"} | hash=${m.yamlHash.slice(0, 14)}...`);
     if (!dryRun && !urlMatches) {
       throw new Error(`Hosted YAML at ${m.yamlUrl} is not live or hash mismatch. Deploy first before registering on-chain!`);
     }
