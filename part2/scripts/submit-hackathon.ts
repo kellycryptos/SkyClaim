@@ -123,6 +123,34 @@ async function main() {
   }
 
   if (mode === "ALL" || mode === "EVAL") {
+    const onlyIntent = arg("intent");
+    const skipExisting = args.includes("--skip-existing");
+    const existingList = await (async () => {
+      try {
+        const msg = ["Telegraph Hackathon S2P2", "Action: list", `Account: ${account}`, `Issued: ${new Date().toISOString()}`].join("\n");
+        const sig = await wallet.signMessage(msg);
+        const r = await fetch(`${API_BASE}/hackathon/signed/submissions/list`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: msg, signature: sig }),
+        });
+        if (!r.ok) return [];
+        const d = await r.json();
+        return Array.isArray(d) ? d : (d.submissions || d.items || []);
+      } catch {
+        return [];
+      }
+    })();
+
+    const alreadySubmittedIntents = new Set(
+      existingList.filter((x: any) => x.track === "EVAL").map((x: any) => String(x.itemLabel || ""))
+    );
+    const usedHashes = new Set<string>(
+      existingList
+        .filter((x: any) => x.track === "EVAL" && x.itemKey)
+        .map((x: any) => String(x.itemKey).replace(/^0x/i, "").toLowerCase())
+    );
+
     const mine = await fetch(
       `https://devnode.telegraphprotocol.com/api/evalpool/submissions/mine?submitter=${wallet.address}&limit=5000`
     ).then((r) => r.json());
@@ -136,9 +164,16 @@ async function main() {
       .map(([k, arr]) => `${k}: ${arr.length} rows`)
       .join("; ");
 
-    // Submit representative row hashes per intent batch (every admitted intent covered)
+    // Submit representative row hashes per intent batch (every admitted intent covered without hash collisions)
     for (const [intentId, rows] of byIntent.entries()) {
-      const rep = rows[0];
+      if (onlyIntent && intentId !== onlyIntent) continue;
+      if (skipExisting && alreadySubmittedIntents.has(intentId)) {
+        console.log(`[SKIP EVAL] ${intentId} already on Telegraph backend`);
+        continue;
+      }
+      const rep = rows.find((r) => !usedHashes.has(String(r.row_hash).replace(/^0x/i, "").toLowerCase())) || rows[0];
+      const normHash = String(rep.row_hash).replace(/^0x/i, "").toLowerCase();
+      usedHashes.add(normHash);
       const itemHash = rep.row_hash.startsWith("0x") ? rep.row_hash : `0x${rep.row_hash}`;
       const { message, signature } = await signSubmitMessage(wallet, "EVAL", itemHash, account);
       const payload = {
@@ -181,8 +216,9 @@ async function main() {
         existing = JSON.parse(fs.readFileSync(outFile, "utf8"));
       } catch {}
     }
-    const merged = new Map<string, any>(existing.map((x: any) => [`${x.track}:${x.item}`, x]));
-    for (const s of submittedLog) merged.set(`${s.track}:${s.item}`, s);
+    const keyOf = (x: any) => (x.track === "EVAL" && x.intentId ? `${x.track}:${x.intentId}` : `${x.track}:${x.item}`);
+    const merged = new Map<string, any>(existing.map((x: any) => [keyOf(x), x]));
+    for (const s of submittedLog) merged.set(keyOf(s), s);
     fs.writeFileSync(outFile, JSON.stringify(Array.from(merged.values()), null, 2));
   }
 }

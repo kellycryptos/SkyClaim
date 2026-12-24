@@ -25,7 +25,7 @@
 | `6779` | `skyclaim-worldbank-macro-v1` | `MACRO_ECONOMIC_INDICATOR_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-worldbank-macro-v1.yaml) | `0x5bb457221dace5516488482991ae418acc0e52b2ce09888c0fc935852a079d95` |
 
 ### Track 3 — Evaluation Pool Material (`3 × $200`)
-- Uploaded `387` rows & admitted **`349` rows** across **25 canonical Intents** (live API `preference_pair`s with `truth` + 9 authoritative public zero-key `truth_source` YAMLs) under wallet `0x5392fa51f3A62A10Eba58f11a477d457fc81575c`.
+- Uploaded `432` rows & admitted/eligible **`381` rows** across **31 canonical Intents** (live API `preference_pair`s with `truth` + 9 authoritative public zero-key `truth_source` YAMLs) under wallet `0x5392fa51f3A62A10Eba58f11a477d457fc81575c`.
 
 ### Track 2 — Evaluator Adapters (`3 × $250`)
 - Prepared turnkey Linux `x86_64` Docker build & serve kit in `part2/adapter-kit/` (`Dockerfile`, `train_and_serve.sh`) + cleaned datasets for **3 unclaimed parent families** (`TRAVEL_DISRUPTION`, `CONTRACT_OBLIGATION_AUDIT`, `ENTITY_EXTRACTION`) + `part2/scripts/register-wasm.ts`.
@@ -33,18 +33,19 @@
 
 ### Hackathon Submission Status (Live Verified)
 - **Account:** `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` (`userId: b3e18164-3d7b-4d24-b8c5-5a45ca281091`, SIWE wallet-verified on `anjoman.ai`)
-- **Submitted & Saved on Telegraph Backend (`POST /hackathon/signed/submissions/list` -> `40` entries):**
-  - **Track 1 (`MINER`):** `16/16` (`6764`–`6779`) — all `HTTP 201` (saved in `part2/evidence/hackathon-submissions.json`)
-  - **Track 3 (`EVAL`):** `24` unique representative intent batches covering `349` admitted rows across `25` canonical Intents — all `HTTP 201`
+- **Submitted & Saved on Telegraph Backend (`POST /hackathon/signed/submissions/list` -> `47` entries):**
+  - **Track 1 (`MINER`):** `16/16` (`6764`–`6779`) — all `HTTP 201` (saved in `part2/evidence/hackathon-submissions.json`; `8` active & MCP-verified, `8` remediated in `main` awaiting Vercel deploy + `updateMiner()`)
+  - **Track 3 (`EVAL`):** `31/31` unique representative intent batches covering `381` eligible/admitted rows across `31` canonical Intents — all `HTTP 201` (no hash collisions)
+  - **GitHub Mission Issues (`telegraphprotocol/bounties`):** Starred `bounties` + `telegraph-mcp`; `/claim` and `/submit` confirmed by bounty-bot on all `18/18` Mission Issues (`#189`–`#203`, `#266`–`#268`).
   - Duplicate check cleanup: deregistered accidental `6789` (`tx 0xa78055f382b2ba07e4900ce7a2b617659c1495b8333d9b68cbbfd6e526a5edaf`)
 
 ### Remaining Manual / Optional Actions (Before `2027-01-01T23:59:00Z`)
-1. **View Everything in `anjoman.ai` UI:** In your browser, connect MetaMask with `.env`'s `PRIVATE_KEY` (`0x5392fa51f3A62A10Eba58f11a477d457fc81575c`) and click **Sign in with wallet** on `https://anjoman.ai` — both **My registrations** and **My submissions** will display all 16 Miners + 40 Hackathon entries.
-2. **GitHub (`gh auth login`):**
-   - Star `https://github.com/telegraphprotocol/bounties` and `https://github.com/telegraphprotocol/telegraph-mcp`.
-   - Comment `/claim` and `/submit` on the Mission Issues (`#189`–`#203`, `#266`–`#268`) referencing IDs `6764`–`6779` and `part2/evidence/mcp-usage-log.md`.
-3. **Wait ~10 minutes & re-run `poll-and-test-miners-mcp.ts`:**
-   ```bash
-   npx tsx part2/scripts/poll-and-test-miners-mcp.ts
+1. **Deploy Updated Miners & Call `updateMiner()` (`0.0 USDC` additional bond):**
+   ```powershell
+   vercel login
+   vercel --prod --yes
+   npx tsx part2/scripts/register-miners.ts --update
    ```
-   This captures additional direct `telegraph_ask_miner` receipts once `6764`–`6767` and `6769`–`6779` finish draining the validation queue.
+   Then wait ~10–15 minutes and run `npx tsx part2/scripts/poll-and-test-miners-mcp.ts` to capture MCP receipts for the 8 newly activated miners.
+2. **Track 2 (Linux `x86_64` VM) & Track 4 (Smart Contract Audit):** Train/serve/register the 3 Evaluator Adapters in `part2/adapter-kit/` and/or submit a verified PoC advisory from `part2/contracts-audit/`.
+3. **View Everything in `anjoman.ai` UI:** Connect MetaMask (`0x5392fa51f3A62A10Eba58f11a477d457fc81575c`) and click **Sign in with wallet** on `https://anjoman.ai` — **My registrations** and **My submissions** display all 16 Miners + 47 Hackathon entries.
