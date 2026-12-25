@@ -1,27 +1,53 @@
-# Track 2 — Evaluator Adapter Build, Serve & Register Kit
+# Track 2 — Evaluator Adapter Build, Held-Out Benchmark & Stable Hosting Kit
 
-Because `telegraph-wasm-baseline`'s pinned runtime (`./adapterbuild`, `./adapterexec` with CGO + Wasmtime v51) requires Linux `x86_64`, and nested virtualization (WSL2) is disabled on this local Windows host (`HCS_E_HYPERV_NOT_INSTALLED`), this kit packages everything needed to train, export, score-verify, serve, and register **3 Evaluator Adapters on parent families that currently have no active champion**:
+Packages training data, held-out unseen evaluation splits, baseline benchmarking, and persistent Docker hosting for the 3 Part 2 Evaluator Adapter families (`TRAVEL_DISRUPTION`, `ENTITY_EXTRACTION`, `CONTRACT_OBLIGATION_AUDIT`).
 
-1. `TRAVEL_DISRUPTION` (`part2/adapter-kit/data/TRAVEL_DISRUPTION.jsonl`)
-2. `CONTRACT_OBLIGATION_AUDIT` (`part2/adapter-kit/data/CONTRACT_OBLIGATION_AUDIT.jsonl`)
-3. `ENTITY_EXTRACTION` (`part2/adapter-kit/data/ENTITY_EXTRACTION.jsonl`)
+## 1. Datasets & Held-Out Splits (Gate-Verified)
 
-## Run on any Linux x86_64 VPS / Render / Fly.io / GitHub Codespace / Colab
+Generate non-leaky training (`120` pairs) and unseen held-out evaluation (`32` pairs) datasets:
 
 ```bash
-cd part2/adapter-kit
-docker build -t skyclaim-adapter .
-docker run -d -p 8080:8080 -v "$PWD/runs:/opt/telegraph/runs" skyclaim-adapter /opt/telegraph/train_and_serve.sh TRAVEL_DISRUPTION data/TRAVEL_DISRUPTION.jsonl
+npx tsx part2/scripts/build-adapter-data-v3.ts
+python part2/wasm-baseline/float_runtime/train_adapter.py \
+  --intent TRAVEL_DISRUPTION \
+  --data part2/adapter-kit/data/TRAVEL_DISRUPTION.jsonl \
+  --val-data part2/adapter-kit/data/heldout/TRAVEL_DISRUPTION.jsonl \
+  --check-data
 ```
 
-1. Expose port `8080` behind HTTPS (e.g. Caddy, Cloudflare Tunnel, Render, Fly.io).
-2. Host `runs/<FAMILY>/<FAMILY>.safetensors` at a public HTTPS or IPFS URL.
-3. Register on Ethereum Sepolia:
+## 2. Held-Out Baseline Comparison
+
+Compare the trained adapter against length, lexical reference-overlap, and the unadapted MiniCheck foundation baseline on `part2/adapter-kit/data/heldout/*.jsonl`:
+
+```bash
+python part2/scripts/benchmark-adapter-baseline.py \
+  --tokenizer part2/wasm-baseline/foundation/tokenizer.json \
+  --foundation-url https://<your-host>/foundation/runnable \
+  --travel-url https://<your-host>/travel/runnable \
+  --entity-url https://<your-host>/entity/runnable \
+  --contract-url https://<your-host>/contract/runnable
+```
+
+Results are written to `part2/evidence/adapter-baseline-benchmark.json`. Running without `--*-url` evaluates heuristic baselines locally with zero dependencies.
+
+## 3. Stable Persistent HTTPS Hosting (Replaces Ephemeral Tunnel)
+
+`Dockerfile.serve` + `serve_proxy.py` runs all three `adapterexec` processes (`TRAVEL_DISRUPTION`, `ENTITY_EXTRACTION`, `CONTRACT_OBLIGATION_AUDIT`) behind a single HTTP health-checked reverse proxy on `$PORT` (`8080`):
+
+- **Fly.io** (`part2/adapter-kit/fly.toml`): `fly deploy -c part2/adapter-kit/fly.toml` -> `https://skyclaim-adapters.fly.dev/{travel,entity,contract}/runnable`
+- **Render** (`part2/adapter-kit/render.yaml`): Deploy Web Service from `part2/adapter-kit/render.yaml` -> `https://skyclaim-adapters.onrender.com/{travel,entity,contract}/runnable`
+- **Local Docker**:
+  ```bash
+  docker build -f part2/adapter-kit/Dockerfile.serve -t skyclaim-adapters-serve part2
+  docker run -d -p 8080:8080 skyclaim-adapters-serve
+  ```
+
+## 4. Register on Ethereum Sepolia
 
 ```bash
 npx tsx part2/scripts/register-wasm.ts \
   --intent=TRAVEL_DISRUPTION \
-  --package-file=part2/adapter-kit/runs/TRAVEL_DISRUPTION/TRAVEL_DISRUPTION.safetensors \
-  --wasm-url=https://.../TRAVEL_DISRUPTION.safetensors \
-  --runnable-url=https://.../runnable
+  --package-file=part2/adapters/TRAVEL_DISRUPTION.safetensors \
+  --wasm-url=https://raw.githubusercontent.com/kellycryptos/SkyClaim/main/part2/adapters/TRAVEL_DISRUPTION.safetensors \
+  --runnable-url=https://<stable-https-host>/travel/runnable
 ```

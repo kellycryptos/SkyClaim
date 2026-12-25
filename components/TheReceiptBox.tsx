@@ -91,10 +91,10 @@ export function TheReceiptBox({ isOpen, onClose }: TheReceiptBoxProps) {
               </div>
             </div>
             <p className="text-[11px] font-mono text-[#94A3B8]">
-              Active Routable Miners (11): #6765–#6769, #6772–#6774, #6776–#6778 · Pending Validation (5): #6764, #6770, #6771, #6775, #6779 · Rejected: 0. Flight Shield demo uses PREFLIGHT (20260828).
+              Active Routable Miners (11): #6765–#6769, #6772–#6774, #6776–#6778 · Pending Validation (4): #6764, #6770, #6771, #6775 · Rejected (1): #6779 (awaiting re-deploy). Flight Shield demo uses PREFLIGHT (20260828).
             </p>
             <p className="text-[11px] font-mono text-[#94A3B8]">
-              Track 2 Adapters (#2128–#2130 live on adapterexec, awaiting next epoch): TRAVEL_DISRUPTION, ENTITY_EXTRACTION, CONTRACT_OBLIGATION_AUDIT.
+              Track 2 Adapters (#2128–#2130, awaiting next epoch): TRAVEL_DISRUPTION, ENTITY_EXTRACTION, CONTRACT_OBLIGATION_AUDIT.
             </p>
           </div>
 

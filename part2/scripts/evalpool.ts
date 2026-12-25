@@ -51,13 +51,14 @@ export function computeGoRowHash(row: {
 
 export async function signRowProvenance(wallet: ethers.Wallet, row: any) {
   if (row.label_kind === "truth_source") return row;
+  const sourceKind = row.provenance?.source_kind || "synthetic";
   const rowHash = computeGoRowHash(row);
   const sig = await wallet.signMessage(`0x${rowHash}`);
   return {
     ...row,
     provenance: {
       ...(row.provenance || {}),
-      source_kind: row.provenance?.source_kind || "human",
+      source_kind: sourceKind,
       source_signer: wallet.address,
       source_signature: sig,
     },

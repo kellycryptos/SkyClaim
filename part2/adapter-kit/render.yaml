@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: skyclaim-adapters
+    runtime: docker
+    dockerfilePath: ./part2/adapter-kit/Dockerfile.serve
+    dockerContext: ./part2
+    plan: standard
+    healthCheckPath: /healthz
+    envVars:
+      - key: PORT
+        value: "8080"

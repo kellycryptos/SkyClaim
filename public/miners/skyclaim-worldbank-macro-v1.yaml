@@ -66,4 +66,3 @@ intent_mapping:
       year: { from: year, how: "Optional year." }
     output:
       rate_pct: { path: rate_pct }
-      answer: { path: answer }

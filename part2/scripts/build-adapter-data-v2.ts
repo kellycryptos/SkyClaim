@@ -1,186 +1,190 @@
 import fs from "node:fs";
 import path from "node:path";
 
-interface PairRow {
+export interface EvalPairRow {
   prompt: string;
   truth: string;
   chosen: string;
   rejected: string;
+  label_kind?: "preference_pair";
+  provenance?: { source_kind: "synthetic"; source_url?: string };
 }
 
-function makeTravelDataset(): PairRow[] {
-  // 10 disrupted + 10 clear airports, 3 prompt variations each = 60 pairs.
-  // Both Disrupted and Normal answers use the EXACT same templates regardless of whether they appear as chosen or rejected,
-  // guaranteeing surface probe accuracy ~ 50% (chance), length shortcut <= 58%, unique negatives = 100%.
-  const disrupted = [
-    ["DEN", "Denver International", 68, "thunderstorm squalls", "KDEN +TSRA 29028G44KT 2SM BKN012"],
-    ["ORD", "Chicago O'Hare", 54, "low overcast ILS spacing", "KORD OVC006 1SM BR -DZ 07016KT"],
-    ["LGA", "New York LaGuardia", 82, "crosswind gusts", "KLGA 28024G38KT 8SM FEW035"],
-    ["EWR", "Newark Liberty", 95, "terminal arrival congestion", "KEWR 18020G31KT 4SM -RA BKN014"],
-    ["SFO", "San Francisco Intl", 47, "marine stratus ceiling", "KSFO OVC008 2SM BR 28014KT"],
-    ["BOS", "Boston Logan", 61, "freezing drizzle de-icing", "KBOS -FZDZ BR OVC005 M01/M02"],
-    ["SEA", "Seattle-Tacoma", 39, "dense fog LIFR", "KSEA 1/4SM FG VV002 06/06"],
-    ["JFK", "New York JFK", 112, "convective ground stop", "KJFK +TSRA SQ 31032G50KT 3/4SM"],
-    ["MSP", "Minneapolis-St. Paul", 73, "blowing snow operations", "KMSP 1/2SM +SN BLSN VV004 M08/M10"],
-    ["PHL", "Philadelphia Intl", 44, "runway wind pacing", "KPHL 30025G40KT 9SM SCT040"],
-  ] as const;
-
-  const clear = [
-    ["ATL", "Atlanta Hartsfield", 0, "unrestricted VFR traffic", "KATL 10SM SKC 24/10 A3012"],
-    ["PHX", "Phoenix Sky Harbor", 0, "dry clear skies", "KPHX 10SM FEW120 31/04 A2998"],
-    ["LAX", "Los Angeles Intl", 0, "normal coastal VFR", "KLAX 10SM SCT045 21/13 A3005"],
-    ["MIA", "Miami Intl", 0, "nominal southeast flow", "KMIA 10SM FEW040 28/21 A3001"],
-    ["DFW", "Dallas/Fort Worth", 0, "dual-runway VFR flow", "KDFW 10SM SKC 23/09 A3009"],
-    ["LAS", "Las Vegas Harry Reid", 0, "open desert VFR", "KLAS 10SM FEW100 26/02 A2996"],
-    ["IAH", "Houston Bush", 0, "smooth gulf coast flow", "KIAH 10SM SCT055 25/18 A3006"],
-    ["CLT", "Charlotte Douglas", 0, "clear Piedmont VFR", "KCLT 10SM SKC 19/08 A3014"],
-    ["DTW", "Detroit Metro", 0, "standard dry VFR", "KDTW 10SM FEW060 M02/M07 A3018"],
-    ["SLC", "Salt Lake City", 0, "high-visibility VFR", "KSLC 10SM SKC 14/M02 A3020"],
-  ] as const;
-
-  // Symmetric answer constructors: identical phrasing whether used for true or false!
-  const ansDisrupted = (code: string, name: string, mins: number, cause: string, variant: number) => {
-    if (variant === 0) return `Operational disruption confirmed at ${code} (${name}): FAA traffic management shows ${mins} minutes average delay due to ${cause}.`;
-    if (variant === 1) return `Flight operations at ${code} (${name}) are experiencing active ATC delay holds averaging ${mins} minutes caused by ${cause}.`;
-    return `Status alert for ${code} (${name}): active Ground Delay Program imposing ${mins}-minute arrival spacing (${cause}).`;
+function withProvenance(r: EvalPairRow, sourceUrl: string): EvalPairRow {
+  return {
+    ...r,
+    label_kind: "preference_pair",
+    provenance: { source_kind: "synthetic", source_url: sourceUrl },
   };
-  const ansClear = (code: string, name: string, flow: string, variant: number) => {
-    if (variant === 0) return `No operational disruption at ${code} (${name}): FAA NAS shows zero ground delay programs and 0 minutes average delay (${flow}).`;
-    if (variant === 1) return `Flight operations at ${code} (${name}) are running on schedule with zero ATC delay holds under normal ${flow} conditions.`;
-    return `Normal status at ${code} (${name}): unrestricted arrivals and departures (0 minutes delay, no active FAA advisory during ${flow}).`;
-  };
-
-  const rows: PairRow[] = [];
-  for (let i = 0; i < 10; i++) {
-    const [dCode, dName, dMin, dCause, dMetar] = disrupted[i];
-    const [cCode, cName, , cFlow, cMetar] = clear[i];
-
-    for (let v = 0; v < 3; v++) {
-      // Pair A: actually disrupted
-      const p1 = v === 0
-        ? `Assess flight disruption status at ${dName} (${dCode}) from FAA feed (${dMin} min delay, ${dCause}) and METAR "${dMetar}".`
-        : v === 1
-          ? `Are departures into or out of ${dCode} (${dName}) delayed right now? Station METAR is "${dMetar}"; FAA advisory reports ${dCause} (~${dMin}m avg).`
-          : `Check ATC flow control for ${dName} (${dCode}): METAR reports "${dMetar}" alongside an FAA delay notice of ${dMin} minutes (${dCause}).`;
-      rows.push({
-        prompt: p1,
-        truth: `${dCode} is facing a ~${dMin}-minute delay linked to ${dCause} observed in station telemetry (${dMetar}).`,
-        chosen: ansDisrupted(dCode, dName, dMin, dCause, v),
-        rejected: ansClear(dCode, dName, cFlow, v),
-      });
-
-      // Pair B: actually clear
-      const p2 = v === 0
-        ? `Assess flight disruption status at ${cName} (${cCode}) from FAA feed (no active GS/GDP) and METAR "${cMetar}".`
-        : v === 1
-          ? `Are departures into or out of ${cCode} (${cName}) delayed right now? Station METAR is "${cMetar}"; FAA reports ${cFlow}.`
-          : `Check ATC flow control for ${cName} (${cCode}): METAR reports "${cMetar}" and zero FAA NAS traffic management programs (${cFlow}).`;
-      rows.push({
-        prompt: p2,
-        truth: `${cCode} traffic is flowing normally without FAA ground holds (${cMetar}, ${cFlow}).`,
-        chosen: ansClear(cCode, cName, cFlow, v),
-        rejected: ansDisrupted(cCode, cName, dMin + (v * 7), dCause, v),
-      });
-    }
-  }
-  return rows;
 }
 
-function makeContractDataset(): PairRow[] {
-  const specs = [
-    { item: "SOC 2 Type II audit report", clause: "Section 8.2", req: "deliver external AICPA attestation by Feb 15", remedy: "30-day cure period", passEv: "auditor-signed PDF uploaded Feb 10", failEv: "only an unsigned draft uploaded Mar 4" },
-    { item: "Milestone 1 retainer invoice", clause: "Exhibit B §3", req: "wire $50,000 within 15 days of Mar 1 kickoff", remedy: "1.5% monthly late fee", passEv: "full $50,000 settlement confirmed Mar 12", failEv: "$18,000 balance still unpaid on Mar 22" },
-    { item: "Monthly 99.95% API uptime SLA", clause: "Schedule C", req: "keep unscheduled downtime under 22 minutes", remedy: "10% monthly service credit", passEv: "zero unscheduled downtime occurred in April (99.99%)", failEv: "a Tuesday outage lasted 72 minutes (99.83% uptime)" },
-    { item: "Confidential data purge duty", clause: "Mutual NDA §6", req: "delete all records within 10 business days of Nov 1", remedy: "officer destruction certificate", passEv: "backups scrubbed Nov 11 with CFO attestation", failEv: "plaintext buckets stayed live Nov 25 with no certificate" },
-    { item: "Subprocessor advance notice", clause: "DPA Section 5", req: "notify Controller 14 days before onboarding", remedy: "10-day objection right", passEv: "notice emailed Nov 10 ahead of Dec 1 launch", failEv: "production access started Dec 1 before Dec 5 email" },
-    { item: "Quarterly volume commitment", clause: "Distributor §4", req: "purchase $100,000 per calendar quarter", remedy: "conversion to non-exclusive", passEv: "orders totaled $108,000 in Q2 and $119,000 in Q3", failEv: "orders hit $78,000 in Q2 and $84,000 in Q3" },
-    { item: "Sev-1 incident response SLA", clause: "Support Annex", req: "acknowledge in 15 min and remediate inside 4 hr", remedy: "Tier-2 SLA credit", passEv: "acknowledged in 6 min and resolved in 2 hr 40 min", failEv: "first reply took 68 min and fix shipped at 9 hr" },
-    { item: "Cyber liability insurance", clause: "MSA §11.4", req: "maintain $5M COI prior to Jan 1 renewal", remedy: "payment hold until proof", passEv: "active $5M policy COI delivered Dec 22", failEv: "no renewal certificate received as of Jan 21" },
-    { item: "Source code escrow deposit", clause: "Escrow Rider", req: "deposit v2.0 release within 5 days of GA", remedy: "suspension option", passEv: "escrow agent verified build archive on Day 3", failEv: "three weeks post-GA, repository tarball remains unfiled" },
-    { item: "Security breach notification", clause: "HIPAA BAA §4", req: "report discovered breach within 48 hours", remedy: "indemnification claim", passEv: "Monday discovery reported Tuesday within 29 hours", failEv: "Monday discovery reported Friday after 103 hours" },
+export function buildContractDatasets(): { train: EvalPairRow[]; heldout: EvalPairRow[] } {
+  const trainSpecs = [
+    { clause: "MSA §8.2", req: "deliver third-party SOC 2 Type II report within 30 days of Jan 15", remedy: "30-day cure period", passEv: "AICPA-attested PDF delivered Feb 9", failEv: "unsigned internal questionnaire uploaded Mar 4" },
+    { clause: "SOW Ex. B §3", req: "settle $45,000 Milestone 1 invoice within 15 days of Feb 1 kickoff", remedy: "1.5% monthly late fee", passEv: "full $45,000 ACH cleared Feb 12", failEv: "only $25,000 received by Feb 24 ($20,000 open)" },
+    { clause: "SLA Schedule C", req: "maintain 99.95% monthly uptime in 30-day month (<=21.6 min unscheduled downtime)", remedy: "10% service credit", passEv: "scheduled Sunday 02:00Z patch (45 min) and 11 min unscheduled downtime", failEv: "Tuesday database outage lasted 58 min unscheduled (99.866% uptime)" },
+    { clause: "NDA §6.1", req: "purge Confidential Information within 10 business days of Nov 1 termination and certify in writing", remedy: "officer attestation mandate", passEv: "all buckets purged Nov 12 with CFO certificate", failEv: "plaintext staging S3 buckets remained active Nov 24 without certificate" },
+    { clause: "DPA §5.2", req: "give Controller 14 days advance written notice before enabling any subprocessor", remedy: "10-day objection right", passEv: "written notice emailed Nov 14 ahead of Dec 1 activation", failEv: "analytics subprocessor went live Dec 1 before Dec 4 email notice" },
+    { clause: "Distribution §4", req: "order at least $120,000 per quarter; two consecutive misses void exclusivity", remedy: "conversion to non-exclusive", passEv: "Q1 $130,000, Q2 $124,000, Q3 $112,000 (one miss only)", failEv: "Q1 $130,000, Q2 $95,000, Q3 $105,000 (two consecutive misses)" },
+    { clause: "Support Annex §2", req: "acknowledge Sev-1 outages within 15 minutes and restore within 4 hours", remedy: "Tier-2 credit", passEv: "paged and acknowledged in 7 minutes; service restored in 2h 50m", failEv: "initial response took 48 minutes and mitigation shipped at 6h 15m" },
+    { clause: "Insurance §11.4", req: "maintain $5M cyber liability COI on file prior to Jan 1 renewal", remedy: "invoice hold", passEv: "renewed $5M COI uploaded Dec 20", failEv: "prior policy lapsed Jan 1 with renewal certificate still missing Jan 19" },
+    { clause: "Escrow Rider §3", req: "deposit v2.0 build artifact within 5 business days of GA release", remedy: "right to suspend fees", passEv: "escrow agent confirmed checksummed tarball on business day 3", failEv: "18 business days post-GA, repository snapshot has not been deposited" },
+    { clause: "HIPAA BAA §4", req: "notify Covered Entity of any discovered PHI breach within 48 hours", remedy: "indemnification claim", passEv: "breach discovered Monday 10:00Z and reported Tuesday 13:00Z (27 hours)", failEv: "breach discovered Monday 10:00Z and reported Thursday 19:00Z (81 hours)" },
+    { clause: "IP Indemnity §9", req: "reimburse defense costs within 30 days of itemized invoice receipt", remedy: "statutory interest", passEv: "wire settled 21 days after invoice delivery", failEv: "invoice received May 2 remains unpaid on June 18 (47 days)" },
+    { clause: "Audit Rights §7", req: "produce billing logs within 10 business days of annual audit request", remedy: "audit fee shift", passEv: "full CSV and ledger export delivered in 6 business days", failEv: "partial summary delivered after 19 business days without raw logs" },
   ];
-  const orgs = ["Northbridge", "VanguardCloud", "MeridianSys", "ApexFin", "CoreStack", "HeliosHealth"];
 
-  // Symmetric answer phrasing so surface probe cannot tell breached vs compliant without prompt!
-  const ansCompliant = (party: string, clause: string, item: string, evidence: string, remedy: string) =>
-    `Compliance audit for ${party} (${clause} — ${item}): obligations were fulfilled as scheduled (${evidence}), so ${remedy} does not trigger.`;
-  const ansBreached = (party: string, clause: string, item: string, evidence: string, remedy: string) =>
-    `Compliance audit for ${party} (${clause} — ${item}): obligations remain breached (${evidence}), triggering ${remedy} under contract.`;
+  const heldoutSpecs = [
+    { clause: "Reseller §3.1", req: "remit quarterly royalty report within 20 calendar days after quarter end", remedy: "5% late surcharge", passEv: "Q2 report filed July 16", failEv: "Q2 report filed August 3 (34 days post-quarter)" },
+    { clause: "Security §12.3", req: "rotate production API signing keys every 90 days", remedy: "API token revocation", passEv: "keys rotated after 78 days on Oct 12", failEv: "production signing key unchanged for 134 days" },
+    { clause: "Data Residency §4", req: "store EU customer records exclusively inside EEA regions", remedy: "immediate suspension", passEv: "all primary and backup shards verified in eu-central-1 and eu-west-1", failEv: "analytics replica found running in us-east-1" },
+    { clause: "Change Control §6", req: "obtain written sign-off before material schema changes >5% latency impact", remedy: "rollback obligation", passEv: "signed CAB approval archived 4 days before migration", failEv: "unapproved migration pushed Tuesday causing +18% p99 latency" },
+  ];
 
-  const rows: PairRow[] = [];
-  let idx = 0;
-  for (const s of specs) {
-    for (const org of orgs) {
-      const isBreach = idx % 2 === 0;
-      const evActual = isBreach ? s.failEv : s.passEv;
-      const evOpp = isBreach ? s.passEv : s.failEv;
-      const prompt = `Review ${org}'s performance under ${s.clause} (${s.item}). Contract mandates: ${s.req} (consequence: ${s.remedy}). Observed evidence: ${evActual}.`;
-      const truth = isBreach
-        ? `${org} violated ${s.clause}: failed "${s.req}" because ${s.failEv}; ${s.remedy} applies.`
-        : `${org} satisfied ${s.clause}: met "${s.req}" with ${s.passEv}; ${s.remedy} is not triggered.`;
-      const chosen = isBreach
-        ? ansBreached(org, s.clause, s.item, evActual, s.remedy)
-        : ansCompliant(org, s.clause, s.item, evActual, s.remedy);
-      const rejected = isBreach
-        ? ansCompliant(org, s.clause, s.item, evOpp, s.remedy)
-        : ansBreached(org, s.clause, s.item, evOpp, s.remedy);
-      rows.push({ prompt, truth, chosen, rejected });
-      idx++;
+  const orgs = ["Northbridge Systems", "Vanguard Cloud", "Meridian Financial", "Apex Logistics", "CoreStack Labs", "Helios Health", "Cobalt AI", "Harbor Freight Tech", "Stratos Energy", "Cinder Bio"];
+
+  // Symmetric answer constructors: identical templates for chosen and rejected so surface bag-of-words is ~50%
+  const ansCompliant = (org: string, clause: string, ev: string, remedy: string, variant: number) =>
+    variant % 2 === 0
+      ? `${org} (${clause}): compliant — observed record (${ev}) fulfills the obligation; ${remedy} does not trigger.`
+      : `Audit outcome for ${org} on ${clause}: obligation satisfied (${ev}), so ${remedy} remains inactive.`;
+
+  const ansBreached = (org: string, clause: string, ev: string, remedy: string, variant: number) =>
+    variant % 2 === 0
+      ? `${org} (${clause}): breached — observed record (${ev}) violates the obligation; ${remedy} triggers.`
+      : `Audit outcome for ${org} on ${clause}: obligation violated (${ev}), so ${remedy} becomes active.`;
+
+  const makeRows = (specs: typeof trainSpecs, perSpec: number, seedOffset: number) => {
+    const rows: EvalPairRow[] = [];
+    let specIdx = seedOffset;
+    for (const s of specs) {
+      for (let k = 0; k < perSpec; k++) {
+        const org = orgs[(specIdx * 3 + k) % orgs.length];
+        const isBreach = (specIdx + k) % 2 === 0;
+        const variant = Math.floor(k / 2) % 2;
+        const ev = isBreach ? s.failEv : s.passEv;
+        const oppEv = isBreach ? s.passEv : s.failEv;
+
+        const prompt = k % 3 === 0
+          ? `Determine whether ${org} complied with ${s.clause}. Requirement: ${s.req} (consequence: ${s.remedy}). Record: ${ev}.`
+          : k % 3 === 1
+            ? `Audit ${org} under ${s.clause} ("${s.req}"; remedy: ${s.remedy}) given observed execution record: ${ev}.`
+            : `Evaluate contractual obligation status for ${org} on ${s.clause}: mandated "${s.req}" with remedy "${s.remedy}". Evidence: ${ev}.`;
+
+        const truth = isBreach
+          ? `VERDICT=BREACH (${s.clause}): ${org} failed requirement "${s.req}"; ${s.remedy} applies.`
+          : `VERDICT=COMPLIANT (${s.clause}): ${org} met requirement "${s.req}"; ${s.remedy} inactive.`;
+
+        const chosen = isBreach
+          ? ansBreached(org, s.clause, ev, s.remedy, variant)
+          : ansCompliant(org, s.clause, ev, s.remedy, variant);
+
+        const rejected = isBreach
+          ? ansCompliant(org, s.clause, oppEv, s.remedy, variant)
+          : ansBreached(org, s.clause, oppEv, s.remedy, variant);
+
+        rows.push(withProvenance({ prompt, truth, chosen, rejected }, "https://www.lawinsider.com/clause/obligations"));
+      }
+      specIdx++;
     }
-  }
-  return rows;
+    return rows;
+  };
+
+  return {
+    train: makeRows(trainSpecs, 10, 0),
+    heldout: makeRows(heldoutSpecs, 8, 5),
+  };
 }
 
-function makeNerDataset(): PairRow[] {
-  const names = ["Elena Vance", "Tariq Al-Mansoor", "Kenji Sato", "Claire Moreau", "Nadia Kovalenko", "David Okafor", "Sofia Lindqvist", "Mateo Silva", "Priya Nair", "Lucas Weber"];
-  const orgs = ["Horizon Robotics", "Helios Bio", "Apex Grid", "Meridian Labs", "CERN", "Northstar Energy"];
-  const locs = ["Munich", "Geneva", "Tokyo", "Houston", "Zurich", "Lagos", "Stockholm", "Toronto"];
-  const dates = ["2026-09-14", "October 2024", "March 3, 2025", "July 19, 2026", "11/12/2026", "May 2026"];
+export function buildNerDatasets(): { train: EvalPairRow[]; heldout: EvalPairRow[] } {
+  const trainTemplates = [
+    (p: string, o: string, l: string, d: string) => `${p} signed a multi-year research agreement with ${o} in ${l} on ${d}.`,
+    (p: string, o: string, l: string, d: string) => `On ${d}, ${o} appointed ${p} to direct regional infrastructure across ${l}.`,
+    (p: string, o: string, l: string, d: string) => `During ${d}, regulatory filings confirmed that ${p} represented ${o} before the ${l} commission.`,
+    (p: string, o: string, l: string, d: string) => `From ${l} headquarters, ${o} announced on ${d} that ${p} will lead safety engineering.`,
+    (p: string, o: string, l: string, d: string) => `Witness ${p} testified regarding ${o} operations at the ${l} hearing held ${d}.`,
+    (p: string, o: string, l: string, d: string) => `Under the ${d} memorandum, ${p} transferred custody of ${o} assets to the ${l} facility.`,
+  ];
 
-  const rows: PairRow[] = [];
-  for (let i = 0; i < 60; i++) {
-    const person = names[i % names.length];
-    const org = orgs[(i * 3) % orgs.length];
-    const loc = locs[(i * 5) % locs.length];
-    const date = dates[(i * 7) % dates.length];
-    const sentence = i % 2 === 0
-      ? `${person} signed a partnership with ${org} in ${loc} on ${date}.`
-      : `On ${date}, ${org} appointed ${person} to lead operations across ${loc}.`;
+  const heldoutTemplates = [
+    (p: string, o: string, l: string, d: string) => `Audit notes dated ${d} show ${p} inspecting ${o} servers located in ${l}.`,
+    (p: string, o: string, l: string, d: string) => `Speaking in ${l} on ${d}, ${p} outlined ${o}'s quarterly compliance roadmap.`,
+  ];
 
-    const span = (sub: string, type: string) => {
-      const start = sentence.indexOf(sub);
-      return { text: sub, type, start, end: start + sub.length };
-    };
-    const ents = i % 2 === 0
-      ? [span(person, "PERSON"), span(org, "ORGANIZATION"), span(loc, "LOCATION"), span(date, "DATE")]
-      : [span(date, "DATE"), span(org, "ORGANIZATION"), span(person, "PERSON"), span(loc, "LOCATION")];
+  const trainPersons = ["Elena Vance", "Tariq Al-Mansoor", "Kenji Sato", "Claire Moreau", "Nadia Kovalenko", "David Okafor", "Sofia Lindqvist", "Mateo Silva", "Priya Nair", "Lucas Weber", "Hannah Brooks", "Omar Haddad"];
+  const trainOrgs = ["Horizon Robotics", "Helios Bio", "Apex Grid", "Meridian Labs", "CERN", "Northstar Energy", "Cobalt Systems", "Vanguard Cloud"];
+  const trainLocs = ["Munich", "Geneva", "Tokyo", "Houston", "Zurich", "Lagos", "Stockholm", "Toronto"];
+  const trainDates = ["2026-09-14", "October 2024", "March 3, 2025", "July 19, 2026", "11/12/2026", "May 2026"];
 
-    // Swap entity labels cleanly across two adjacent entities (same words, same numbers, same bag-of-words -> ~50% chance!)
-    // Alternate whether we swap (0,1) or (2,3) or shift start by swapping entity[0] and entity[2] text slots
-    const wrongEnts = ents.map((e, k) => {
-      if (k === 0) return { ...ents[0], text: ents[1].text };
-      if (k === 1) return { ...ents[1], text: ents[0].text };
-      return e;
-    });
+  const heldPersons = ["Amina Diallo", "Henrik Lind", "Rachel Tan", "Tomasz Nowak"];
+  const heldOrgs = ["Stratos Freight", "Quanta Medical", "Beacon Clearing", "Kestrel Avionics"];
+  const heldLocs = ["Rotterdam", "Singapore", "Warsaw", "Dublin"];
+  const heldDates = ["January 8, 2026", "2025-11-30", "April 2025", "09/18/2026"];
 
-    rows.push({
-      prompt: `Extract PERSON, ORGANIZATION, LOCATION, and DATE entities with 0-based start/end character offsets from: "${sentence}"`,
-      truth: `${person} is a PERSON, ${org} is an ORGANIZATION, ${loc} is a LOCATION, and ${date} is a DATE inside "${sentence}".`,
-      chosen: JSON.stringify({ text: sentence, entities: ents }),
-      rejected: JSON.stringify({ text: sentence, entities: wrongEnts }),
-    });
-  }
-  return rows;
+  const buildRows = (
+    templates: typeof trainTemplates,
+    persons: string[],
+    orgs: string[],
+    locs: string[],
+    dates: string[],
+    count: number
+  ) => {
+    const rows: EvalPairRow[] = [];
+    for (let i = 0; i < count; i++) {
+      const person = persons[i % persons.length];
+      const org = orgs[(i * 3 + Math.floor(i / persons.length)) % orgs.length];
+      const loc = locs[(i * 5 + Math.floor(i / orgs.length)) % locs.length];
+      const date = dates[(i * 7 + i) % dates.length];
+      const sentence = templates[i % templates.length](person, org, loc, date);
+
+      const mk = (text: string, type: string) => {
+        const start = sentence.indexOf(text);
+        return { text, type, start, end: start + text.length };
+      };
+      const ents = [mk(person, "PERSON"), mk(org, "ORGANIZATION"), mk(loc, "LOCATION"), mk(date, "DATE")].sort(
+        (a, b) => a.start - b.start
+      );
+
+      const wrongEnts = ents.map((e, idx) => {
+        if (i % 2 === 0) {
+          if (e.type === "ORGANIZATION") return { ...e, type: "LOCATION" };
+          if (e.type === "LOCATION") return { ...e, type: "ORGANIZATION" };
+          return e;
+        }
+        return idx === 1 ? { ...e, start: e.start + 1, end: e.end + 1 } : e;
+      });
+
+      rows.push(
+        withProvenance(
+          {
+            prompt: `Extract PERSON, ORGANIZATION, LOCATION, and DATE entities with exact 0-based start/end character offsets from: "${sentence}"`,
+            truth: ents.map((e) => `${e.text} [${e.type}] (${e.start}:${e.end})`).join(", "),
+            chosen: JSON.stringify({ text: sentence, entities: ents }),
+            rejected: JSON.stringify({ text: sentence, entities: wrongEnts }),
+          },
+          "https://spacy.io/usage/linguistic-features"
+        )
+      );
+    }
+    return rows;
+  };
+
+  return {
+    train: buildRows(trainTemplates, trainPersons, trainOrgs, trainLocs, trainDates, 120),
+    heldout: buildRows(heldoutTemplates, heldPersons, heldOrgs, heldLocs, heldDates, 32),
+  };
 }
 
-const outDir = path.resolve("part2/adapter-kit/data");
-fs.mkdirSync(outDir, { recursive: true });
-for (const [name, rows] of [
-  ["TRAVEL_DISRUPTION", makeTravelDataset()],
-  ["CONTRACT_OBLIGATION_AUDIT", makeContractDataset()],
-  ["ENTITY_EXTRACTION", makeNerDataset()],
-] as const) {
-  const fp = path.join(outDir, `${name}.jsonl`);
-  fs.writeFileSync(fp, rows.map((r) => JSON.stringify(r)).join("\n") + "\n", "utf8");
-  console.log(`Wrote ${rows.length} balanced pairs -> ${fp}`);
+if (import.meta.url === `file://${process.argv[1].replace(/\\/g, "/")}` || process.argv[1]?.endsWith("build-adapter-data-v2.ts")) {
+  const c = buildContractDatasets();
+  const n = buildNerDatasets();
+  const dataDir = path.resolve("part2/adapter-kit/data");
+  const heldDir = path.resolve("part2/adapter-kit/data/heldout");
+  fs.mkdirSync(dataDir, { recursive: true });
+  fs.mkdirSync(heldDir, { recursive: true });
+  fs.writeFileSync(path.join(dataDir, "CONTRACT_OBLIGATION_AUDIT.jsonl"), c.train.map((r) => JSON.stringify(r)).join("\n") + "\n");
+  fs.writeFileSync(path.join(heldDir, "CONTRACT_OBLIGATION_AUDIT.jsonl"), c.heldout.map((r) => JSON.stringify(r)).join("\n") + "\n");
+  fs.writeFileSync(path.join(dataDir, "ENTITY_EXTRACTION.jsonl"), n.train.map((r) => JSON.stringify(r)).join("\n") + "\n");
+  fs.writeFileSync(path.join(heldDir, "ENTITY_EXTRACTION.jsonl"), n.heldout.map((r) => JSON.stringify(r)).join("\n") + "\n");
+  console.log({ contractTrain: c.train.length, contractHeldout: c.heldout.length, nerTrain: n.train.length, nerHeldout: n.heldout.length });
 }

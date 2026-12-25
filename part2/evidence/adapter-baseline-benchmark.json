@@ -1,0 +1,22 @@
+{
+  "TRAVEL_DISRUPTION": {
+    "n_heldout": 32,
+    "length_baseline_acc": 0.5,
+    "reference_overlap_baseline_acc": 0.8125
+  },
+  "ENTITY_EXTRACTION": {
+    "n_heldout": 32,
+    "length_baseline_acc": 0.5,
+    "reference_overlap_baseline_acc": 0.75
+  },
+  "CONTRACT_OBLIGATION_AUDIT": {
+    "n_heldout": 32,
+    "length_baseline_acc": 0.5,
+    "reference_overlap_baseline_acc": 0.625
+  },
+  "WEATHER_FORECAST_VERIFY": {
+    "n_heldout": 12,
+    "length_baseline_acc": 0.5,
+    "reference_overlap_baseline_acc": 0.5
+  }
+}

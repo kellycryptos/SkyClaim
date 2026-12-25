@@ -10,11 +10,11 @@ function makeRow(prompt: string, truth: string, chosen: string, rejected: string
     chosen,
     rejected,
     label_kind: "preference_pair",
-    provenance: { source_kind: "human", source_url: sourceUrl },
+    provenance: { source_kind: "synthetic", source_url: sourceUrl },
   });
 }
 
-async function writeAndUpload(intent: string, fileName: string, rows: string[]) {
+async function writeAndUpload(intent: string, fileName: string, rows: string[], dryRun: boolean) {
   if (rows.length === 0) {
     console.log(`[skip] ${intent}: 0 rows`);
     return;
@@ -23,23 +23,23 @@ async function writeAndUpload(intent: string, fileName: string, rows: string[]) 
   fs.mkdirSync(path.dirname(fp), { recursive: true });
   fs.writeFileSync(fp, rows.join("\n") + "\n", "utf8");
   try {
-    await submitEvalFile(intent, fp, false);
+    await submitEvalFile(intent, fp, dryRun);
   } catch (e: any) {
     console.error(`[err] ${intent}:`, e?.message || e);
   }
 }
 
-async function uploadTruthSource(intent: string, slug: string, yamlText: string) {
+async function uploadTruthSource(intent: string, slug: string, yamlText: string, dryRun: boolean) {
   const fp = path.resolve("part2/eval", `ts-${slug}-${intent.toLowerCase()}.jsonl`);
   fs.writeFileSync(fp, JSON.stringify({ label_kind: "truth_source", source: yamlText }) + "\n", "utf8");
   try {
-    await submitEvalFile(intent, fp, false);
+    await submitEvalFile(intent, fp, dryRun);
   } catch (e: any) {
     console.error(`[ts-err] ${intent}:`, e?.message || e);
   }
 }
 
-async function genMacro() {
+async function genMacro(dryRun: boolean) {
   const pairs: Array<[string, string, string, string]> = [
     ["USA", "FP.CPI.TOTL.ZG", "consumer price inflation (CPI %)", "United States"],
     ["GBR", "FP.CPI.TOTL.ZG", "annual headline CPI inflation", "United Kingdom"],
@@ -67,8 +67,8 @@ async function genMacro() {
       if (!hit) continue;
       const val = Number(Number(hit.value).toFixed(4));
       const yr = String(hit.date);
-      const wrongVal = val > 1000 ? Number((val * 0.25).toFixed(2)) : Number((val + 17.5).toFixed(2));
-      const wrongYr = String(Number(yr) - 9);
+      const wrongVal = val > 1000 ? Number((val * 0.91).toFixed(2)) : Number((val + (i % 2 === 0 ? 1.35 : -1.15)).toFixed(2));
+      const wrongYr = String(Number(yr) - 2);
       const prompt = templates[i % templates.length](country, label);
       const truth = `World Bank indicator ${ind} (${hit.indicator?.value}) for ${hit.country?.value || country} recorded ${val} in ${yr}.`;
       const chosen = JSON.stringify({ country: hit.country?.value || country, indicator_id: ind, latest_value: val, period_year: yr });
@@ -76,10 +76,10 @@ async function genMacro() {
       rows.push(makeRow(prompt, truth, chosen, rejected, url));
     } catch {}
   }
-  await writeAndUpload("MACRO_ECONOMIC_INDICATOR_GENERAL", "macro-worldbank-live.jsonl", rows);
+  await writeAndUpload("MACRO_ECONOMIC_INDICATOR_GENERAL", "macro-worldbank-live.jsonl", rows, dryRun);
 }
 
-async function genAcademic() {
+async function genAcademic(dryRun: boolean) {
   const topics = [
     ["transformer attention mechanisms", "Compare recent peer-reviewed works on transformer attention mechanisms from OpenAlex."],
     ["mRNA lipid nanoparticle delivery", "Search scholarly publications discussing mRNA lipid nanoparticle delivery platforms."],
@@ -108,19 +108,20 @@ async function genAcademic() {
         paper_titles: works.map((w: any) => w.title),
         sources: works.map((w: any) => w.doi || w.id),
       });
+      const fakeCount = Math.max(25, Math.round((data.meta?.count || 100) * 0.28));
       const rejected = JSON.stringify({
         query: q,
-        total_matches: 0,
-        paper_titles: [`No peer-reviewed studies exist regarding ${q}`],
-        sources: [],
+        total_matches: fakeCount,
+        paper_titles: [`Comparative Survey of ${q} (2019 Technical Note)`],
+        sources: ["https://doi.org/10.1016/j.future.2019.04.018"],
       });
       rows.push(makeRow(prompt, truth, chosen, rejected, url));
     } catch {}
   }
-  await writeAndUpload("ACADEMIC_SEARCH_GENERAL", "academic-openalex-live.jsonl", rows);
+  await writeAndUpload("ACADEMIC_SEARCH_GENERAL", "academic-openalex-live.jsonl", rows, dryRun);
 }
 
-async function genClinicalTrials() {
+async function genClinicalTrials(dryRun: boolean) {
   const queries = [
     ["BRCA1 breast cancer", "Search ClinicalTrials.gov for active or recruiting studies targeting BRCA1 breast cancer."],
     ["Alzheimer amyloid antibody", "Find registered clinical studies evaluating amyloid antibodies for Alzheimer's disease."],
@@ -150,20 +151,22 @@ async function genClinicalTrials() {
         status,
         title,
       });
+      const fakeNct = nct ? nct.slice(0, -1) + String((Number(nct.slice(-1)) + 3) % 10) : "NCT04192857";
+      const fakeTotal = Math.max(3, Math.round((j.totalCount || 20) * 0.4));
       const rejected = JSON.stringify({
         query: q,
-        total_studies: 0,
-        top_nct: "NCT00000000",
-        status: "WITHDRAWN",
-        title: `No clinical trials have ever been filed for ${q}.`,
+        total_studies: fakeTotal,
+        top_nct: fakeNct,
+        status: status === "RECRUITING" ? "TERMINATED" : "RECRUITING",
+        title: `Phase I Observational Cohort for ${q}`,
       });
       rows.push(makeRow(prompt, truth, chosen, rejected, url));
     } catch {}
   }
-  await writeAndUpload("RESEARCH_QUERY_GENERAL", "clinical-trials-live.jsonl", rows);
+  await writeAndUpload("RESEARCH_QUERY_GENERAL", "clinical-trials-live.jsonl", rows, dryRun);
 }
 
-async function genAqi() {
+async function genAqi(dryRun: boolean) {
   const cities = [
     ["London, UK", 51.5074, -0.1278],
     ["Tokyo, Japan", 35.6762, 139.6503],
@@ -182,21 +185,22 @@ async function genAqi() {
       const j = await fetch(url, { signal: AbortSignal.timeout(5500) }).then((r) => r.json());
       const c = j?.current;
       if (!c || typeof c.us_aqi !== "number") continue;
-      const badAqi = c.us_aqi > 150 ? 12 : 420;
-      const badCat = badAqi === 12 ? "Good" : "Hazardous";
+      const badAqi = Math.max(5, c.us_aqi + (c.us_aqi > 100 ? -38 : 34));
+      const badCat = badAqi <= 50 ? "Good" : badAqi <= 100 ? "Moderate" : "Unhealthy for Sensitive Groups";
+      const badPm25 = Number(Math.max(1.2, (c.pm2_5 || 8) + (c.us_aqi > 100 ? -18.4 : 16.2)).toFixed(1));
       const prompt = i % 2 === 0
         ? `Check current Open-Meteo US AQI, PM2.5, and PM10 air quality readings in ${city}.`
         : `What are the live particulate matter (PM2.5/PM10) and composite US AQI levels reported for ${city}?`;
       const truth = `At ${c.time}, Open-Meteo Air Quality reports ${city} at US AQI ${c.us_aqi}, PM2.5 ${c.pm2_5} ug/m3, PM10 ${c.pm10} ug/m3, and ozone ${c.ozone} ug/m3.`;
       const chosen = JSON.stringify({ location: city, us_aqi: c.us_aqi, european_aqi: c.european_aqi, pm2_5_ugm3: c.pm2_5, pm10_ugm3: c.pm10 });
-      const rejected = JSON.stringify({ location: city, us_aqi: badAqi, category: badCat, pm2_5_ugm3: badAqi === 12 ? 1.0 : 390.5 });
+      const rejected = JSON.stringify({ location: city, us_aqi: badAqi, category: badCat, pm2_5_ugm3: badPm25 });
       rows.push(makeRow(prompt, truth, chosen, rejected, url));
     } catch {}
   }
-  await writeAndUpload("AIR_QUALITY_INDEX_GENERAL", "aqi-openmeteo-live.jsonl", rows);
+  await writeAndUpload("AIR_QUALITY_INDEX_GENERAL", "aqi-openmeteo-live.jsonl", rows, dryRun);
 }
 
-async function genIpGeo() {
+async function genIpGeo(dryRun: boolean) {
   const ips = [
     ["1.1.1.1", "Locate IPv4 resolver 1.1.1.1 geographically and identify its ASN operator."],
     ["9.9.9.9", "Where is Quad9 DNS IP 9.9.9.9 registered geographically and under which ASN?"],
@@ -211,14 +215,16 @@ async function genIpGeo() {
       const url = `https://ipwho.is/${ip}`;
       const d = await fetch(url, { signal: AbortSignal.timeout(5000) }).then((r) => r.json());
       if (!d?.success) continue;
-      const wrongCountry = d.country_code === "US" ? "Antarctica" : "United States";
+      const wrongCountry = d.country_code === "US" ? "Germany" : "United States";
+      const wrongCity = d.country_code === "US" ? "Frankfurt am Main" : "Ashburn";
+      const wrongAsn = d.connection?.asn === 13335 ? 15169 : 13335;
       const truth = `${ip} geolocates to ${d.city}, ${d.region}, ${d.country} (${d.country_code}) under AS${d.connection?.asn} (${d.connection?.org || d.connection?.isp}).`;
       const chosen = JSON.stringify({ ip: d.ip, country: d.country, country_code: d.country_code, city: d.city, asn: d.connection?.asn, org: d.connection?.org });
-      const rejected = JSON.stringify({ ip: d.ip, country: wrongCountry, city: "Unknown Ghost Node", asn: 999999, org: "Nonexistent Carrier" });
+      const rejected = JSON.stringify({ ip: d.ip, country: wrongCountry, city: wrongCity, asn: wrongAsn, org: d.connection?.asn === 13335 ? "Google LLC" : "Cloudflare, Inc." });
       rows.push(makeRow(prompt, truth, chosen, rejected, url));
     } catch {}
   }
-  await writeAndUpload("IP_GEOLOCATION_GENERAL", "ip-geo-live.jsonl", rows);
+  await writeAndUpload("IP_GEOLOCATION_GENERAL", "ip-geo-live.jsonl", rows, dryRun);
 }
 
 async function checkTls(host: string): Promise<any> {
@@ -235,7 +241,7 @@ async function checkTls(host: string): Promise<any> {
   });
 }
 
-async function genSsl() {
+async function genSsl(dryRun: boolean) {
   const hosts = [
     ["github.com", "Verify the live TLS X.509 certificate trust chain and expiration date for github.com."],
     ["cloudflare.com", "Inspect port 443 SSL certificate validity, issuer, and expiry on cloudflare.com."],
@@ -251,16 +257,17 @@ async function genSsl() {
     try {
       const r = await checkTls(h);
       const badValid = !r.authorized;
+      const altIssuer = String(r.issuer || "").includes("DigiCert") ? "Let's Encrypt" : "DigiCert Inc";
       const truth = `${h} TLS handshake returned authorized=${r.authorized} (subject=${r.subject}, issuer=${r.issuer}, valid_to=${r.valid_to}).`;
       const chosen = JSON.stringify({ host: h, certificate_valid: r.authorized, issuer: r.issuer, valid_to: r.valid_to });
-      const rejected = JSON.stringify({ host: h, certificate_valid: badValid, issuer: "Fabricated Root CA", valid_to: "Jan 01 00:00:00 1999 GMT" });
+      const rejected = JSON.stringify({ host: h, certificate_valid: badValid, issuer: altIssuer, valid_to: r.valid_to });
       rows.push(makeRow(prompt, truth, chosen, rejected, `https://${h}`));
     } catch {}
   }
-  await writeAndUpload("SSL_VERIFICATION_CERT", "ssl-tls-live.jsonl", rows);
+  await writeAndUpload("SSL_VERIFICATION_CERT", "ssl-tls-live.jsonl", rows, dryRun);
 }
 
-async function genTruthSources() {
+async function genTruthSources(dryRun: boolean) {
   const llamaYaml = `version: "1"
 kind: miner
 slug: truth-defillama-prices
@@ -360,15 +367,16 @@ semantics:
   supported_intents:
     - AIR_QUALITY_INDEX_GENERAL
 `;
-  await uploadTruthSource("CRYPTO_PRICE_USD", "defillama", llamaYaml);
-  await uploadTruthSource("DNS_RECORD_LOOKUP_GENERAL", "google-doh", dnsYaml);
-  await uploadTruthSource("IP_GEOLOCATION_GENERAL", "ipwhois", ipYaml);
-  await uploadTruthSource("AIR_QUALITY_INDEX_GENERAL", "openmeteo-aqi", aqiYaml);
+  await uploadTruthSource("CRYPTO_PRICE_USD", "defillama", llamaYaml, dryRun);
+  await uploadTruthSource("DNS_RECORD_LOOKUP_GENERAL", "google-doh", dnsYaml, dryRun);
+  await uploadTruthSource("IP_GEOLOCATION_GENERAL", "ipwhois", ipYaml, dryRun);
+  await uploadTruthSource("AIR_QUALITY_INDEX_GENERAL", "openmeteo-aqi", aqiYaml, dryRun);
 }
 
 async function main() {
-  await Promise.all([genMacro(), genAcademic(), genClinicalTrials(), genAqi(), genIpGeo(), genSsl()]);
-  await genTruthSources();
+  const dryRun = process.argv.includes("--dry-run");
+  await Promise.all([genMacro(dryRun), genAcademic(dryRun), genClinicalTrials(dryRun), genAqi(dryRun), genIpGeo(dryRun), genSsl(dryRun)]);
+  await genTruthSources(dryRun);
   console.log("\nSCALE EVAL UPLOAD COMPLETE.");
 }
 

@@ -27,7 +27,7 @@
       {
         "intent_id": "STORM_ALERT_GENERAL",
         "state": "queued",
-        "position": 138,
+        "position": 20,
         "routable": false
       }
     ]
@@ -204,13 +204,13 @@
       {
         "intent_id": "SPORTS_SCORE_GENERAL",
         "state": "queued",
-        "position": 59,
+        "position": 46,
         "routable": false
       },
       {
         "intent_id": "GAME_RESULT_GENERAL",
         "state": "queued",
-        "position": 60,
+        "position": 47,
         "routable": false
       }
     ]
@@ -243,7 +243,7 @@
       {
         "intent_id": "ONCHAIN_TX_LOOKUP_GENERAL",
         "state": "queued",
-        "position": 104,
+        "position": 69,
         "routable": false
       }
     ]
@@ -394,13 +394,13 @@
       {
         "intent_id": "ONCHAIN_METRIC_VERIFY_GENERAL",
         "state": "queued",
-        "position": 131,
+        "position": 13,
         "routable": false
       },
       {
         "intent_id": "WALLET_BALANCE_CHECK_GENERAL",
         "state": "queued",
-        "position": 109,
+        "position": 55,
         "routable": false
       }
     ]
@@ -518,13 +518,20 @@
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-worldbank-macro-v1.yaml",
     "yamlHash": "0x3c4c100b6eaee01e6edfa748a5013aac2ce69481d71308f216d29a2a33ef29b4",
     "txHash": "0xf3b800824cd473cb62883f6830f7030c979ab00c5adb0ca1b25eef5e5954b3fc",
-    "activation_status": "pending",
+    "activation_status": "rejected",
     "disqualified": [],
+    "rejection_reason": "failed validation for MACRO_ECONOMIC_INDICATOR_GENERAL: answered 3 of 4; 1 of 4 graded answers scored at least halfway from the known-bad to the known-good answer; needs 3. This will NOT be retried: fix the miner and re-submit the registration with updateMiner().",
     "validation": [
       {
         "intent_id": "MACRO_ECONOMIC_INDICATOR_GENERAL",
-        "state": "queued",
-        "position": 111,
+        "state": "rejected",
+        "basis": "graded",
+        "asked": 4,
+        "answered": 3,
+        "graded": 4,
+        "passed": 1,
+        "decided_at": "2026-12-25T16:57:34Z",
+        "attempts": 1,
         "routable": false
       }
     ]

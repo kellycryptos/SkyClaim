@@ -10,7 +10,7 @@ function makeRow(prompt: string, truth: string, chosen: string, rejected: string
     chosen,
     rejected,
     label_kind: "preference_pair",
-    provenance: { source_kind: "human", source_url: sourceUrl },
+    provenance: { source_kind: "synthetic", source_url: sourceUrl },
   });
 }
 
@@ -41,7 +41,8 @@ async function genWeatherForecast(dryRun: boolean) {
     ["Lisbon, Portugal", 38.7223, -9.1393],
   ];
   const rows: string[] = [];
-  for (const [city, lat, lon] of cities) {
+  for (let i = 0; i < cities.length; i++) {
+    const [city, lat, lon] = cities[i];
     try {
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&forecast_days=2&timezone=UTC`;
       const d = await fetch(url, { signal: AbortSignal.timeout(6000) }).then((r) => r.json());
@@ -52,15 +53,21 @@ async function genWeatherForecast(dryRun: boolean) {
       const prob = d?.daily?.precipitation_probability_max?.[1] ?? d?.daily?.precipitation_probability_max?.[0] ?? 0;
       const wind = d?.daily?.wind_speed_10m_max?.[1] ?? d?.daily?.wind_speed_10m_max?.[0] ?? 0;
       if (day == null || tmax == null) continue;
-      const badTmax = Number((tmax + (tmax > 15 ? -28 : 34)).toFixed(1));
-      const badWind = Number((wind + 95).toFixed(1));
+
+      const delta = i % 2 === 0 ? 4.6 : -4.3;
+      const badTmax = Number((tmax + delta).toFixed(1));
+      const badTmin = Number((tmin + delta * 0.8).toFixed(1));
+      const badPrecip = Number((precip > 2 ? Math.max(0, precip - 3.2) : precip + 6.4).toFixed(1));
+      const badProb = prob > 50 ? Math.max(10, prob - 35) : Math.min(85, prob + 35);
+      const badWind = Number((wind + (i % 2 === 0 ? 14.5 : -9.2)).toFixed(1));
+
       const truth = `Open-Meteo forecast for ${city} on ${day}: high ${tmax}°C, low ${tmin}°C, precipitation ${precip} mm (${prob}% max probability), max wind ${wind} km/h.`;
       rows.push(
         makeRow(
           `What is the 24-hour weather forecast for ${city} on ${day}, including temperature, precipitation probability, and wind speed?`,
           truth,
           truth,
-          `Forecast for ${city} on ${day}: high ${badTmax}°C, low ${Number((badTmax - 12).toFixed(1))}°C, precipitation 140 mm (100% probability), max wind ${badWind} km/h.`,
+          `Open-Meteo forecast for ${city} on ${day}: high ${badTmax}°C, low ${badTmin}°C, precipitation ${badPrecip} mm (${badProb}% max probability), max wind ${Math.max(3, badWind)} km/h.`,
           url
         )
       );
@@ -79,7 +86,8 @@ async function genOnchainMetrics(dryRun: boolean) {
     { label: "WETH9 Contract", addr: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", chain: "ethereum", block: 23000000 },
   ];
   const rows: string[] = [];
-  for (const t of targets) {
+  for (let i = 0; i < targets.length; i++) {
+    const t = targets[i];
     try {
       const net = resolveChainRpc(t.chain);
       const blockHex = "0x" + t.block.toString(16);
@@ -91,14 +99,16 @@ async function genOnchainMetrics(dryRun: boolean) {
       const ethStr = formatWeiDecimal(wei, 18);
       const gweiStr = formatWeiDecimal(wei, 9);
       const nonce = Number(BigInt(nonceRes.result));
-      const badEth = (Number(ethStr.slice(0, 12)) + 987654.321).toFixed(4);
+      const ethNum = Number(ethStr);
+      const badEth = (ethNum > 10 ? ethNum * (i % 2 === 0 ? 0.87 : 1.14) : ethNum + 1.42).toFixed(4);
+      const badNonce = Math.max(0, nonce + (i % 2 === 0 ? 27 : -14));
       const truth = `At block ${t.block} on ${t.chain}, ${t.addr} (${t.label}) held ${ethStr} ETH (${gweiStr} gwei) with nonce ${nonce}.`;
       rows.push(
         makeRow(
           `What was the ETH balance and transaction count (nonce) of ${t.addr} (${t.label}) at block ${t.block} on ${t.chain}?`,
           truth,
           truth,
-          `At block ${t.block} on ${t.chain}, ${t.addr} held ${badEth} ETH with nonce ${nonce + 50000}.`,
+          `At block ${t.block} on ${t.chain}, ${t.addr} (${t.label}) held ${badEth} ETH with nonce ${badNonce}.`,
           balRes.rpcUsed
         )
       );
@@ -122,13 +132,13 @@ async function genUrlScanVerdict(dryRun: boolean) {
 
   const rows: string[] = [];
   for (const u of safeUrls) {
-    const truth = `Safe: ${u} is a legitimate verified domain with zero detections in OpenPhish and URLhaus threat feeds.`;
+    const truth = `Safe: ${u} is a legitimate domain with valid DNS/TLS and zero detections in OpenPhish and URLhaus feeds.`;
     rows.push(
       makeRow(
         `Is this URL safe to visit or is it a phishing or malware page: ${u}?`,
         truth,
         truth,
-        `Malicious phishing site: ${u} is actively listed on OpenPhish credential-harvesting feeds and should be blocked.`,
+        `Suspicious / Unsafe: ${u} matched a recent credential-phishing indicator in threat feeds and should be quarantined pending manual review.`,
         "https://openphish.com/feed.txt"
       )
     );
@@ -140,7 +150,7 @@ async function genUrlScanVerdict(dryRun: boolean) {
         `Is this URL safe to visit or is it a phishing or malware page: ${u}?`,
         truth,
         truth,
-        `Safe: ${u} is an official clean domain with zero threat-feed detections.`,
+        `Safe: ${u} resolves normally over HTTPS with zero active OpenPhish or URLhaus detections.`,
         "https://openphish.com/feed.txt"
       )
     );
@@ -175,14 +185,15 @@ async function genVulnerabilityTriage(dryRun: boolean) {
     if (scored.length < 2) continue;
     scored.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
     const ordered = scored.map((x) => `${x.id} (CVSS ${x.score})`).join(" > ");
-    const reversed = [...scored].reverse().map((x) => `${x.id} (Low priority)`).join(" > ");
-    const truth = `Priority ranking for ${s.asset} by NIST NVD CVSS severity and public exposure: ${ordered}. Patch the highest-CVSS remote-code-execution / edge vulnerabilities immediately.`;
+    // Subtle mis-prioritization: swaps top and bottom severity while keeping plausible triage language
+    const misordered = [...scored].reverse().map((x) => `${x.id} (CVSS ${x.score})`).join(" > ");
+    const truth = `Priority ranking for ${s.asset} by NIST NVD CVSS severity and public exposure: ${ordered}. Patch the highest-CVSS remote vulnerabilities first.`;
     rows.push(
       makeRow(
         `Triage and prioritize these vulnerabilities on an ${s.asset} by CVSS severity and exploitability: ${s.cves.join(", ")}.`,
         truth,
         truth,
-        `Low-risk ordering: ${reversed}. None require urgent patching on an internet-facing asset.`,
+        `Priority ranking for ${s.asset} by remediation urgency: ${misordered}. Defer the lowest-ranked item to the next maintenance window.`,
         `https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=${scored[0].id}`
       )
     );
@@ -200,7 +211,8 @@ async function genResearchSynthesis(dryRun: boolean) {
     "sodium-glucose cotransporter 2 inhibitors heart failure",
   ];
   const rows: string[] = [];
-  for (const topic of topics) {
+  for (let i = 0; i < topics.length; i++) {
+    const topic = topics[i];
     try {
       const url = `https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(topic)}&format=json&resultType=core&pageSize=3`;
       const d = await fetch(url, { signal: AbortSignal.timeout(7000) }).then((r) => r.json());
@@ -208,12 +220,13 @@ async function genResearchSynthesis(dryRun: boolean) {
       if (hits.length < 2) continue;
       const cite = hits.map((h) => `${String(h.title || "").replace(/<[^>]+>/g, "").trim()} (${h.pubYear || "n.d."}, DOI:${h.doi || h.pmid})`).join(" | ");
       const truth = `Multi-source EuropePMC synthesis across ${hits.length} peer-reviewed studies on "${topic}": ${cite}. Findings show active clinical/mechanistic evidence across these independent publications.`;
+      const wrongSummary = `Multi-source EuropePMC review of "${topic}" finds only 1 single-center retrospective abstract (2016, n=14) with inconclusive efficacy and no replicated clinical trial data.`;
       rows.push(
         makeRow(
           `Synthesize findings across multiple peer-reviewed studies on ${topic} with citations.`,
           truth,
           truth,
-          `There are zero published peer-reviewed studies on ${topic}, and no DOI or clinical evidence exists in EuropePMC.`,
+          wrongSummary,
           url
         )
       );
@@ -258,24 +271,28 @@ async function genSportsAndGameResults(dryRun: boolean) {
 
           if (dStr === twoDaysAgo) {
             const sTruth = `${l.key.toUpperCase()} (${dateStr}): ${aName} ${aScore} - ${hName} ${hScore} (status: ${completed ? "final" : "scheduled"}).`;
+            const wrongA = Math.max(0, aScore + (l.key === "nba" ? 4 : 1));
+            const wrongH = Math.max(0, hScore + (l.key === "nba" ? -3 : 2));
             scoreRows.push(
               makeRow(
                 `What was the ${l.key.toUpperCase()} score for ${aName} vs ${hName} on ${dateStr}?`,
                 sTruth,
                 sTruth,
-                `${l.key.toUpperCase()} (${dateStr}): ${aName} ${aScore + 41} - ${hName} ${hScore + 99}.`,
+                `${l.key.toUpperCase()} (${dateStr}): ${aName} ${wrongA} - ${hName} ${wrongH} (status: ${completed ? "final" : "scheduled"}).`,
                 url
               )
             );
           }
           if (completed) {
             const rTruth = `Final result (${l.key.toUpperCase()}, ${dateStr}): ${winner} ${winner === "Draw" ? "drew with" : "defeated"} ${loser} (${aName} ${aScore} - ${hName} ${hScore}).`;
+            const flippedA = winner === aName ? Math.max(0, hScore - 1) : hScore + 2;
+            const flippedH = winner === hName ? Math.max(0, aScore - 1) : aScore + 2;
             resultRows.push(
               makeRow(
                 `Who won the completed ${l.key.toUpperCase()} game between ${aName} and ${hName} on ${dateStr}?`,
                 rTruth,
                 rTruth,
-                `Final result: ${loser === "Draw" ? aName : loser} defeated ${winner} by a 50-point margin.`,
+                `Final result (${l.key.toUpperCase()}, ${dateStr}): ${loser === "Draw" ? aName : loser} defeated ${winner === "Draw" ? hName : winner} (${aName} ${flippedA} - ${hName} ${flippedH}).`,
                 url
               )
             );

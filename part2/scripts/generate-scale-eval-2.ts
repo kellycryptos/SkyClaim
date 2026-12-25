@@ -9,17 +9,17 @@ function makeRow(prompt: string, truth: string, chosen: string, rejected: string
     chosen,
     rejected,
     label_kind: "preference_pair",
-    provenance: { source_kind: "human", source_url: sourceUrl },
+    provenance: { source_kind: "synthetic", source_url: sourceUrl },
   });
 }
 
-async function writeAndUpload(intent: string, fileName: string, rows: string[]) {
+async function writeAndUpload(intent: string, fileName: string, rows: string[], dryRun: boolean) {
   if (rows.length === 0) return;
   const fp = path.resolve("part2/eval", fileName);
   fs.mkdirSync(path.dirname(fp), { recursive: true });
   fs.writeFileSync(fp, rows.join("\n") + "\n", "utf8");
   try {
-    await submitEvalFile(intent, fp, false);
+    await submitEvalFile(intent, fp, dryRun);
   } catch (e: any) {
     console.error(`[err] ${intent}:`, e?.message || e);
   }
@@ -37,7 +37,7 @@ async function rpc(url: string, method: string, params: any[]) {
   return j.result;
 }
 
-async function genGasAndTxAndWallet() {
+async function genGasAndTxAndWallet(dryRun: boolean) {
   const chains: Array<[string, string, string]> = [
     ["ethereum", "https://ethereum-rpc.publicnode.com", "Ethereum Mainnet"],
     ["base", "https://base-rpc.publicnode.com", "Base"],
@@ -64,14 +64,14 @@ async function genGasAndTxAndWallet() {
       ]);
       const gasGwei = Number((Number(BigInt(gasHex) / BigInt(1_000_000)) / 1000).toFixed(4));
       const blkNum = Number(BigInt(blockObj.number));
-      const fakeGas = gasGwei > 50 ? 0.001 : Number((gasGwei + 420.5).toFixed(2));
+      const fakeGas = Number((gasGwei * (i % 2 === 0 ? 1.48 : 0.62)).toFixed(4));
       const truth = `On ${label} at block ${blkNum}, the current RPC gas price is ${gasGwei} gwei.`;
       gasRows.push(
         makeRow(
           gasPrompts[i % gasPrompts.length](label),
           truth,
           JSON.stringify({ chain: key, block_number: blkNum, gas_price_gwei: gasGwei }),
-          JSON.stringify({ chain: key, block_number: Math.max(1, blkNum - 850000), gas_price_gwei: fakeGas }),
+          JSON.stringify({ chain: key, block_number: Math.max(1, blkNum - 120), gas_price_gwei: fakeGas }),
           url
         )
       );
@@ -91,7 +91,7 @@ async function genGasAndTxAndWallet() {
             `Inspect ${label} transaction ${h} and report its execution status, block number, sender, recipient, and gas consumed.`,
             `Transaction ${h} on ${label} executed in block ${blkNum} with status=${status}, from ${tx.from} to ${tx.to || "contract_creation"}, using ${gasUsed} gas.`,
             JSON.stringify({ tx_hash: h, chain: key, status, block_number: blkNum, from: tx.from, to: tx.to, gas_used: gasUsed }),
-            JSON.stringify({ tx_hash: h, chain: key, status: wrongStatus, block_number: blkNum - 9000, from: tx.to, to: tx.from, gas_used: gasUsed + 950000 }),
+            JSON.stringify({ tx_hash: h, chain: key, status: wrongStatus, block_number: blkNum - 15, from: tx.from, to: tx.to, gas_used: Math.max(21000, gasUsed + 4200) }),
             url
           )
         );
@@ -119,24 +119,26 @@ async function genGasAndTxAndWallet() {
       const gwei = Number(wei / BigInt(1_000_000_000)) + Number(wei % BigInt(1_000_000_000)) / 1e9;
       const eth = Number((gwei / 1e9).toFixed(6));
       const nonce = Number(BigInt(nonceHex));
+      const wrongEth = eth > 0.1 ? Number((eth * (i % 2 === 0 ? 0.84 : 1.18)).toFixed(6)) : Number((eth + 0.45).toFixed(6));
+      const wrongNonce = Math.max(0, nonce + (i % 2 === 0 ? 14 : -9));
       walletRows.push(
         makeRow(
           `Query ${label} (${addr}) on ${chain} for its current native ETH balance and transaction nonce.`,
           `On ${chain}, address ${addr} currently holds ${eth} native ETH (${gwei.toFixed(2)} gwei) with nonce/tx_count ${nonce}.`,
           JSON.stringify({ address: addr, chain, balance_eth: eth, balance_gwei: Number(gwei.toFixed(4)), tx_count: nonce }),
-          JSON.stringify({ address: addr, chain, balance_eth: eth > 1 ? 0 : 9876.54, tx_count: nonce + 99999 }),
+          JSON.stringify({ address: addr, chain, balance_eth: wrongEth, tx_count: wrongNonce }),
           url
         )
       );
     } catch {}
   }
 
-  await writeAndUpload("GAS_PRICE_GENERAL", "gas-rpc-live.jsonl", gasRows);
-  await writeAndUpload("ONCHAIN_TX_LOOKUP_GENERAL", "tx-rpc-live.jsonl", txRows);
-  await writeAndUpload("WALLET_BALANCE_CHECK_GENERAL", "wallet-rpc-live.jsonl", walletRows);
+  await writeAndUpload("GAS_PRICE_GENERAL", "gas-rpc-live.jsonl", gasRows, dryRun);
+  await writeAndUpload("ONCHAIN_TX_LOOKUP_GENERAL", "tx-rpc-live.jsonl", txRows, dryRun);
+  await writeAndUpload("WALLET_BALANCE_CHECK_GENERAL", "wallet-rpc-live.jsonl", walletRows, dryRun);
 }
 
-async function genUrlSafeAndStorm() {
+async function genUrlSafeAndStorm(dryRun: boolean) {
   const safeDomains = [
     ["https://www.nist.gov/cybersecurity", "Evaluate whether NIST's official cybersecurity URL https://www.nist.gov/cybersecurity is safe or listed on live phishing feeds."],
     ["https://github.com/telegraphprotocol/bounties", "Scan https://github.com/telegraphprotocol/bounties against OpenPhish and DNS A-record checks."],
@@ -173,7 +175,7 @@ async function genUrlSafeAndStorm() {
       )
     );
   }
-  await writeAndUpload("URL_SAFE_GENERAL", "url-openphish-live.jsonl", urlRows);
+  await writeAndUpload("URL_SAFE_GENERAL", "url-openphish-live.jsonl", urlRows, dryRun);
 
   const cities: Array<[string, number, number]> = [
     ["Miami, Florida", 25.7617, -80.1918],
@@ -207,16 +209,16 @@ async function genUrlSafeAndStorm() {
           prompt,
           truth,
           JSON.stringify({ location: name, storm_alert_active: active, alert_count: alerts.length, wind_gusts_kmh: gust }),
-          JSON.stringify({ location: name, storm_alert_active: !active, alert_count: active ? 0 : 4, wind_gusts_kmh: active ? 2 : 145 }),
+          JSON.stringify({ location: name, storm_alert_active: !active, alert_count: active ? 0 : 1, wind_gusts_kmh: active ? Math.max(8, Math.round(gust * 0.45)) : Math.max(68, Math.round(gust + 38)) }),
           nwsUrl
         )
       );
     } catch {}
   }
-  await writeAndUpload("STORM_ALERT_GENERAL", "storm-nws-live.jsonl", stormRows);
+  await writeAndUpload("STORM_ALERT_GENERAL", "storm-nws-live.jsonl", stormRows, dryRun);
 }
 
-async function genCveDistinctAndContracts() {
+async function genCveDistinctAndContracts(dryRun: boolean) {
   const cves: Array<[string, string]> = [
     ["CVE-2023-27997", "What CVSS v3 score and severity did NIST NVD assign to Fortinet SSL-VPN vulnerability CVE-2023-27997?"],
     ["CVE-2023-34362", "Look up MOVEit Transfer SQL injection CVE-2023-34362 in NVD for its base score and summary."],
@@ -238,25 +240,26 @@ async function genCveDistinctAndContracts() {
       const score = Number(cvss.baseScore);
       const sev = String(cvss.baseSeverity || "HIGH").toUpperCase();
       const desc = ((v.descriptions || []).find((d: any) => d.lang === "en")?.value || "").replace(/\s+/g, " ").slice(0, 260);
-      const wrongScore = score >= 8 ? 2.6 : 9.9;
-      const wrongSev = score >= 8 ? "LOW" : "CRITICAL";
+      const wrongScore = score >= 9.0 ? Number((score - 1.6).toFixed(1)) : Number((score - 1.3).toFixed(1));
+      const wrongSev = wrongScore >= 9.0 ? "CRITICAL" : wrongScore >= 7.0 ? "HIGH" : "MEDIUM";
       cveRows.push(
         makeRow(
           prompt,
           `NIST NVD scores ${id} at ${score} (${sev}). Description: ${desc}`,
           JSON.stringify({ cve_id: id, cvss_score: score, severity: sev, description: desc }),
-          JSON.stringify({ cve_id: id, cvss_score: wrongScore, severity: wrongSev, description: `${id} affects legacy offline printers only and requires physical BIOS access.` }),
+          JSON.stringify({ cve_id: id, cvss_score: wrongScore, severity: wrongSev === sev ? (sev === "CRITICAL" ? "HIGH" : "MEDIUM") : wrongSev, description: `${id} requires authenticated administrative session access prior to exploitation.` }),
           url
         )
       );
       await new Promise((r) => setTimeout(r, 650));
     } catch {}
   }
-  await writeAndUpload("CVE_LOOKUP_CVSS", "cve-nvd-distinct-live.jsonl", cveRows);
+  await writeAndUpload("CVE_LOOKUP_CVSS", "cve-nvd-distinct-live.jsonl", cveRows, dryRun);
 }
 
 async function main() {
-  await Promise.all([genGasAndTxAndWallet(), genUrlSafeAndStorm(), genCveDistinctAndContracts()]);
+  const dryRun = process.argv.includes("--dry-run");
+  await Promise.all([genGasAndTxAndWallet(dryRun), genUrlSafeAndStorm(dryRun), genCveDistinctAndContracts(dryRun)]);
   console.log("\nSCALE EVAL BATCH 2 COMPLETE.");
 }
 

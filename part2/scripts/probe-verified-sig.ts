@@ -83,7 +83,7 @@ async function main() {
       rejected: r.rejected,
       label_kind: "preference_pair",
       provenance: {
-        source_kind: "human",
+        source_kind: "synthetic",
         source_url: `https://dns.google/resolve?name=github.com&type=A`,
         source_signer: wallet.address,
         source_signature: sig,

@@ -9,33 +9,33 @@ function makeRow(prompt: string, truth: string, chosen: string, rejected: string
     chosen,
     rejected,
     label_kind: "preference_pair",
-    provenance: sourceUrl ? { source_kind: "human", source_url: sourceUrl } : { source_kind: "human" },
+    provenance: sourceUrl ? { source_kind: "synthetic", source_url: sourceUrl } : { source_kind: "synthetic" },
   });
 }
 
-async function writeAndUpload(intent: string, fileName: string, rows: string[]) {
+async function writeAndUpload(intent: string, fileName: string, rows: string[], dryRun: boolean) {
   if (rows.length === 0) return;
   const fp = path.resolve("part2/eval", fileName);
   fs.mkdirSync(path.dirname(fp), { recursive: true });
   fs.writeFileSync(fp, rows.join("\n") + "\n", "utf8");
   try {
-    await submitEvalFile(intent, fp, false);
+    await submitEvalFile(intent, fp, dryRun);
   } catch (e: any) {
     console.error(`[err] ${intent}:`, e?.message || e);
   }
 }
 
-async function uploadTruthSource(intent: string, slug: string, yamlText: string) {
+async function uploadTruthSource(intent: string, slug: string, yamlText: string, dryRun: boolean) {
   const fp = path.resolve("part2/eval", `ts-${slug}-${intent.toLowerCase()}.jsonl`);
   fs.writeFileSync(fp, JSON.stringify({ label_kind: "truth_source", source: yamlText }) + "\n", "utf8");
   try {
-    await submitEvalFile(intent, fp, false);
+    await submitEvalFile(intent, fp, dryRun);
   } catch (e: any) {
     console.error(`[ts-err] ${intent}:`, e?.message || e);
   }
 }
 
-async function genCryptoAndFxAndTemp() {
+async function genCryptoAndFxAndTemp(dryRun: boolean) {
   const coins: Array<[string, string, string]> = [
     ["bitcoin", "BTC", "What is Bitcoin (BTC) trading at in USD on spot feeds right now?"],
     ["ethereum", "ETH", "Quote the current live USD price for Ethereum (ETH)."],
@@ -51,23 +51,24 @@ async function genCryptoAndFxAndTemp() {
   const cryptoRows: string[] = [];
   try {
     const d = await fetch(llamaUrl, { signal: AbortSignal.timeout(5500) }).then((r) => r.json());
-    for (const [id, sym, prompt] of coins) {
+    for (let idx = 0; idx < coins.length; idx++) {
+      const [id, sym, prompt] = coins[idx];
       const c = d?.coins?.[`coingecko:${id}`];
       if (!c || typeof c.price !== "number") continue;
       const p = Number(c.price.toFixed(4));
-      const wrongP = p > 50 ? Number((p * 0.12).toFixed(2)) : Number((p * 9.4).toFixed(2));
+      const wrongP = Number((p * (idx % 2 === 0 ? 0.915 : 1.088)).toFixed(4));
       cryptoRows.push(
         makeRow(
           prompt,
           `DefiLlama prices ${sym} (coingecko:${id}) at $${p} USD (confidence ${c.confidence}, ts ${c.timestamp}).`,
           JSON.stringify({ symbol: sym, price_usd: p, confidence: c.confidence }),
-          JSON.stringify({ symbol: sym, price_usd: wrongP, confidence: 0.1 }),
+          JSON.stringify({ symbol: sym, price_usd: wrongP, confidence: c.confidence }),
           llamaUrl
         )
       );
     }
   } catch {}
-  await writeAndUpload("CRYPTO_PRICE_USD", "crypto-defillama-live.jsonl", cryptoRows);
+  await writeAndUpload("CRYPTO_PRICE_USD", "crypto-defillama-live.jsonl", cryptoRows, dryRun);
 
   const fxPairs: Array<[string, string, number, string]> = [
     ["USD", "EUR", 250, "Convert 250 USD to EUR using the live ECB/open reference rate."],
@@ -84,20 +85,23 @@ async function genCryptoAndFxAndTemp() {
   const cadRows: string[] = [];
   const sekRows: string[] = [];
 
-  for (const [from, to, amt, prompt] of fxPairs) {
+  for (let idx = 0; idx < fxPairs.length; idx++) {
+    const [from, to, amt, prompt] = fxPairs[idx];
     try {
       const url = `https://open.er-api.com/v6/latest/${from}`;
       const d = await fetch(url, { signal: AbortSignal.timeout(5000) }).then((r) => r.json());
       const rate = d?.rates?.[to];
       if (typeof rate !== "number") continue;
       const out = Number((amt * rate).toFixed(4));
-      const badOut = Number((out * 2.75).toFixed(2));
+      const badFactor = idx % 2 === 0 ? 1.062 : 0.941;
+      const badRate = Number((rate * badFactor).toFixed(6));
+      const badOut = Number((amt * badRate).toFixed(4));
       convRows.push(
         makeRow(
           prompt,
           `At rate ${rate} (${from}/${to}), ${amt} ${from} converts to ${out} ${to}.`,
           JSON.stringify({ from_currency: from, to_currency: to, amount: amt, rate, converted_amount: out }),
-          JSON.stringify({ from_currency: from, to_currency: to, amount: amt, rate: Number((rate * 2.75).toFixed(4)), converted_amount: badOut }),
+          JSON.stringify({ from_currency: from, to_currency: to, amount: amt, rate: badRate, converted_amount: badOut }),
           url
         )
       );
@@ -107,7 +111,7 @@ async function genCryptoAndFxAndTemp() {
             `What is the live USD to EUR spot exchange rate right now?`,
             `Live market reference rate: 1 USD = ${rate} EUR.`,
             JSON.stringify({ base: "USD", currency: "EUR", rate }),
-            JSON.stringify({ base: "USD", currency: "EUR", rate: Number((rate * 2.4).toFixed(4)) }),
+            JSON.stringify({ base: "USD", currency: "EUR", rate: Number((rate * 1.058).toFixed(6)) }),
             url
           )
         );
@@ -118,7 +122,7 @@ async function genCryptoAndFxAndTemp() {
             `Quote the current USD/CAD exchange rate.`,
             `Live market reference rate: 1 USD = ${rate} CAD.`,
             JSON.stringify({ base: "USD", currency: "CAD", rate }),
-            JSON.stringify({ base: "USD", currency: "CAD", rate: Number((rate * 2.4).toFixed(4)) }),
+            JSON.stringify({ base: "USD", currency: "CAD", rate: Number((rate * 0.942).toFixed(6)) }),
             url
           )
         );
@@ -129,17 +133,17 @@ async function genCryptoAndFxAndTemp() {
             `Fetch the current USD to SEK exchange rate today.`,
             `Live market reference rate: 1 USD = ${rate} SEK.`,
             JSON.stringify({ base: "USD", currency: "SEK", rate }),
-            JSON.stringify({ base: "USD", currency: "SEK", rate: Number((rate * 0.25).toFixed(4)) }),
+            JSON.stringify({ base: "USD", currency: "SEK", rate: Number((rate * 1.064).toFixed(6)) }),
             url
           )
         );
       }
     } catch {}
   }
-  await writeAndUpload("CURRENCY_EXCHANGE_CONVERT", "fx-convert-live.jsonl", convRows);
-  await writeAndUpload("FX_NOW_EUR", "fx-eur-live.jsonl", eurRows);
-  await writeAndUpload("FX_NOW_CAD", "fx-cad-live.jsonl", cadRows);
-  await writeAndUpload("FX_NOW_SEK", "fx-sek-live.jsonl", sekRows);
+  await writeAndUpload("CURRENCY_EXCHANGE_CONVERT", "fx-convert-live.jsonl", convRows, dryRun);
+  await writeAndUpload("FX_NOW_EUR", "fx-eur-live.jsonl", eurRows, dryRun);
+  await writeAndUpload("FX_NOW_CAD", "fx-cad-live.jsonl", cadRows, dryRun);
+  await writeAndUpload("FX_NOW_SEK", "fx-sek-live.jsonl", sekRows, dryRun);
 
   const cities: Array<[string, number, number]> = [
     ["London, UK", 51.5074, -0.1278],
@@ -159,7 +163,7 @@ async function genCryptoAndFxAndTemp() {
       const j = await fetch(url, { signal: AbortSignal.timeout(5000) }).then((r) => r.json());
       const t = j?.current?.temperature_2m;
       if (typeof t !== "number") continue;
-      const badT = t > 10 ? -28.5 : 44.5;
+      const badT = Number((t + (i % 2 === 0 ? 4.3 : -4.7)).toFixed(1));
       const prompt = i % 2 === 0
         ? `What is the current observed air temperature in ${city} in degrees Celsius?`
         : `Check the live Celsius temperature reading right now in ${city}.`;
@@ -174,10 +178,10 @@ async function genCryptoAndFxAndTemp() {
       );
     } catch {}
   }
-  await writeAndUpload("WEATHER_CHECK_TEMPERATURE", "temp-openmeteo-live.jsonl", tempRows);
+  await writeAndUpload("WEATHER_CHECK_TEMPERATURE", "temp-openmeteo-live.jsonl", tempRows, dryRun);
 }
 
-async function genContractsAndNer() {
+async function genContractsAndNer(dryRun: boolean) {
   const contractCases: Array<[string, string, string, string]> = [
     [
       `Audit obligations and compliance in this MSA clause: "Vendor shall deliver SOC 2 Type II audit attestation within 30 calendar days of each anniversary of January 15, 2026 and encrypt all Customer PII at rest using AES-256." Vendor submitted only a self-assessment questionnaire on March 10, 2026 without AES-256 attestation.`,
@@ -219,7 +223,8 @@ async function genContractsAndNer() {
   await writeAndUpload(
     "CONTRACT_OBLIGATION_AUDIT_GENERAL",
     "contracts-audit-curated.jsonl",
-    contractCases.map(([p, t, c, r]) => makeRow(p, t, c, r, "https://www.lawinsider.com/clause/obligations"))
+    contractCases.map(([p, t, c, r]) => makeRow(p, t, c, r, "https://www.lawinsider.com/clause/obligations")),
+    dryRun
   );
 
   const nerCases: Array<[string, any]> = [
@@ -301,13 +306,18 @@ async function genContractsAndNer() {
     "entity-extraction-curated.jsonl",
     nerCases.map(([prompt, obj]) => {
       const truth = `Extracted entities with exact 0-based UTF-16 character spans: ${obj.entities.map((e: any) => `${e.text} [${e.type}] (${e.start}:${e.end})`).join(", ")}.`;
-      const wrong = obj.entities.map((e: any) => ({ ...e, type: e.type === "PERSON" ? "LOCATION" : "PERSON", start: e.start + 15, end: e.end + 19 }));
+      const wrong = obj.entities.map((e: any, idx: number) => idx === 0
+        ? { ...e, start: e.start + 1, end: e.end + 1 }
+        : idx === 1
+          ? { ...e, type: e.type === "ORGANIZATION" ? "LOCATION" : "ORGANIZATION" }
+          : e);
       return makeRow(prompt, truth, JSON.stringify(obj), JSON.stringify({ text: obj.text, entities: wrong }), "https://spacy.io/usage/linguistic-features");
-    })
+    }),
+    dryRun
   );
 }
 
-async function genExtraTruthSources() {
+async function genExtraTruthSources(dryRun: boolean) {
   const omForecast = `version: "1"
 kind: miner
 slug: truth-openmeteo-forecast
@@ -403,17 +413,18 @@ semantics:
   supported_intents:
     - RESEARCH_QUERY_GENERAL
 `;
-  await uploadTruthSource("WEATHER_FORECAST_GENERAL", "om-forecast", omForecast);
-  await uploadTruthSource("STORM_ALERT_GENERAL", "om-storm", omForecast);
-  await uploadTruthSource("MACRO_ECONOMIC_INDICATOR_GENERAL", "worldbank", worldBank);
-  await uploadTruthSource("CORPORATE_REGISTRY_LOOKUP_GENERAL", "gleif", gleif);
-  await uploadTruthSource("RESEARCH_QUERY_GENERAL", "clinicaltrials", ctrials);
+  await uploadTruthSource("WEATHER_FORECAST_GENERAL", "om-forecast", omForecast, dryRun);
+  await uploadTruthSource("STORM_ALERT_GENERAL", "om-storm", omForecast, dryRun);
+  await uploadTruthSource("MACRO_ECONOMIC_INDICATOR_GENERAL", "worldbank", worldBank, dryRun);
+  await uploadTruthSource("CORPORATE_REGISTRY_LOOKUP_GENERAL", "gleif", gleif, dryRun);
+  await uploadTruthSource("RESEARCH_QUERY_GENERAL", "clinicaltrials", ctrials, dryRun);
 }
 
 async function main() {
-  await genCryptoAndFxAndTemp();
-  await genContractsAndNer();
-  await genExtraTruthSources();
+  const dryRun = process.argv.includes("--dry-run");
+  await genCryptoAndFxAndTemp(dryRun);
+  await genContractsAndNer(dryRun);
+  await genExtraTruthSources(dryRun);
   console.log("\nSCALE EVAL BATCH 3 COMPLETE.");
 }
 

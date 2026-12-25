@@ -49,7 +49,11 @@ const COUNTRY_MAP: Record<string, string> = {
   EG: "EGY", EGY: "EGY", EGYPT: "EGY",
   ZA: "ZAF", ZAF: "ZAF", "SOUTH AFRICA": "ZAF",
   NG: "NGA", NGA: "NGA", NIGERIA: "NGA",
-  RU: "RUS", RUS: "RUS", RUSSIA: "RUS",
+  RU: "RUS", RUS: "RUS", RUSSIA: "RUS", "RUSSIAN FEDERATION": "RUS",
+  CZ: "CZE", CZE: "CZE", CZECHIA: "CZE", "CZECH REPUBLIC": "CZE",
+  IR: "IRN", IRN: "IRN", IRAN: "IRN",
+  HK: "HKG", HKG: "HKG", "HONG KONG": "HKG",
+  UA: "UKR", UKR: "UKR", UKRAINE: "UKR",
   WORLD: "WLD", GLOBAL: "WLD", WLD: "WLD",
 };
 
@@ -63,7 +67,7 @@ async function resolveCountryIso3(countryRaw: string): Promise<string> {
   if (!cachedDirectory) {
     try {
       const res = await fetch("https://api.worldbank.org/v2/country?format=json&per_page=350", {
-        signal: AbortSignal.timeout(5000),
+        signal: AbortSignal.timeout(4500),
       });
       if (res.ok) {
         const j = await res.json();
@@ -83,8 +87,10 @@ async function resolveCountryIso3(countryRaw: string): Promise<string> {
   if (cachedDirectory) {
     const exact = cachedDirectory.get(clean);
     if (exact) return exact;
-    for (const [name, id] of cachedDirectory.entries()) {
-      if (name.includes(clean) || clean.includes(name)) return id;
+    if (clean.length >= 4) {
+      for (const [name, id] of cachedDirectory.entries()) {
+        if (name.startsWith(clean + ",") || name.startsWith(clean + " ")) return id;
+      }
     }
   }
   return clean;
@@ -107,20 +113,22 @@ function resolveIndicator(raw: string): { id: string; unit: string; suffix: stri
   if (/^[A-Z0-9]+\.[A-Z0-9.]+$/i.test(s)) return { id: s.toUpperCase(), unit: "world_bank_native", suffix: "" };
   const n = s.toUpperCase().replace(/[^A-Z0-9]+/g, "_");
   if (INDICATOR_MAP[n]) return INDICATOR_MAP[n];
-  if (n.includes("CPI") || n.includes("INFLAT") || n.includes("PRICE")) return INDICATOR_MAP.CPI;
   if (n.includes("UNEMPLOY") || n.includes("JOBLESS")) return INDICATOR_MAP.UNEMPLOYMENT;
+  if (n.includes("CPI") || n.includes("INFLAT") || n.includes("PRICE")) return INDICATOR_MAP.CPI;
   if (n.includes("GROWTH")) return INDICATOR_MAP.GDP_GROWTH;
   if (n.includes("DEBT")) return INDICATOR_MAP.DEBT_TO_GDP;
   if (n.includes("POP")) return INDICATOR_MAP.POPULATION;
-  if (n.includes("RATE") || n.includes("POLICY") || n.includes("INTEREST") || n.includes("FED")) return INDICATOR_MAP.INTEREST_RATE;
-  return INDICATOR_MAP.GDP;
+  if (n.includes("INTEREST") || n.includes("POLICY") || n.includes("LEND") || n.includes("FED")) return INDICATOR_MAP.INTEREST_RATE;
+  if (n.includes("GDP")) return INDICATOR_MAP.GDP;
+  return INDICATOR_MAP.UNEMPLOYMENT;
 }
 
-async function fetchWorldBankSeries(iso: string, indicatorId: string) {
-  const url = `https://api.worldbank.org/v2/country/${encodeURIComponent(iso)}/indicator/${encodeURIComponent(indicatorId)}?format=json&per_page=25`;
+async function fetchWorldBankSeries(iso: string, indicatorId: string, year = "") {
+  const dateParam = year ? `&date=${encodeURIComponent(year)}` : "&per_page=80";
+  const url = `https://api.worldbank.org/v2/country/${encodeURIComponent(iso)}/indicator/${encodeURIComponent(indicatorId)}?format=json${dateParam}`;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(9000), cache: "no-store" });
+      const res = await fetch(url, { signal: AbortSignal.timeout(4500), cache: "no-store" });
       if (!res.ok) continue;
       const j = await res.json().catch(() => null);
       const rows = Array.isArray(j?.[1]) ? j[1] : [];
@@ -136,13 +144,20 @@ async function queryMacro(countryRaw: string, indicatorRaw: string, yearRaw = ""
   const yearMatch = yearRaw.match(/\b(19\d{2}|20\d{2})\b/);
   const year = yearMatch ? yearMatch[1] : "";
 
-  let series = await fetchWorldBankSeries(iso, ind.id);
+  let series = await fetchWorldBankSeries(iso, ind.id, year);
   let rows = series?.rows || [];
   let hasData = rows.some((r: any) => r.value !== null && r.value !== undefined);
 
+  // If year-scoped query returned empty/null, fall back to full series so latest print is available
+  if (!hasData && year) {
+    series = await fetchWorldBankSeries(iso, ind.id, "");
+    rows = series?.rows || [];
+    hasData = rows.some((r: any) => r.value !== null && r.value !== undefined);
+  }
+
   // If real interest rate has no World Bank coverage for that country, fall back to lending rate or CPI
   if (!hasData && ind.id === "FR.INR.RINR") {
-    const lend = await fetchWorldBankSeries(iso, "FR.INR.LEND");
+    const lend = await fetchWorldBankSeries(iso, "FR.INR.LEND", year);
     if (lend?.rows?.some((r: any) => r.value !== null && r.value !== undefined)) {
       series = lend;
       rows = lend.rows;
