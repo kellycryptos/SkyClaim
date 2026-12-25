@@ -9,6 +9,24 @@ auth:
   type: none
 docs:
   repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  required:
+    - question
+  properties:
+    question:
+      type: string
+output_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    answer: { type: string }
+    brief: { type: string }
+    source_count: { type: integer }
+    sources:
+      type: array
+      items: { type: string }
 endpoints:
   - path: /clinical-trials
     external_path: /api/miner/clinical-trials

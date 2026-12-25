@@ -9,6 +9,25 @@ auth:
   type: none
 docs:
   repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  required:
+    - indicator
+    - country
+  properties:
+    indicator:
+      type: string
+    country:
+      type: string
+    year:
+      type: number
+output_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    rate_pct: { type: number }
+    answer: { type: string }
 endpoints:
   - path: /macro
     external_path: /api/miner/macro

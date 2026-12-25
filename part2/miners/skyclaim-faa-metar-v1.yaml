@@ -9,6 +9,25 @@ auth:
   type: none
 docs:
   repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    route_or_flight:
+      type: string
+    location:
+      type: string
+output_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    route_or_flight: { type: string }
+    disrupted: { type: boolean }
+    status: { type: string }
+    delay_minutes: { type: number }
+    reason: { type: string }
+    temperature_c: { type: number }
+    answer: { type: string }
 endpoints:
   - path: /disruption
     external_path: /api/miner/disruption

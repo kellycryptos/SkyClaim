@@ -9,6 +9,31 @@ auth:
   type: none
 docs:
   repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  required:
+    - location
+  properties:
+    location:
+      type: string
+    window_hours:
+      type: number
+output_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    location: { type: string }
+    us_aqi: { type: [number, "null"] }
+    pm2_5_ugm3: { type: [number, "null"] }
+    category: { type: string }
+    risk_score: { type: number }
+    risk_level: { type: string }
+    peak_gust_kmh: { type: number }
+    precipitation_mm: { type: number }
+    window: { type: string }
+    summary: { type: string }
+    answer: { type: string }
 endpoints:
   - path: /air-quality
     external_path: /api/miner/air-quality

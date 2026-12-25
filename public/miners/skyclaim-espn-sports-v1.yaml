@@ -9,6 +9,28 @@ auth:
   type: none
 docs:
   repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  required:
+    - game
+  properties:
+    game:
+      type: string
+    league:
+      type: string
+output_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    home_team: { type: [string, "null"] }
+    away_team: { type: [string, "null"] }
+    home_score: { type: [number, "null"] }
+    away_score: { type: [number, "null"] }
+    winner: { type: [string, "null"] }
+    status: { type: string }
+    date: { type: [string, "null"] }
+    answer: { type: string }
 endpoints:
   - path: /sports
     external_path: /api/miner/sports

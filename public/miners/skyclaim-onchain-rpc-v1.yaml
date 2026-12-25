@@ -9,6 +9,33 @@ auth:
   type: none
 docs:
   repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  required:
+    - address
+  properties:
+    address:
+      type: string
+    block:
+      type: string
+    chain:
+      type: string
+    metric:
+      type: string
+output_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    address: { type: string }
+    chain: { type: string }
+    block: { type: string }
+    balance: { type: number }
+    balance_gwei: { type: number }
+    token_symbol: { type: string }
+    tx_count: { type: integer }
+    as_of: { type: string }
+    answer: { type: string }
 endpoints:
   - path: /onchain
     external_path: /api/miner/onchain

@@ -9,6 +9,28 @@ auth:
   type: none
 docs:
   repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  required:
+    - location
+    - date
+  properties:
+    location:
+      type: string
+    date:
+      type: string
+output_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    location: { type: string }
+    date: { type: string }
+    temp_max_c: { type: number }
+    temp_min_c: { type: number }
+    precipitation_mm: { type: number }
+    condition: { type: string }
+    answer: { type: string }
 endpoints:
   - path: /weather-verify
     external_path: /api/miner/weather-verify

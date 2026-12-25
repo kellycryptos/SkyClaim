@@ -9,6 +9,27 @@ auth:
   type: none
 docs:
   repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    tx_hash:
+      type: string
+    chain:
+      type: string
+output_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    chain: { type: string }
+    gas_price_gwei: { type: number }
+    tx_hash: { type: string }
+    status: { type: string }
+    from: { type: [string, "null"] }
+    to: { type: [string, "null"] }
+    block_number: { type: [integer, "null"] }
+    value_eth: { type: [number, "null"] }
+    answer: { type: string }
 endpoints:
   - path: /evm-gas
     external_path: /api/miner/evm-gas
