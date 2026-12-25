@@ -23,6 +23,8 @@ output_schema:
   properties:
     chain: { type: string }
     gas_price_gwei: { type: number }
+    transfer_fee_usd: { type: [number, "null"] }
+    as_of: { type: string }
     tx_hash: { type: string }
     status: { type: string }
     from: { type: [string, "null"] }
@@ -77,8 +79,8 @@ intent_mapping:
     output:
       chain: { path: chain }
       gas_price_gwei: { path: gas_price_gwei }
-      as_of: { path: checked_at }
-      answer: { path: answer }
+      transfer_fee_usd: { path: transfer_fee_usd }
+      as_of: { path: as_of }
   ONCHAIN_TX_LOOKUP_GENERAL:
     endpoint: /evm-tx
     input:

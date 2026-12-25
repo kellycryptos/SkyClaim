@@ -53,21 +53,35 @@ export const CITY_COORDS: Record<string, { lat: number; lon: number; label: stri
   jakarta: { lat: -6.2088, lon: 106.8456, label: "Jakarta, ID" },
 };
 
-async function openMeteoGeocode(name: string): Promise<{ lat: number; lon: number; label: string } | null> {
+async function openMeteoGeocode(name: string, qualifier?: string): Promise<{ lat: number; lon: number; label: string } | null> {
   try {
     const geoRes = await fetch(
-      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=en&format=json`,
+      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=6&language=en&format=json`,
       { headers: { "User-Agent": "SkyClaim-Telegraph-Miner/1.0" }, signal: AbortSignal.timeout(4500) }
     );
     if (geoRes.ok) {
       const g = await geoRes.json().catch(() => ({}));
-      const hit = g?.results?.[0];
-      if (hit && typeof hit.latitude === "number" && typeof hit.longitude === "number") {
-        return {
-          lat: hit.latitude,
-          lon: hit.longitude,
-          label: [hit.name, hit.country_code].filter(Boolean).join(", "),
-        };
+      const results: any[] = Array.isArray(g?.results) ? g.results : [];
+      if (results.length > 0) {
+        const q = (qualifier || "").trim().toLowerCase();
+        const normCountry = q === "uk" ? "gb" : q === "usa" ? "us" : q;
+        const filtered = normCountry
+          ? results.filter((r) => {
+              const cc = String(r.country_code || "").toLowerCase();
+              const cn = String(r.country || "").toLowerCase();
+              const adm = String(r.admin1 || "").toLowerCase();
+              return cc === normCountry || cn === normCountry || cn.includes(normCountry) || adm === normCountry || adm.startsWith(normCountry);
+            })
+          : [];
+        const pool = filtered.length > 0 ? filtered : results;
+        const hit = pool.sort((a, b) => Number(b.population || 0) - Number(a.population || 0))[0];
+        if (hit && typeof hit.latitude === "number" && typeof hit.longitude === "number") {
+          return {
+            lat: hit.latitude,
+            lon: hit.longitude,
+            label: [hit.name, hit.country_code].filter(Boolean).join(", "),
+          };
+        }
       }
     }
   } catch {}
@@ -81,19 +95,40 @@ export async function geocodeLocation(location: string): Promise<{ lat: number; 
   }
 
   const trimmed = location.trim();
-  const primaryName = trimmed.split(",")[0].trim();
+  const parts = trimmed.split(",").map((s) => s.trim()).filter(Boolean);
+  const primaryName = parts[0] || trimmed;
+  const qualifier = parts.length > 1 ? parts.slice(1).join(" ") : undefined;
   const key = primaryName.toLowerCase();
 
-  const hit = (await openMeteoGeocode(trimmed)) || (primaryName !== trimmed ? await openMeteoGeocode(primaryName) : null);
+  if (CITY_COORDS[key]) {
+    if (!qualifier) return CITY_COORDS[key];
+    const cityCountry = CITY_COORDS[key].label.split(",")[1]?.trim().toLowerCase() || "";
+    const qLower = qualifier.toLowerCase();
+    const mapped = qLower === "uk" ? "gb" : qLower === "usa" || qLower === "united states" ? "us" : qLower;
+    if (!cityCountry || mapped === cityCountry || cityCountry.includes(mapped) || qLower.length === 2) {
+      // Only trust hardcoded shortcut when country matches (or let Open-Meteo resolve disambiguated qualifiers)
+      if (mapped === cityCountry || mapped === "united kingdom" && cityCountry === "gb" || mapped === "france" && cityCountry === "fr" || mapped === "japan" && cityCountry === "jp" || mapped === "sweden" && cityCountry === "se" || mapped === "australia" && cityCountry === "au" || mapped === "canada" && cityCountry === "ca" || mapped === "uae" && cityCountry === "ae") {
+        return CITY_COORDS[key];
+      }
+    }
+  }
+
+  const hit = (await openMeteoGeocode(primaryName, qualifier)) || (parts.length > 1 ? await openMeteoGeocode(trimmed) : null);
   if (hit) return hit;
 
   if (CITY_COORDS[key]) return CITY_COORDS[key];
 
-  // Try extracting city from natural-language question (e.g. "What is the AQI in Paris right now?")
-  const inMatch = trimmed.match(/\b(?:in|at|for|near)\s+([A-Z][a-zA-Z\s-]{2,32}?)(?:\s+(?:today|now|currently|right now|yesterday|on\s+\d)|\?|$|,)/i);
+  // Try extracting city from natural-language question (e.g. "What is the AQI in Paris, France right now?")
+  const inMatch = trimmed.match(/\b(?:in|at|for|near)\s+([A-Z][a-zA-Z\s,-]{2,40}?)(?:\s+(?:today|now|currently|right now|yesterday|on\s+\d)|\?|$)/i);
   if (inMatch) {
-    const extracted = inMatch[1].trim();
-    const exHit = CITY_COORDS[extracted.toLowerCase()] || (await openMeteoGeocode(extracted));
+    const extracted = inMatch[1].trim().replace(/[,.]+$/, "");
+    const eParts = extracted.split(",").map((s) => s.trim()).filter(Boolean);
+    const eCity = eParts[0] || extracted;
+    const eQual = eParts.length > 1 ? eParts.slice(1).join(" ") : undefined;
+    const exHit =
+      (!eQual && CITY_COORDS[eCity.toLowerCase()]) ||
+      (await openMeteoGeocode(eCity, eQual)) ||
+      CITY_COORDS[eCity.toLowerCase()];
     if (exHit) return exHit;
   }
 

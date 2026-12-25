@@ -75,7 +75,6 @@ intent_mapping:
       status: { path: status }
       delay_minutes: { path: delay_minutes }
       reason: { path: reason }
-      answer: { path: answer }
   WEATHER_CHECK_TEMPERATURE:
     endpoint: /temperature
     input:

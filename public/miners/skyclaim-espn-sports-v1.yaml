@@ -70,7 +70,6 @@ intent_mapping:
       away_score: { path: away_score }
       status: { path: status }
       date: { path: date }
-      answer: { path: answer }
   GAME_RESULT_GENERAL:
     endpoint: /sports
     input:
@@ -82,4 +81,3 @@ intent_mapping:
       home_score: { path: home_score }
       away_score: { path: away_score }
       date: { path: date }
-      answer: { path: answer }

@@ -15,8 +15,25 @@ const STOPWORDS = new Set([
   "vs", "v", "the", "and", "or", "in", "at", "on", "of", "for", "to", "a",
   "game", "match", "score", "scores", "won", "win", "winner", "who", "did",
   "what", "is", "was", "current", "latest", "recent", "last", "night", "today",
-  "yesterday", "final", "result", "results", "right", "now",
+  "yesterday", "final", "result", "results", "right", "now", "between",
+  "nba", "nfl", "mlb", "nhl", "epl", "ucl", "soccer", "football", "basketball",
+  "baseball", "hockey", "premier", "league", "champions",
 ]);
+
+const LEAGUE_ALIASES: Record<string, string> = {
+  nba: "nba",
+  basketball: "nba",
+  nfl: "nfl",
+  mlb: "mlb",
+  baseball: "mlb",
+  nhl: "nhl",
+  hockey: "nhl",
+  epl: "epl",
+  premier: "epl",
+  soccer: "epl",
+  ucl: "ucl",
+  champions: "ucl",
+};
 
 async function fetchLeagueEvents(leaguePath: string, dateParam?: string) {
   const qs = dateParam ? `?dates=${dateParam}` : "";
@@ -33,7 +50,7 @@ async function fetchLeagueEvents(leaguePath: string, dateParam?: string) {
   }
 }
 
-async function fetchTeamLatestEvent(query: string) {
+async function fetchTeamLatestEvent(query: string, matchTokens: string[] = []) {
   try {
     const searchUrl = `https://site.web.api.espn.com/apis/common/v3/search?query=${encodeURIComponent(query)}&limit=3&type=team`;
     const res = await fetch(searchUrl, { signal: AbortSignal.timeout(5500), cache: "no-store" });
@@ -46,13 +63,30 @@ async function fetchTeamLatestEvent(query: string) {
     if (!sRes.ok) return null;
     const sData = await sRes.json().catch(() => ({}));
     const events: any[] = Array.isArray(sData?.events) ? sData.events : [];
-    // Prefer the most recent completed or in-progress event, else next scheduled
-    const completedOrLive = events.filter((ev) => {
-      const state = String(ev?.competitions?.[0]?.status?.type?.state || "").toLowerCase();
-      return state === "post" || state === "in";
-    });
-    const picked = completedOrLive[completedOrLive.length - 1] || events[0];
-    return picked ? { event: picked, leagueKey: String(item.league).toUpperCase() } : null;
+    const completedOrLive = events
+      .filter((ev) => {
+        const state = String(ev?.competitions?.[0]?.status?.type?.state || "").toLowerCase();
+        return state === "post" || state === "in";
+      })
+      .sort((a, b) => new Date(b?.date || 0).getTime() - new Date(a?.date || 0).getTime());
+    const leagueKey = String(item.league).toUpperCase();
+    if (completedOrLive.length > 0 && matchTokens.length > 1) {
+      let bestEv: any = null;
+      let bestHits = 0;
+      for (const ev of completedOrLive) {
+        const s = summarizeEvent(ev, leagueKey);
+        const hits = scoreMatch(s, matchTokens);
+        if (hits > bestHits) {
+          bestHits = hits;
+          bestEv = ev;
+        }
+      }
+      if (bestEv && bestHits >= 2) {
+        return { event: bestEv, leagueKey };
+      }
+    }
+    const picked = completedOrLive[0] || events[0];
+    return picked ? { event: picked, leagueKey } : null;
   } catch {
     return null;
   }
@@ -102,7 +136,7 @@ function summarizeEvent(ev: any, leagueKey: string) {
 }
 
 function scoreMatch(evSummary: ReturnType<typeof summarizeEvent>, tokens: string[]): number {
-  const hay = `${evSummary.name} ${evSummary.home_team} ${evSummary.away_team} ${evSummary.league}`.toLowerCase();
+  const hay = `${evSummary.name} ${evSummary.home_team} ${evSummary.away_team}`.toLowerCase();
   let hits = 0;
   for (const t of tokens) {
     if (hay.includes(t)) hits++;
@@ -114,49 +148,92 @@ async function querySports(queryRaw: string, leagueRaw: string) {
   const q = queryRaw.trim().toLowerCase();
   const dateMatch = queryRaw.match(/\b(20\d{2})-(\d{2})-(\d{2})\b/);
   const explicitDate = dateMatch ? `${dateMatch[1]}${dateMatch[2]}${dateMatch[3]}` : undefined;
-  const yesterdayStr = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10).replace(/-/g, "");
+  const recentDates = explicitDate
+    ? [explicitDate]
+    : [0, 1, 2, 3].map((d) => new Date(Date.now() - d * 86_400_000).toISOString().slice(0, 10).replace(/-/g, ""));
 
-  const leagueFilter = leagueRaw.trim().toLowerCase();
+  let leagueFilter = leagueRaw.trim().toLowerCase();
+  if (!leagueFilter) {
+    for (const w of q.split(/[^a-z0-9]+/)) {
+      if (LEAGUE_ALIASES[w]) {
+        leagueFilter = LEAGUE_ALIASES[w];
+        break;
+      }
+    }
+  }
   const targets = leagueFilter
     ? LEAGUES.filter((l) => l.key === leagueFilter || l.path.includes(leagueFilter))
     : LEAGUES;
   const activeTargets = targets.length ? targets : LEAGUES;
 
-  const boards = await Promise.all(
-    activeTargets.map(async (l) => ({
-      key: l.key,
-      events: await fetchLeagueEvents(l.path, explicitDate),
-    }))
+  const boardsNested = await Promise.all(
+    recentDates.map((dParam, idx) =>
+      Promise.all(
+        activeTargets.map(async (l) => ({
+          key: l.key,
+          dayOffset: idx,
+          events: await fetchLeagueEvents(l.path, dParam),
+        }))
+      )
+    )
   );
 
   const tokens = q
     .split(/[^a-z0-9]+/)
     .filter((t) => t.length >= 2 && !STOPWORDS.has(t) && !/^20\d{2}$/.test(t));
 
-  let allSummaries = boards.flatMap((b) => b.events.map((ev: any) => summarizeEvent(ev, b.key)));
+  const allSummaries = boardsNested
+    .flat()
+    .flatMap((b) =>
+      b.events.map((ev: any) => ({
+        summary: summarizeEvent(ev, b.key),
+        dayOffset: b.dayOffset,
+      }))
+    );
+
+  const rankSort = (
+    a: { summary: ReturnType<typeof summarizeEvent>; score: number; dayOffset: number },
+    b: { summary: ReturnType<typeof summarizeEvent>; score: number; dayOffset: number }
+  ) => {
+    if (b.score !== a.score) return b.score - a.score;
+    const activeA = a.summary.status !== "scheduled" ? 1 : 0;
+    const activeB = b.summary.status !== "scheduled" ? 1 : 0;
+    if (activeB !== activeA) return activeB - activeA;
+    return a.dayOffset - b.dayOffset;
+  };
+
   let matches = tokens.length
     ? allSummaries
-        .map((m) => ({ m, score: scoreMatch(m, tokens) }))
+        .map((x) => ({ ...x, score: scoreMatch(x.summary, tokens) }))
         .filter((x) => x.score > 0)
-        .sort((a, b) => b.score - a.score)
-        .map((x) => x.m)
-    : allSummaries.slice(0, 5);
+        .sort(rankSort)
+        .map((x) => x.summary)
+    : allSummaries
+        .map((x) => ({ ...x, score: 0 }))
+        .sort(rankSort)
+        .map((x) => x.summary)
+        .slice(0, 5);
 
-  // If not found on today's board and no explicit date was supplied, check yesterday's scoreboard + ESPN team search
-  if (matches.length === 0 && !explicitDate) {
-    const [yestBoards, teamHit] = await Promise.all([
-      Promise.all(activeTargets.map(async (l) => ({ key: l.key, events: await fetchLeagueEvents(l.path, yesterdayStr) }))),
-      tokens.length ? fetchTeamLatestEvent(tokens.slice(0, 2).join(" ")) : Promise.resolve(null),
-    ]);
-    const yestSummaries = yestBoards.flatMap((b) => b.events.map((ev: any) => summarizeEvent(ev, b.key)));
-    matches = yestSummaries
-      .map((m) => ({ m, score: scoreMatch(m, tokens) }))
-      .filter((x) => x.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .map((x) => x.m);
-
-    if (matches.length === 0 && teamHit) {
-      matches = [summarizeEvent(teamHit.event, teamHit.leagueKey)];
+  if ((matches.length === 0 || (tokens.length > 0 && matches[0].status === "scheduled")) && !explicitDate && tokens.length > 0) {
+    const searchCandidates = Array.from(
+      new Set([
+        ...(tokens.length >= 2 ? [tokens.slice(0, 2).join(" ")] : []),
+        ...tokens.filter((t) => t.length >= 3).slice(0, 4),
+      ])
+    );
+    const teamHits = (await Promise.all(searchCandidates.map((cand) => fetchTeamLatestEvent(cand, tokens)))).filter(Boolean) as Array<{
+      event: any;
+      leagueKey: string;
+    }>;
+    if (teamHits.length > 0) {
+      const teamSummaries = teamHits
+        .map((t) => summarizeEvent(t.event, t.leagueKey))
+        .map((s) => ({ summary: s, score: scoreMatch(s, tokens), dayOffset: 0 }))
+        .sort(rankSort)
+        .map((x) => x.summary);
+      if (teamSummaries.length > 0 && (matches.length === 0 || teamSummaries[0].status !== "scheduled")) {
+        matches = teamSummaries;
+      }
     }
   }
 

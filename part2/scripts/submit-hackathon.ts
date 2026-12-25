@@ -57,7 +57,7 @@ async function main() {
   const args = process.argv.slice(2);
   const arg = (k: string) => args.find((a) => a.startsWith(`--${k}=`))?.split("=").slice(1).join("=") || "";
   const dryRun = args.includes("--dry-run");
-  const mode = arg("track") || "ALL"; // MINER | EVAL | ALL
+  const mode = arg("track") || "ALL"; // MINER | WASM | EVAL | ALL
   const privKey = loadEnvKey("PRIVATE_KEY") || loadEnvKey("AGENT_PRIVATE_KEY");
   const wallet = new ethers.Wallet(privKey);
 
@@ -119,6 +119,65 @@ async function main() {
       console.log(`[MINER ${m.registrationId} ${m.slug}] HTTP ${res.status}: ${txt.slice(0, 220)}`);
       submittedLog.push({ track: "MINER", item: m.registrationId, slug: m.slug, status: res.status, body: txt });
       await new Promise((r) => setTimeout(r, 2200)); // stay under 30 req/min rate limit
+    }
+  }
+
+  if (mode === "ALL" || mode === "WASM") {
+    const wasmFile = arg("wasm-file") || "part2/evidence/registered-wasm.json";
+    const wasmPath = path.resolve(wasmFile);
+    if (!fs.existsSync(wasmPath)) {
+      if (mode === "WASM") throw new Error(`Missing ${wasmFile}`);
+    } else {
+      const wasmEntries: Array<{
+        registrationId: string;
+        intent: string;
+        wasmUrl: string;
+        runnableUrl: string;
+        wasmHash: string;
+        txHash: string;
+        valAcc?: string;
+        missions?: string[];
+      }> = JSON.parse(fs.readFileSync(wasmPath, "utf8"));
+      const onlyWasmIntent = arg("intent");
+
+      for (const w of wasmEntries) {
+        if (onlyWasmIntent && w.intent !== onlyWasmIntent) continue;
+        const missions = w.missions && w.missions.length > 0 ? w.missions : ["autonomous-systems", "consumer-automation"];
+        const { message, signature } = await signSubmitMessage(wallet, "WASM", w.registrationId, account);
+        const payload = {
+          message,
+          signature,
+          contactName,
+          contactEmail: contactEmail || "dryrun@example.com",
+          discordUsername: discordUsername || "dryrun_user",
+          projectName: `SkyClaim Evaluator Adapter — ${w.intent}`,
+          githubUrl: "https://github.com/kellycryptos/SkyClaim",
+          accessUrl: w.runnableUrl,
+          howToRun: `Trained via float_runtime.train_adapter on MiniCheck DeBERTa-v3-large (lora-v2, r=8, alpha=16); exported safetensors (${w.wasmUrl}); served deterministically via compiled Telegraph adapterexec binary at ${w.runnableUrl}. Verify bit-exact parity via \`./adapterexec --package ${w.intent}.safetensors\` or \`./adapterbuild lora\`.`,
+          evidence: `Sepolia on-chain adapter registration id=${w.registrationId}, tx=${w.txHash}, keccak256=${w.wasmHash}. Package hosted at ${w.wasmUrl}; runnable HTTP POST endpoint verified bit-exact at ${w.runnableUrl}.${w.valAcc ? ` Held-out validation accuracy=${w.valAcc}.` : ""}`,
+          publicSummary: `Deterministic LoRA evaluator adapter for ${w.intent} built on Telegraph's MiniCheck foundation and served via adapterexec for reproducible WASM/runnable verification.`,
+          missions,
+          details: {
+            adapter: `Adapter #${w.registrationId} (${w.intent}), hash=${w.wasmHash}, package=${w.wasmUrl}, runnable=${w.runnableUrl}${w.valAcc ? `, val_accuracy=${w.valAcc}` : ""}.`,
+            mcp: `Telegraph MCP @telegraphprotocol/telegraph-protocol-mcp@2.4.4 verified via live stdio JSON-RPC on Sepolia: direct paid call to Miner #6768 (skyclaim-defillama-crypto-v1, CRYPTO_PRICE_USD ETH -> price_usd=1472.6537, receipt_hash 0x321d53e8457a12a86531aa25ceb9184faa50bececfd0a98db4e1f85e92a7ebb2, epoch 244) plus TRAVEL_DISRUPTION_GENERAL ASE receipt 0x6a9909903af5ca80ab29584a5b6a138afc43279dd0000f881b94414169a80efe, logged in https://github.com/kellycryptos/SkyClaim/blob/main/part2/evidence/mcp-usage-log.md.`,
+          },
+        };
+
+        if (dryRun) {
+          console.log(`[DRY RUN WASM] id=${w.registrationId} (${w.intent}) -> missions=[${missions.join(", ")}]`);
+          continue;
+        }
+
+        const res = await fetch(`${API_BASE}/hackathon/signed/submissions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const txt = await res.text();
+        console.log(`[WASM ${w.registrationId} ${w.intent}] HTTP ${res.status}: ${txt.slice(0, 220)}`);
+        submittedLog.push({ track: "WASM", item: w.registrationId, intentId: w.intent, status: res.status, body: txt });
+        await new Promise((r) => setTimeout(r, 2200));
+      }
     }
   }
 

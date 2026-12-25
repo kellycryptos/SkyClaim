@@ -75,8 +75,16 @@ export const CHAIN_RPCS: Record<string, { rpc: string; fallbacks: string[]; chai
 
 export function resolveChainRpc(chainRaw?: string) {
   const clean = (chainRaw || "ethereum").trim().toLowerCase();
-  const alias = clean === "arb" || clean === "arbitrum-one" ? "arbitrum" : clean === "op" ? "optimism" : clean;
-  const key = CHAIN_RPCS[alias] ? alias : "ethereum";
+  let key = "ethereum";
+  if (clean.includes("base-sepolia") || clean.includes("base sepolia")) key = "base-sepolia";
+  else if (clean.includes("sepolia")) key = "sepolia";
+  else if (clean.includes("arbitrum") || /\barb\b/.test(clean)) key = "arbitrum";
+  else if (clean.includes("optimism") || /\bop\b/.test(clean)) key = "optimism";
+  else if (clean.includes("polygon") || clean.includes("matic")) key = "polygon";
+  else if (clean.includes("base")) key = "base";
+  else if (clean.includes("bsc") || clean.includes("bnb") || clean.includes("binance")) key = "bsc";
+  else if (clean.includes("avalanche") || clean.includes("avax")) key = "avalanche";
+  else if (CHAIN_RPCS[clean]) key = clean;
   return { key, ...(CHAIN_RPCS[key] || CHAIN_RPCS.ethereum) };
 }
 
