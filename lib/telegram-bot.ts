@@ -376,7 +376,7 @@ Core Part 2 value lives on-chain and in the Eval Pool under external wallet \`0x
     const text = `
 🏆 *Telegraph Protocol Season II · Part 2 Evidence Matrix*
 • *Part 2 Sepolia Registration Wallet:* \`0x5392fa51f3A62A10Eba58f11a477d457fc81575c\`
-• *Part 2 Miners:* 16 registered on Ethereum Sepolia (\`#6764–#6779\`, \`/api/miner/*\` — 11 active, 4 pending validation, 1 rejected \`#6779\` awaiting re-deploy)
+• *Part 2 Miners:* 16 registered on Ethereum Sepolia (\`#6764–#6779\`, \`/api/miner/*\` — 11 active, 5 pending validation, 0 rejected)
 • *Track 2 Adapters:* 3 registered on Sepolia (\`#2128–#2130\`, awaiting next epoch)
 • *Eval Pool:* 381 eligible rows across 31 intents (432 uploaded)
 • *Anjoman SIWE:* 50 HTTP 201 hackathon entries submitted (\`16 MINER + 3 WASM + 31 EVAL\`)
@@ -397,7 +397,7 @@ Core Part 2 value lives on-chain and in the Eval Pool under external wallet \`0x
 ⛏️ *SkyClaim Part 2 · Telegraph Miners, Adapters & Eval Pool*
 • *Owner Wallet (Sepolia):* \`0x5392fa51f3A62A10Eba58f11a477d457fc81575c\`
 • *Active Routable (11):* \`#6765\` Archive Wx · \`#6766\` Clinical Trials · \`#6767\` CVE · \`#6768\` DeFiLlama · \`#6769\` DNS/IP · \`#6772\` FAA/METAR · \`#6773\` Frankfurter FX · \`#6774\` GLEIF Corp · \`#6776\` Scholar · \`#6777\` TLS Cert · \`#6778\` URL Phish
-• *Pending Validation (4):* \`#6764\` Air/Storm · \`#6770\` ESPN Sports · \`#6771\` EVM Gas/Tx · \`#6775\` Onchain RPC (plus \`#6779\` WorldBank awaiting re-deploy)
+• *Pending Validation (5):* \`#6764\` Air/Storm · \`#6770\` ESPN Sports · \`#6771\` EVM Gas/Tx · \`#6775\` Onchain RPC · \`#6779\` WorldBank
 • *Track 2 Adapters:* \`#2128\`–\`#2130\` live on \`adapterexec\` (awaiting next epoch)
 • *Eval Pool:* 381 eligible rows across 31 intents (432 uploaded)
 • *Live Endpoints:* https://skyclaimpro.vercel.app/api/miner/disruption

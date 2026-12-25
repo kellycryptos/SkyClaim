@@ -2,21 +2,100 @@
   "TRAVEL_DISRUPTION": {
     "n_heldout": 32,
     "length_baseline_acc": 0.5,
-    "reference_overlap_baseline_acc": 0.8125
+    "reference_overlap_baseline_acc": 0.8125,
+    "model_comparison": {
+      "foundation_baseline": {
+        "url": "http://127.0.0.1:8084/runnable",
+        "pairwise_accuracy": 1.0,
+        "wins": 32,
+        "ties": 0,
+        "losses": 0,
+        "mean_margin": 7.018028
+      },
+      "trained_adapter": {
+        "url": "http://127.0.0.1:8081/runnable",
+        "pairwise_accuracy": 1.0,
+        "wins": 32,
+        "ties": 0,
+        "losses": 0,
+        "mean_margin": 7.396437
+      },
+      "adapter_vs_foundation": {
+        "accuracy_delta": 0.0,
+        "win_pair_margin": 0,
+        "clears_stage2_2pair_rule": false
+      }
+    }
   },
   "ENTITY_EXTRACTION": {
     "n_heldout": 32,
     "length_baseline_acc": 0.5,
-    "reference_overlap_baseline_acc": 0.75
+    "reference_overlap_baseline_acc": 0.75,
+    "model_comparison": {
+      "foundation_baseline": {
+        "url": "http://127.0.0.1:8084/runnable",
+        "pairwise_accuracy": 0.8125,
+        "wins": 26,
+        "ties": 0,
+        "losses": 6,
+        "mean_margin": 0.554394
+      },
+      "trained_adapter": {
+        "url": "http://127.0.0.1:8082/runnable",
+        "pairwise_accuracy": 0.8125,
+        "wins": 26,
+        "ties": 0,
+        "losses": 6,
+        "mean_margin": 0.55933
+      },
+      "adapter_vs_foundation": {
+        "accuracy_delta": 0.0,
+        "win_pair_margin": 0,
+        "clears_stage2_2pair_rule": false
+      }
+    }
   },
   "CONTRACT_OBLIGATION_AUDIT": {
     "n_heldout": 32,
     "length_baseline_acc": 0.5,
-    "reference_overlap_baseline_acc": 0.625
+    "reference_overlap_baseline_acc": 0.625,
+    "model_comparison": {
+      "foundation_baseline": {
+        "url": "http://127.0.0.1:8084/runnable",
+        "pairwise_accuracy": 1.0,
+        "wins": 32,
+        "ties": 0,
+        "losses": 0,
+        "mean_margin": 8.122069
+      },
+      "trained_adapter": {
+        "url": "http://127.0.0.1:8083/runnable",
+        "pairwise_accuracy": 1.0,
+        "wins": 32,
+        "ties": 0,
+        "losses": 0,
+        "mean_margin": 8.996707
+      },
+      "adapter_vs_foundation": {
+        "accuracy_delta": 0.0,
+        "win_pair_margin": 0,
+        "clears_stage2_2pair_rule": false
+      }
+    }
   },
   "WEATHER_FORECAST_VERIFY": {
     "n_heldout": 12,
     "length_baseline_acc": 0.5,
-    "reference_overlap_baseline_acc": 0.5
+    "reference_overlap_baseline_acc": 0.5,
+    "model_comparison": {
+      "foundation_baseline": {
+        "url": "http://127.0.0.1:8084/runnable",
+        "pairwise_accuracy": 0.5,
+        "wins": 6,
+        "ties": 0,
+        "losses": 6,
+        "mean_margin": 0.288517
+      }
+    }
   }
 }
