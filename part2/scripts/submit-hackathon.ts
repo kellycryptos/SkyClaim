@@ -158,6 +158,9 @@ async function main() {
           publicSummary: `Deterministic LoRA evaluator adapter for ${w.intent} built on Telegraph's MiniCheck foundation and served via adapterexec for reproducible WASM/runnable verification.`,
           missions,
           details: {
+            intent: w.intent,
+            version: "lora-v2 / minicheck-deberta-v3-large (rank=8, alpha=16, max_tokens=512)",
+            baseline: "MiniCheck-DeBERTa-v3-Large foundation ec915083f2861de46875bfafee1a9c93070d81d71a91cb22689a4adb4705b726 (telegraph-wasm-baseline adapterexec)",
             adapter: `Adapter #${w.registrationId} (${w.intent}), hash=${w.wasmHash}, package=${w.wasmUrl}, runnable=${w.runnableUrl}${w.valAcc ? `, val_accuracy=${w.valAcc}` : ""}.`,
             mcp: `Telegraph MCP @telegraphprotocol/telegraph-protocol-mcp@2.4.4 verified via live stdio JSON-RPC on Sepolia: direct paid call to Miner #6768 (skyclaim-defillama-crypto-v1, CRYPTO_PRICE_USD ETH -> price_usd=1472.6537, receipt_hash 0x321d53e8457a12a86531aa25ceb9184faa50bececfd0a98db4e1f85e92a7ebb2, epoch 244) plus TRAVEL_DISRUPTION_GENERAL ASE receipt 0x6a9909903af5ca80ab29584a5b6a138afc43279dd0000f881b94414169a80efe, logged in https://github.com/kellycryptos/SkyClaim/blob/main/part2/evidence/mcp-usage-log.md.`,
           },
