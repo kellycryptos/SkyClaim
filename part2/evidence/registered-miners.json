@@ -70,8 +70,8 @@
       "GAME_RESULT_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-espn-sports-v1.yaml",
-    "yamlHash": "0xffa56028a912cd17464d8ae3c3d2a7b70c1fac61c0dff51da74c762aadd770a8",
-    "txHash": "0x4711560ee99ffc383d683e2ebc47a9b9377f4bcbb82a79b70590066dbab4cc3c"
+    "yamlHash": "0x1ee4915731536c02c0217c6836482fd539e6b3347d4f0deac9bb430348aaaf48",
+    "txHash": "0xbe05139cc498ffc2c6b3e591289eaae375abff023131851e5147f53bfc4bdbd2"
   },
   {
     "slug": "skyclaim-evm-gas-tx-v1",

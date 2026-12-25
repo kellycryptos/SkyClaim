@@ -13,7 +13,7 @@
 | `6767` | `skyclaim-cve-nvd-osv-v1` | `CVE_LOOKUP_CVSS`, `VULNERABILITY_TRIAGE_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-cve-nvd-osv-v1.yaml) | `0x7d412f99597027db3d896d014f4913ef565be201d72c83298b970d356532b48f` |
 | `6768` | `skyclaim-defillama-crypto-v1` | `CRYPTO_PRICE_USD` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-defillama-crypto-v1.yaml) | `0xf9b3ff0f9b67999661a66aea3ca4746b16f7fe58ab201ef0298d04ec460f90cb` |
 | `6769` | `skyclaim-dns-ip-v1` | `DNS_RECORD_LOOKUP_GENERAL`, `IP_GEOLOCATION_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-dns-ip-v1.yaml) | `0x4468c1ae7e09360dee9e7d5f6bc2b8fd22b1f1ae630224011a2d52c7acea2bc1` |
-| `6770` | `skyclaim-espn-sports-v1` | `SPORTS_SCORE_GENERAL`, `GAME_RESULT_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-espn-sports-v1.yaml) | `0x4711560ee99ffc383d683e2ebc47a9b9377f4bcbb82a79b70590066dbab4cc3c` |
+| `6770` | `skyclaim-espn-sports-v1` | `SPORTS_SCORE_GENERAL`, `GAME_RESULT_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-espn-sports-v1.yaml) | `0xbe05139cc498ffc2c6b3e591289eaae375abff023131851e5147f53bfc4bdbd2` |
 | `6771` | `skyclaim-evm-gas-tx-v1` | `GAS_PRICE_GENERAL`, `ONCHAIN_TX_LOOKUP_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-evm-gas-tx-v1.yaml) | `0xe374a4085a4f782a2f33250c957e0398475057e893a893c4e22af1ed171f4dda` |
 | `6772` | `skyclaim-faa-metar-v1` | `TRAVEL_DISRUPTION_GENERAL`, `WEATHER_CHECK_TEMPERATURE` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-faa-metar-v1.yaml) | `0x899d6c0444e2c24622faa33d0b5f863be79602e423fa2f400ed1f24156db0a90` |
 | `6773` | `skyclaim-frankfurter-fx-v1` | `FX_NOW_EUR`, `FX_NOW_CAD`, `FX_NOW_SEK`, `CURRENCY_EXCHANGE_CONVERT` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-frankfurter-fx-v1.yaml) | `0x9e38835863a812b3dfd9c714259e7b882e92f1c501a86527cb4c5a0299f3bcb3` |
@@ -38,14 +38,14 @@
 ### Hackathon Submission Status (Live Verified)
 - **Account:** `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` (`userId: b3e18164-3d7b-4d24-b8c5-5a45ca281091`, SIWE wallet-verified on `anjoman.ai`)
 - **Submitted & Saved on Telegraph Backend (`POST /hackathon/signed/submissions/list` -> `50` entries):**
-  - **Track 1 (`MINER`):** `16/16` (`6764`–`6779`) — all `HTTP 201` (saved in `part2/evidence/hackathon-submissions.json`; `11` active & routable [`6765`–`6769`, `6772`–`6774`, `6776`–`6778`], `4` pending [`6764`, `6771`, `6775`, `6779`], `1` rejected [`6770` — local `sports` route/YAML fix ready, awaiting Vercel redeploy + `updateMiner()`])
+  - **Track 1 (`MINER`):** `16/16` (`6764`–`6779`) — all `HTTP 201` (saved in `part2/evidence/hackathon-submissions.json`; `11` active & routable [`6765`–`6769`, `6772`–`6774`, `6776`–`6778`], `4` pending [`6764`, `6771`, `6775`, `6779`], `1` re-submitted via `updateMiner()` [`6770`, `tx 0xbe05139cc498ffc2c6b3e591289eaae375abff023131851e5147f53bfc4bdbd2`, awaiting `devnode` re-index])
   - **Track 2 (`WASM`):** `3/3` (`2125`, `2126`, `2127`) — all `HTTP 201` (`CONTRACT_OBLIGATION_AUDIT`, `TRAVEL_DISRUPTION`, `WEATHER_FORECAST`; `devnode` `pending`, `trycloudflare` tunnel offline `HTTP 530`)
   - **Track 3 (`EVAL`):** `31/31` unique representative intent batches covering `381` eligible rows (`364` attested, `17` unverified; `432` uploaded) across `31` canonical Intents — all `HTTP 201` (no hash collisions)
   - **GitHub Mission Issues (`telegraphprotocol/bounties`):** Starred `bounties` + `telegraph-mcp`; `/claim` and `/submit` confirmed by bounty-bot on all `18/18` Mission Issues (`#189`–`#203`, `#266`–`#268`).
   - Duplicate check cleanup: deregistered accidental `6789` (`tx 0xa78055f382b2ba07e4900ce7a2b617659c1495b8333d9b68cbbfd6e526a5edaf`)
 
 ### Remaining Manual / Optional Actions (Before `2027-01-01T23:59:00Z`)
-1. **Deploy Updated `6770` (`skyclaim-espn-sports-v1`) & Re-Poll:** After pushing/deploying updated `app/api/miner/sports/route.ts` and `public/miners/skyclaim-espn-sports-v1.yaml` to Vercel, run `npx tsx part2/scripts/register-miners.ts --update --slug=skyclaim-espn-sports-v1` and re-run `npx tsx part2/scripts/poll-and-test-miners-mcp.ts` once remaining queued miners (`6764`, `6771`, `6775`, `6779`) clear validation.
+1. **Track 1 MCP Re-Poll:** Once `devnode` indexes `6770`'s `updateMiner()` (`tx 0xbe05139c...`) and remaining queued miners (`6764`, `6771`, `6775`, `6779`) clear validation, re-run `npx tsx part2/scripts/poll-and-test-miners-mcp.ts` to capture MCP receipts for all newly activated miners.
 2. **Track 2 Persistent Host (Optional):** If keeping Track 2 live for evaluation, run `part2/adapter-kit/` on a persistent Linux `x86_64` host and update `runnableUrl`s if the tunnel domain changes.
 3. **Track 4 (Optional Smart Contract Security):** Submit a verified PoC advisory from `part2/contracts-audit/` if targeting Track 4 (`$150`).
 4. **View Everything in `anjoman.ai` UI:** Connect MetaMask (`0x5392fa51f3A62A10Eba58f11a477d457fc81575c`) and click **Sign in with wallet** on `https://anjoman.ai` — **My registrations** and **My submissions** display all `16` Miners, `3` WASM Adapters, and `50` Hackathon entries.

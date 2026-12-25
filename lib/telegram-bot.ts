@@ -398,7 +398,7 @@ Core Part 2 value lives on-chain and in the Eval Pool under external wallet \`0x
 • *Owner Wallet (Sepolia):* \`0x5392fa51f3A62A10Eba58f11a477d457fc81575c\`
 • *Active Routable (11):* \`#6765\` Archive Wx · \`#6766\` Clinical Trials · \`#6767\` CVE · \`#6768\` DeFiLlama · \`#6769\` DNS/IP · \`#6772\` FAA/METAR · \`#6773\` Frankfurter FX · \`#6774\` GLEIF Corp · \`#6776\` Scholar · \`#6777\` TLS Cert · \`#6778\` URL Phish
 • *Pending Validation (4):* \`#6764\` Air/Storm · \`#6771\` EVM Gas/Tx · \`#6775\` Onchain RPC · \`#6779\` WorldBank
-• *Rejected (1):* \`#6770\` ESPN Sports (local fix ready; excluded until re-approved)
+• *Re-submitted (1):* \`#6770\` ESPN Sports (\`updateMiner\` settled on Sepolia; awaiting \`devnode\` re-index)
 • *Track 2 Adapters:* \`#2125\`–\`#2127\` registered on Sepolia (pending persistent Linux host)
 • *Eval Pool:* 381 eligible rows across 31 intents (432 uploaded)
 • *Live Endpoints:* https://skyclaimpro.vercel.app/api/miner/disruption
