@@ -50,21 +50,23 @@ def bits_to_f32(bits: int) -> float:
     return struct.unpack("<f", struct.pack("<I", bits & 0xFFFFFFFF))[0]
 
 
-def score_remote_batch(url: str, token_lists: list[list[int]]) -> list[float]:
-    payload = json.dumps({"batch": [{"tokens": t} for t in token_lists]}).encode("utf-8")
-    req = urllib.request.Request(
-        url,
-        data=payload,
-        headers={"Content-Type": "application/json", "Accept": "application/json"},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
-    scores = []
-    for item in data.get("results", []):
-        if "error" in item:
-            raise RuntimeError(f"remote scorer error: {item['error']}")
-        scores.append(bits_to_f32(int(item["score"])))
+def score_remote_batch(url: str, token_lists: list[list[int]], chunk_size: int = 8) -> list[float]:
+    scores: list[float] = []
+    for i in range(0, len(token_lists), chunk_size):
+        chunk = token_lists[i : i + chunk_size]
+        payload = json.dumps({"batch": [{"tokens": t} for t in chunk]}).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=payload,
+            headers={"Content-Type": "application/json", "Accept": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=180) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        for item in data.get("results", []):
+            if "error" in item:
+                raise RuntimeError(f"remote scorer error: {item['error']}")
+            scores.append(bits_to_f32(int(item["score"])))
     return scores
 
 
