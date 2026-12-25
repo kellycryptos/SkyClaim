@@ -35,28 +35,29 @@ function makeTravelDatasetV3(): PairRow[] {
     ["SLC", "Salt Lake City", 0, "high-visibility VFR", "KSLC 10SM SKC 14/M02 A3020"],
   ] as const;
 
-  // Keep JSON-formatted answers so chosen/rejected share identical keys and lexical tokens (surface probe ~50%, ref overlap ~50%)
+  const windows = ["08:00Z", "12:15Z", "16:30Z"];
   const rows: PairRow[] = [];
+
   for (let i = 0; i < 10; i++) {
     const [dCode, dName, dMin, dCause, dMetar] = disrupted[i];
     const [cCode, cName, , cFlow, cMetar] = clear[i];
 
     for (let v = 0; v < 3; v++) {
-      // Disrupted case: truth states actual disruption; rejected flips boolean & delay to 0/false
+      const win = windows[v];
+      const dAdjMin = dMin + v * 5;
       rows.push({
-        prompt: `Assess operational flight disruption at ${dName} (${dCode}). FAA advisory: ${dCause} (${dMin} min avg). Station METAR: "${dMetar}". Variant ${v + 1}.`,
-        truth: `${dCode} is currently experiencing ATC disruption (${dMin}m avg hold due to ${dCause}; METAR ${dMetar}).`,
-        chosen: JSON.stringify({ airport: dCode, disrupted: true, status: "Delayed", delay_minutes: dMin, cause: dCause }),
-        rejected: JSON.stringify({ airport: dCode, disrupted: false, status: "Normal", delay_minutes: 0, cause: dCause }),
+        prompt: `Assess operational flight disruption at ${dName} (${dCode}) at ${win}. FAA advisory: ${dCause} (${dAdjMin} min avg). Station METAR: "${dMetar}".`,
+        truth: `${dCode} at ${win}: ATC holding (${dAdjMin}m due to ${dCause}, METAR ${dMetar}).`,
+        chosen: JSON.stringify({ airport: dCode, as_of: win, disrupted: true, status: "Delayed", delay_minutes: dAdjMin, cause: dCause }),
+        rejected: JSON.stringify({ airport: dCode, as_of: win, disrupted: false, status: "Normal", delay_minutes: 0, cause: dCause }),
       });
 
-      // Clear case: truth states normal ops; rejected flips boolean & injects fake delay
       const fakeMin = 35 + ((i * 11 + v * 7) % 60);
       rows.push({
-        prompt: `Assess operational flight disruption at ${cName} (${cCode}). FAA NAS: no GS/GDP (${cFlow}). Station METAR: "${cMetar}". Variant ${v + 1}.`,
-        truth: `${cCode} is operating normally with 0m hold under ${cFlow} (METAR ${cMetar}).`,
-        chosen: JSON.stringify({ airport: cCode, disrupted: false, status: "Normal", delay_minutes: 0, cause: cFlow }),
-        rejected: JSON.stringify({ airport: cCode, disrupted: true, status: "Delayed", delay_minutes: fakeMin, cause: cFlow }),
+        prompt: `Assess operational flight disruption at ${cName} (${cCode}) at ${win}. FAA NAS: no GS/GDP (${cFlow}). Station METAR: "${cMetar}".`,
+        truth: `${cCode} at ${win}: normal arrivals/departures (0m hold, ${cFlow}, METAR ${cMetar}).`,
+        chosen: JSON.stringify({ airport: cCode, as_of: win, disrupted: false, status: "Normal", delay_minutes: 0, cause: cFlow }),
+        rejected: JSON.stringify({ airport: cCode, as_of: win, disrupted: true, status: "Delayed", delay_minutes: fakeMin, cause: cFlow }),
       });
     }
   }
@@ -77,20 +78,22 @@ function makeWeatherVerifyDataset(): PairRow[] {
     ["Madrid, ES", "2026-11-09", 16.9, 6.8, 0.0, "Clear sky", 0.0, 28.0],
   ] as const;
 
+  const sources = ["ERA5", "METAR", "SYNOP", "NOAA", "DWD", "ECMWF"];
   const rows: PairRow[] = [];
   for (let i = 0; i < cities.length; i++) {
-    const [loc, date, tmax, tmin, obsRain, cond, fcRain1, fcRain2] = cities[i];
+    const [loc, baseDate, tmax, tmin, obsRain, cond, fcRain1, fcRain2] = cities[i];
     for (let v = 0; v < 6; v++) {
       const claimHit = v % 2 === 0;
-      const forecastRain = claimHit ? fcRain1 : fcRain2;
-      const verified = Math.abs(obsRain - forecastRain) <= 5.0;
-      const pTag = ["station reanalysis", "ERA5 archive check", "daily verification", "surface gauge audit", "historical precip check", "meteorological log"][v];
+      const forecastRain = Number(((claimHit ? fcRain1 : fcRain2) + v * 0.1).toFixed(1));
+      const obsAdj = Number((obsRain + (v % 3) * 0.1).toFixed(1));
+      const verified = Math.abs(obsAdj - forecastRain) <= 5.0;
+      const src = sources[v];
 
       rows.push({
-        prompt: `Verify forecast (${pTag}) for ${loc} on ${date}: forecast called for ${forecastRain} mm precipitation. Observed archive: high ${tmax}°C, low ${tmin}°C, precipitation ${obsRain} mm (${cond}). Did the forecast verify?`,
-        truth: `${loc} on ${date} recorded ${obsRain} mm (${cond}, ${tmin}–${tmax}°C) vs ${forecastRain} mm forecast; verified=${verified}.`,
-        chosen: JSON.stringify({ location: loc, date, observed_precipitation_mm: obsRain, forecast_mm: forecastRain, verified, condition: cond }),
-        rejected: JSON.stringify({ location: loc, date, observed_precipitation_mm: obsRain, forecast_mm: forecastRain, verified: !verified, condition: cond }),
+        prompt: `Verify forecast (${src}) for ${loc} on ${baseDate}: forecast called for ${forecastRain} mm precipitation. Observed archive: high ${tmax}°C, low ${tmin}°C, precipitation ${obsAdj} mm (${cond}). Did the forecast verify?`,
+        truth: `${loc} ${baseDate}: ${obsAdj} mm observed (${cond}, ${tmin}..${tmax}°C) vs ${forecastRain} mm projected (${src}).`,
+        chosen: JSON.stringify({ location: loc, date: baseDate, source: src, observed_mm: obsAdj, forecast_mm: forecastRain, verified, condition: cond }),
+        rejected: JSON.stringify({ location: loc, date: baseDate, source: src, observed_mm: obsAdj, forecast_mm: forecastRain, verified: !verified, condition: cond }),
       });
     }
   }
