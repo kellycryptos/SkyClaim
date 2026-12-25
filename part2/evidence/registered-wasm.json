@@ -1,0 +1,44 @@
+[
+  {
+    "registrationId": "2125",
+    "intent": "CONTRACT_OBLIGATION_AUDIT",
+    "wasmUrl": "https://github.com/kellycryptos/SkyClaim/releases/download/s2p2-adapters-v1/CONTRACT_OBLIGATION_AUDIT.safetensors",
+    "runnableUrl": "https://commodity-advocate-canberra-entrepreneurs.trycloudflare.com/contract/runnable",
+    "wasmHash": "0x4904ab7c66ba34d6d94ba8135caa32feaca15f1b4a56fdaf4e98a4d1d7fa0ce2",
+    "txHash": "0x83a01d611a01c1b89049c0c33d119796915e802b7c6974d0e947bfdcb6884265",
+    "valAcc": "1.0000 (9/9, val_loss=4e-06, adapterbuild stage1 PASS)",
+    "missions": [
+      "legal",
+      "business-commerce",
+      "institutional-markets"
+    ]
+  },
+  {
+    "registrationId": "2126",
+    "intent": "TRAVEL_DISRUPTION",
+    "wasmUrl": "https://github.com/kellycryptos/SkyClaim/releases/download/s2p2-adapters-v1/TRAVEL_DISRUPTION.safetensors",
+    "runnableUrl": "https://commodity-advocate-canberra-entrepreneurs.trycloudflare.com/travel/runnable",
+    "wasmHash": "0xb8880035af191b2e231c3a3d05611bcd3f25462ad961edb3eaa3191a87470cc0",
+    "txHash": "0x66e3ce0e4e592e1078918a3bf4a81b1627e0205b80fd867167ec4a05e6d0627f",
+    "valAcc": "0.8889 (8/9, val_loss=0.1721, baseline=0.5556)",
+    "missions": [
+      "consumer-automation",
+      "personal-agent",
+      "autonomous-systems"
+    ]
+  },
+  {
+    "registrationId": "2127",
+    "intent": "WEATHER_FORECAST",
+    "wasmUrl": "https://github.com/kellycryptos/SkyClaim/releases/download/s2p2-adapters-v1/WEATHER_FORECAST.safetensors",
+    "runnableUrl": "https://commodity-advocate-canberra-entrepreneurs.trycloudflare.com/weather/runnable",
+    "wasmHash": "0x6477e796594ea15aa8da9cb5dd6bb08a7f80320ca6ac9bf84bad1923ad7e4ae9",
+    "txHash": "0x1357a2da768a9e6b47702bd0966b6a3d9556c9b6fd39a1b84efb750ba54591e9",
+    "valAcc": "0.6667 (6/9, val_loss=0.6982, baseline=0.5556)",
+    "missions": [
+      "resources-and-agriculture",
+      "autonomous-systems",
+      "mining-and-power"
+    ]
+  }
+]

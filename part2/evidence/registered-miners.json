@@ -7,8 +7,8 @@
       "STORM_ALERT_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-air-storm-v1.yaml",
-    "yamlHash": "0xeb8fad9d5e7a877b22558d2ec70935665500a1fca17ecf881975250c3dc6f23c",
-    "txHash": "0xd3ebab4d4780bc7914daa0e480fe6701f211cc5cfb7330b92e4fee6778b3f0d5"
+    "yamlHash": "0xa387bcebc162652af55d539c18e142a840fd5409d2a9b9311fabd1be8dc37250",
+    "txHash": "0x972fbd952af00173a61c5c7d404acb0c8c294bf4d9818904f162be9ad6b707a9"
   },
   {
     "slug": "skyclaim-archive-wx-v1",
@@ -17,8 +17,8 @@
       "WEATHER_FORECAST_VERIFY_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-archive-wx-v1.yaml",
-    "yamlHash": "0x20c6c7b86c5e53dd84cecd4bcbcd5c52dd4e31c70463e307d36597f1d11184ef",
-    "txHash": "0x41d2b4abc0ce439d1639ba077d191c0f59edfef70c82d3f3555e5131ca38d2b4"
+    "yamlHash": "0xf99cce0b29dc9b7185841f18f3a24586b8ce3946ebe6588f3462e4c00d182a01",
+    "txHash": "0x2cbc87f848bd7f7426174d12ba07c72377cae54be3cd249346b8129ec4db7f52"
   },
   {
     "slug": "skyclaim-clinical-trials-v1",
@@ -27,8 +27,8 @@
       "RESEARCH_QUERY_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-clinical-trials-v1.yaml",
-    "yamlHash": "0x2da29ae1e78c32c5d4933653b635abe20b58e98221718a2ae43e2f376bfcbb50",
-    "txHash": "0x8e7f807a86749f1364cbba59893a8f00ece642e67925b8fd8cd927dca77ce805"
+    "yamlHash": "0x603a2a11953f7c7a8f96c2ab5db758f8a3b65140675da861d91ad703d8ed3844",
+    "txHash": "0x377e088f5ece7413469fee06671b23e1bd4297c693bde648323e9dfb50682ed7"
   },
   {
     "slug": "skyclaim-cve-nvd-osv-v1",
@@ -70,8 +70,8 @@
       "GAME_RESULT_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-espn-sports-v1.yaml",
-    "yamlHash": "0xc577055ccf8891af76d2ad443b615e9c05d9b19e774945ceeb3e9769c301da44",
-    "txHash": "0xffe3f52ebe8c2a7030365b1f3c98ccd9761b9db1f4a68a9137f647f1f30d6943"
+    "yamlHash": "0xffa56028a912cd17464d8ae3c3d2a7b70c1fac61c0dff51da74c762aadd770a8",
+    "txHash": "0x4711560ee99ffc383d683e2ebc47a9b9377f4bcbb82a79b70590066dbab4cc3c"
   },
   {
     "slug": "skyclaim-evm-gas-tx-v1",
@@ -81,8 +81,8 @@
       "ONCHAIN_TX_LOOKUP_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-evm-gas-tx-v1.yaml",
-    "yamlHash": "0x62ba3a3433dd963c64d41440836de1ff0d9b038e819efeb52eb631ff080f1602",
-    "txHash": "0x2b67a85ae7182b616b340d6bd73c64323f81b6210b1c813496aa1df30444752f"
+    "yamlHash": "0xb6adaa2680be910659b4a3ed23b0f1cb42fae4d7de4e7ed7b151aeabf5582a11",
+    "txHash": "0xe374a4085a4f782a2f33250c957e0398475057e893a893c4e22af1ed171f4dda"
   },
   {
     "slug": "skyclaim-faa-metar-v1",
@@ -92,8 +92,8 @@
       "WEATHER_CHECK_TEMPERATURE"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-faa-metar-v1.yaml",
-    "yamlHash": "0x180bf65759b2bf207e64e8a5506247264bdb66a0d94b5f0d976444ce29f36e51",
-    "txHash": "0x582b1be2cd1e18c7a16c542405f4a9180a6250c9bc830403f12e9357e272e7e9"
+    "yamlHash": "0xab0787e2e5a5cc723a4caff651a9bc8787b0ce236f22c64dbd4922502cab89db",
+    "txHash": "0x899d6c0444e2c24622faa33d0b5f863be79602e423fa2f400ed1f24156db0a90"
   },
   {
     "slug": "skyclaim-frankfurter-fx-v1",
@@ -126,8 +126,8 @@
       "WALLET_BALANCE_CHECK_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-onchain-rpc-v1.yaml",
-    "yamlHash": "0xae87bef1839576a185a3fab791a09f75b327efaa89188512588cabe7d44d2a34",
-    "txHash": "0x1a8eee688eaeb3b54d16a6fe788f543ce2c2fd163012af06b16871e15967b2fe"
+    "yamlHash": "0xfdad2e967dc8bc0d36f066e68293d2af16736e473c269f94b91d95cf5738f794",
+    "txHash": "0x4daddfd3b4c98c9e64c5e18cd8cf6fd56d778d589e7c647432f9f92a07a9271d"
   },
   {
     "slug": "skyclaim-scholar-epmc-v1",
@@ -168,7 +168,7 @@
       "MACRO_ECONOMIC_INDICATOR_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-worldbank-macro-v1.yaml",
-    "yamlHash": "0x6e1c78bc46f658bb65033d9a4d3ffe3d2678137d85f93604dd328b341056e93b",
-    "txHash": "0xbd8856a117422961e8f68010feaf511c2d69339ba06b438568ca76e8029efcc2"
+    "yamlHash": "0x3c4c100b6eaee01e6edfa748a5013aac2ce69481d71308f216d29a2a33ef29b4",
+    "txHash": "0xf3b800824cd473cb62883f6830f7030c979ab00c5adb0ca1b25eef5e5954b3fc"
   }
 ]
