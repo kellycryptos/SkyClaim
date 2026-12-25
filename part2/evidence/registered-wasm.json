@@ -40,5 +40,47 @@
       "autonomous-systems",
       "mining-and-power"
     ]
+  },
+  {
+    "registrationId": "2128",
+    "intent": "TRAVEL_DISRUPTION",
+    "wasmUrl": "https://raw.githubusercontent.com/kellycryptos/SkyClaim/f339b84/part2/adapters/TRAVEL_DISRUPTION.safetensors",
+    "runnableUrl": "https://westminster-declaration-gathered-closes.trycloudflare.com/travel/runnable",
+    "wasmHash": "0xb7916909d5facc85ef39bc55d1b90497e590d7144889152ac6448eb9f18810ed",
+    "txHash": "0xcd6ceeddeec55a75e7fa39a373d890cbee025d1b6a0bb686ae511b4c30f81388",
+    "valAcc": "stage1=true, score_hex=0xbfbbe9b2 (adapterbuild lora-v2 PASS)",
+    "missions": [
+      "consumer-automation",
+      "personal-agent",
+      "autonomous-systems"
+    ]
+  },
+  {
+    "registrationId": "2129",
+    "intent": "ENTITY_EXTRACTION",
+    "wasmUrl": "https://raw.githubusercontent.com/kellycryptos/SkyClaim/f339b84/part2/adapters/ENTITY_EXTRACTION.safetensors",
+    "runnableUrl": "https://westminster-declaration-gathered-closes.trycloudflare.com/entity/runnable",
+    "wasmHash": "0xe6c67c6befb07114360fb42bc17bf0f08db917583e3642e086081185ad29c233",
+    "txHash": "0x2a638f28066a182ba4442b01d9b5cea31f7de3ff1892d42f7bbdbef46257a415",
+    "valAcc": "stage1=true, score_hex=0xbfbc0a81 (adapterbuild lora-v2 PASS)",
+    "missions": [
+      "institutional-markets",
+      "legal",
+      "business-commerce"
+    ]
+  },
+  {
+    "registrationId": "2130",
+    "intent": "CONTRACT_OBLIGATION_AUDIT",
+    "wasmUrl": "https://raw.githubusercontent.com/kellycryptos/SkyClaim/f339b84/part2/adapters/CONTRACT_OBLIGATION_AUDIT.safetensors",
+    "runnableUrl": "https://westminster-declaration-gathered-closes.trycloudflare.com/contract/runnable",
+    "wasmHash": "0x4391cbbcb1e2ed35a1be18bae9bb20cafe8a33147b5ac7c0fddc19988d2c8b5a",
+    "txHash": "0xa26c12bd9d2a699d5544a4333b2f305eed84d3e783bb5ed1086ffe745b61dace",
+    "valAcc": "stage1=true, score_hex=0xbfbfa0af (adapterbuild lora-v2 PASS)",
+    "missions": [
+      "legal",
+      "business-commerce",
+      "institutional-markets"
+    ]
   }
 ]

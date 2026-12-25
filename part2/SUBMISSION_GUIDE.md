@@ -28,24 +28,26 @@
 - Uploaded `432` rows & admitted/eligible **`381` rows** across **31 canonical Intents** (live API `preference_pair`s with `truth` + 9 authoritative public zero-key `truth_source` YAMLs) under wallet `0x5392fa51f3A62A10Eba58f11a477d457fc81575c`.
 
 ### Track 2 — Evaluator Adapters (`3 × $250`)
-- Trained & exported 3 MiniCheck-DeBERTa-v3-Large LoRA (`lora-v2`, rank=8, alpha=16, max_tokens=512) evaluator adapters on Linux `x86_64` (`skyclaim-eval-vm`) using `float_runtime.train_adapter` + `tools/minicheck/export_adapter.py`, verified bit-exact scoring with compiled Go `adapterexec` (+ Stage-1 `adapterbuild lora` pass on `CONTRACT_OBLIGATION_AUDIT`). *(Note: `part2/adapters/` in git retains local `lora-v2` builds including `ENTITY_EXTRACTION`, while Release `s2p2-adapters-v1` holds the exact 3 `.safetensors` binaries matching the Sepolia `wasmHash` values below.)*
-- Permanently hosted `.safetensors` packages in GitHub Release [`s2p2-adapters-v1`](https://github.com/kellycryptos/SkyClaim/releases/tag/s2p2-adapters-v1) and registered on Ethereum Sepolia via `part2/scripts/register-wasm.ts` (`part2/evidence/registered-wasm.json`):
+- Trained & exported MiniCheck-DeBERTa-v3-Large LoRA (`lora-v2`, rank=8, alpha=16, max_tokens=512) evaluator adapters on Linux `x86_64` (`skyclaim-eval-vm`) using `float_runtime.train_adapter` + `tools/minicheck/export_adapter.py`, verified bit-exact scoring with compiled Go `adapterexec` and `adapterbuild lora` (`stage1=true`).
+- **Live Adapter Set (`#2128`–`#2130`, `westminster-declaration-gathered-closes.trycloudflare.com` currently LIVE `HTTP 200`, queued for next epoch):**
+  - `2128` `TRAVEL_DISRUPTION` (`part2/adapters/TRAVEL_DISRUPTION.safetensors`, `score_hex=0xbfbbe9b2`) — `tx 0xcd6ceeddeec55a75e7fa39a373d890cbee025d1b6a0bb686ae511b4c30f81388`
+  - `2129` `ENTITY_EXTRACTION` (`part2/adapters/ENTITY_EXTRACTION.safetensors`, `score_hex=0xbfbc0a81`) — `tx 0x2a638f28066a182ba4442b01d9b5cea31f7de3ff1892d42f7bbdbef46257a415`
+  - `2130` `CONTRACT_OBLIGATION_AUDIT` (`part2/adapters/CONTRACT_OBLIGATION_AUDIT.safetensors`, `score_hex=0xbfbfa0af`) — `tx 0xa26c12bd9d2a699d5544a4333b2f305eed84d3e783bb5ed1086ffe745b61dace`
+- **Initial Release `s2p2-adapters-v1` Set (`#2125`–`#2127`, `commodity-advocate...` tunnel offline `HTTP 530`):**
   - `2125` `CONTRACT_OBLIGATION_AUDIT` (`100.0%` val accuracy, `val_loss=4e-06`) — `tx 0x83a01d611a01c1b89049c0c33d119796915e802b7c6974d0e947bfdcb6884265`
   - `2126` `TRAVEL_DISRUPTION` (`88.89%` val accuracy, baseline `55.56%`) — `tx 0x66e3ce0e4e592e1078918a3bf4a81b1627e0205b80fd867167ec4a05e6d0627f`
   - `2127` `WEATHER_FORECAST` (`66.67%` val accuracy, baseline `55.56%`) — `tx 0x1357a2da768a9e6b47702bd0966b6a3d9556c9b6fd39a1b84efb750ba54591e9`
-- **Live Runnable Status:** Registered `runnableUrl`s point to the ephemeral `trycloudflare.com` tunnel from `skyclaim-eval-vm` (currently offline `HTTP 530`); `devnode` status is `pending` (`awaiting_compatible_material: awaiting_seed_epoch`). Reproducible anytime on Linux `x86_64` via `part2/adapter-kit/`.
 
 ### Hackathon Submission Status (Live Verified)
 - **Account:** `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` (`userId: b3e18164-3d7b-4d24-b8c5-5a45ca281091`, SIWE wallet-verified on `anjoman.ai`)
-- **Submitted & Saved on Telegraph Backend (`POST /hackathon/signed/submissions/list` -> `50` entries):**
+- **Submitted & Saved on Telegraph Backend (`POST /hackathon/signed/submissions/list` -> `53` entries):**
   - **Track 1 (`MINER`):** `16/16` (`6764`–`6779`) — all `HTTP 201` (saved in `part2/evidence/hackathon-submissions.json`; `11` active & routable [`6765`–`6769`, `6772`–`6774`, `6776`–`6778`], `5` pending validation [`6764`, `6770`, `6771`, `6775`, `6779`], `0` rejected after `6770` `updateMiner()` `tx 0xbe05139cc498ffc2c6b3e591289eaae375abff023131851e5147f53bfc4bdbd2` indexed on `devnode`)
-  - **Track 2 (`WASM`):** `3/3` (`2125`, `2126`, `2127`) — all `HTTP 201` (`CONTRACT_OBLIGATION_AUDIT`, `TRAVEL_DISRUPTION`, `WEATHER_FORECAST`; `devnode` `pending`, `trycloudflare` tunnel offline `HTTP 530`)
+  - **Track 2 (`WASM`):** `6/6` (`2125`–`2130`) — all `HTTP 201` (`2128` `TRAVEL_DISRUPTION`, `2129` `ENTITY_EXTRACTION`, `2130` `CONTRACT_OBLIGATION_AUDIT` live on `westminster-declaration-gathered-closes.trycloudflare.com` + `2125`–`2127`; all `devnode` `pending` awaiting next confirmed epoch)
   - **Track 3 (`EVAL`):** `31/31` unique representative intent batches covering `381` eligible rows (`364` attested, `17` unverified; `432` uploaded) across `31` canonical Intents — all `HTTP 201` (no hash collisions)
   - **GitHub Mission Issues (`telegraphprotocol/bounties`):** Starred `bounties` + `telegraph-mcp`; `/claim` and `/submit` confirmed by bounty-bot on all `18/18` Mission Issues (`#189`–`#203`, `#266`–`#268`).
   - Duplicate check cleanup: deregistered accidental `6789` (`tx 0xa78055f382b2ba07e4900ce7a2b617659c1495b8333d9b68cbbfd6e526a5edaf`)
 
 ### Remaining Manual / Optional Actions (Before `2027-01-01T23:59:00Z`)
-1. **Track 1 MCP Re-Poll:** Once the 5 queued Track 1 miners (`6764`, `6770`, `6771`, `6775`, `6779`) clear `devnode` validation, re-run `npx tsx part2/scripts/poll-and-test-miners-mcp.ts` to capture MCP receipts for all newly activated miners.
-2. **Track 2 Persistent Host (Optional):** If keeping Track 2 live for evaluation, run `part2/adapter-kit/` on a persistent Linux `x86_64` host and update `runnableUrl`s if the tunnel domain changes.
-3. **Track 4 (Optional Smart Contract Security):** Submit a verified PoC advisory from `part2/contracts-audit/` if targeting Track 4 (`$150`).
-4. **View Everything in `anjoman.ai` UI:** Connect MetaMask (`0x5392fa51f3A62A10Eba58f11a477d457fc81575c`) and click **Sign in with wallet** on `https://anjoman.ai` — **My registrations** and **My submissions** display all `16` Miners, `3` WASM Adapters, and `50` Hackathon entries.
+1. **Track 1 MCP Re-Poll & Track 2 Epoch Verification:** Keep `westminster-declaration-gathered-closes.trycloudflare.com` running past the next confirmed epoch so `#2128`–`#2130` evaluate on `devnode`, and once the 5 queued Track 1 miners (`6764`, `6770`, `6771`, `6775`, `6779`) clear validation, re-run `npx tsx part2/scripts/poll-and-test-miners-mcp.ts`.
+2. **Track 4 (Optional Smart Contract Security):** Submit a verified PoC advisory from `part2/contracts-audit/` if targeting Track 4 (`$150`).
+3. **View Everything in `anjoman.ai` UI:** Connect MetaMask (`0x5392fa51f3A62A10Eba58f11a477d457fc81575c`) and click **Sign in with wallet** on `https://anjoman.ai` — **My registrations** and **My submissions** display all `16` Miners, `6` WASM Adapters, and `53` Hackathon entries.

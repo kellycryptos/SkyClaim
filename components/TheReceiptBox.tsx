@@ -74,10 +74,10 @@ export function TheReceiptBox({ isOpen, onClose }: TheReceiptBoxProps) {
           <div className="rounded-xl border border-emerald-500/20 bg-emerald-950/15 p-3.5 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold text-white font-mono">
-                Telegraph Season II · Part 2 (Miners #6764–#6779, Adapters #2125–#2127 &amp; Eval Pool)
+                Telegraph Season II · Part 2 (Miners #6764–#6779, Adapters #2125–#2130 &amp; Eval Pool)
               </span>
               <span className="text-[10px] text-emerald-400 font-mono px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 font-bold">
-                16 MINERS · 381 EVAL ROWS · 50 ANJOMAN
+                16 MINERS · 381 EVAL ROWS · 53 ANJOMAN
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono text-[#CBD5E1]">
@@ -87,14 +87,14 @@ export function TheReceiptBox({ isOpen, onClose }: TheReceiptBoxProps) {
               </div>
               <div>
                 <span className="text-[#94A3B8]">Coverage: </span>
-                <span>31 Eval intents · 28 mapped Miner routes · 3 WASM adapters</span>
+                <span>31 Eval intents · 28 mapped Miner routes · 6 WASM adapters</span>
               </div>
             </div>
             <p className="text-[11px] font-mono text-[#94A3B8]">
               Active Routable Miners (11): #6765–#6769, #6772–#6774, #6776–#6778 · Pending Validation (5): #6764, #6770, #6771, #6775, #6779 · Rejected: 0. Flight Shield demo uses PREFLIGHT (20260828).
             </p>
             <p className="text-[11px] font-mono text-[#94A3B8]">
-              Track 2 Adapters (#2125–#2127): Registered on Sepolia &amp; weights hosted in Release s2p2-adapters-v1; devnode pending persistent Linux x86_64 runnable host / seed epoch.
+              Track 2 Adapters (#2128–#2130 live on adapterexec awaiting next epoch + #2125–#2127): TRAVEL_DISRUPTION, ENTITY_EXTRACTION, CONTRACT_OBLIGATION_AUDIT, WEATHER_FORECAST.
             </p>
           </div>
 
