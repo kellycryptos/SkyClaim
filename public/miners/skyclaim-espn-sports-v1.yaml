@@ -3,7 +3,7 @@ kind: miner
 slug: skyclaim-espn-sports-v1
 protocol: generic
 name: Live Multi-League Sports Score & Result Feed
-description: Queries ESPN live, yesterday, and team-schedule scoreboards across NBA, NFL, MLB, NHL, Premier League (EPL), and UEFA Champions League.
+description: Queries ESPN scoreboards and team schedules across NBA, NFL, MLB, NHL, Premier League (EPL), UCL, La Liga, Bundesliga, Serie A, Ligue 1, MLS, and NCAA.
 base_url: https://skyclaimpro.vercel.app
 auth:
   type: none
@@ -70,6 +70,7 @@ intent_mapping:
       away_score: { path: away_score }
       status: { path: status }
       date: { path: date }
+      answer: { path: answer }
   GAME_RESULT_GENERAL:
     endpoint: /sports
     input:
@@ -81,3 +82,4 @@ intent_mapping:
       home_score: { path: home_score }
       away_score: { path: away_score }
       date: { path: date }
+      answer: { path: answer }

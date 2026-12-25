@@ -6,51 +6,55 @@
   </picture>
 </p>
 
-# SkyClaim · Telegraph Season II Part 2 (Miners + Eval Pool) & Flight Claim Demo
-### Telegraph Protocol Season II · Part 2 Submission (16 Registered Miners + 349 Admitted Eval Pool Rows)
+# SkyClaim · Telegraph Season II Part 2 (Miners, Eval Pool & Adapters) & Part 1 Flight Claim Demo
+### Telegraph Protocol Season II · Part 2 Submission (16 Registered Miners, 381 Eligible Eval Pool Rows, 3 WASM Adapters, 50 Anjoman Entries)
 
-[**Live Web App & Miner APIs**](https://skyclaimpro.vercel.app) · [**Health & Part 2 Status API**](https://skyclaimpro.vercel.app/api/health) · [**Telegram Bot (`@SkyClaimprobot`)**](https://t.me/SkyClaimprobot) · [**3-Minute Demo Video**](https://x.com/kellycryptos/status/2127290312879952237)
+[**Live Web App & Miner APIs**](https://skyclaimpro.vercel.app) · [**Health & Part 2 Status API**](https://skyclaimpro.vercel.app/api/health) · [**Part 2 Submission Guide**](part2/SUBMISSION_GUIDE.md) · [**Telegram Bot (`@SkyClaimprobot`)**](https://t.me/SkyClaimprobot) · [**3-Minute Demo Video**](https://x.com/kellycryptos/status/2127290312879952237)
 
-> **Telegraph Season II Part 2 Scope**: The core Part 2 deliverable is **16 Telegraph Miners (`#6764`–`#6779`)** backed by 20 deterministic real-data `/api/miner/*` routes on Vercel and **349 admitted Eval Pool rows across 25 intents** (`387` submitted, `40` SIWE-signed hackathon entries on [Anjoman](https://www.anjoman.ai)). The consumer EU261/UK261 flight-claim web app and `@SkyClaimprobot` Telegram bot remain live as interactive demonstrations of `TRAVEL_DISRUPTION_GENERAL` + `WEATHER_CHECK_TEMPERATURE` (also noting on-site and in-bot that Part 2's primary engineering contribution is the Miner fleet + Eval Pool).
+> **Telegraph Season II Part 2 Scope**: The core Part 2 deliverable is **16 Telegraph Miners (`#6764`–`#6779`)** backed by 20 real-data `/api/miner/*` routes on Vercel (**11 Active & Routable**, **4 Pending validation**, **1 Rejected `#6770` with local fix pending Vercel redeploy + `updateMiner()`**), **381 eligible Eval Pool rows across 31 intents** (`432` uploaded), **3 registered Track 2 Evaluator Adapters (`#2125`–`#2127`)** with `.safetensors` weights in Release [`s2p2-adapters-v1`](https://github.com/kellycryptos/SkyClaim/releases/tag/s2p2-adapters-v1) (ephemeral `trycloudflare.com` runnable URL currently offline `HTTP 530`, awaiting persistent Linux `x86_64` host / seed epoch), and **50 SIWE-signed HTTP 201 entries** on [Anjoman](https://www.anjoman.ai). The Part 1 consumer EU261/UK261 flight-claim web app and `@SkyClaimprobot` Telegram bot remain live as interactive demonstrations of `TRAVEL_DISRUPTION_GENERAL` + `WEATHER_CHECK_TEMPERATURE` (powered directly by `PREFLIGHT 20260828`, not the 16 new Part 2 miners).
 
 | Part 2 Pillar | Verified State | Evidence / Link |
 | :--- | :--- | :--- |
-| **Registration Wallet (Sepolia)** | `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` | [`part2/evidence/registered-miners.json`](part2/evidence/registered-miners.json) |
-| **Registered Miners** | **16 Miners (`6764`–`6779`)** across **28 intent bindings** (`4` Active & Routable, `12` Queued in validation) | [`public/miners/`](public/miners/) · `https://skyclaimpro.vercel.app/miners/*.yaml` |
-| **Eval Pool Coverage** | **349 admitted rows** across **25 intents** (`387` total submitted under `0x5392...`) | [`part2/eval/`](part2/eval/) · [`part2/scripts/evalpool.ts`](part2/scripts/evalpool.ts) |
-| **Anjoman Hackathon Status** | **40 SIWE-signed submissions** (`16` MINER + `24` EVAL; `39` HTTP 201, `1` HTTP 409) | [`part2/evidence/hackathon-submissions.json`](part2/evidence/hackathon-submissions.json) |
-| **Live Miner APIs & Health** | 20 `/api/miner/*` routes + `/api/health` + 16 YAML specs live (HTTP 200) | [`https://skyclaimpro.vercel.app/api/health`](https://skyclaimpro.vercel.app/api/health) |
+| **Registration Wallet (Sepolia)** | `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` | [`part2/evidence/registered-miners.json`](part2/evidence/registered-miners.json) · [`part2/SUBMISSION_GUIDE.md`](part2/SUBMISSION_GUIDE.md) |
+| **Track 1 — Registered Miners** | **16 Miners (`6764`–`6779`)** across **28 intent bindings** (`11` Active & Routable, `4` Pending validation, `1` Rejected `6770` — local fix ready, excluded from active claims) | [`part2/evidence/miner-statuses.json`](part2/evidence/miner-statuses.json) · [`public/miners/`](public/miners/) |
+| **Track 2 — Evaluator Adapters** | **3 Adapters (`2125`–`2127`)** registered on Sepolia (`CONTRACT_OBLIGATION_AUDIT`, `TRAVEL_DISRUPTION`, `WEATHER_FORECAST`); `.safetensors` in Release `s2p2-adapters-v1`; `devnode` `pending` (`trycloudflare` tunnel offline `HTTP 530`, Docker kit ready) | [`part2/evidence/registered-wasm.json`](part2/evidence/registered-wasm.json) · [`part2/adapter-kit/`](part2/adapter-kit/) |
+| **Track 3 — Eval Pool Coverage** | **381 eligible rows** across **31 intents** (`364` attested, `17` unverified; `432` uploaded: `13` quarantine, `38` rejected) under `0x5392...` | [`part2/eval/`](part2/eval/) · [`part2/scripts/evalpool.ts`](part2/scripts/evalpool.ts) |
+| **Anjoman & GitHub Missions** | **50 SIWE-signed HTTP 201 entries** (`16` MINER + `3` WASM + `31` EVAL) · **18/18** Mission Issues (`/claim` & `/submit` on `#189`–`#203`, `#266`–`#268`) | [`part2/evidence/hackathon-submissions.json`](part2/evidence/hackathon-submissions.json) · [`part2/evidence/mcp-usage-log.md`](part2/evidence/mcp-usage-log.md) |
+| **Live Miner APIs & Health** | 20 `/api/miner/*` routes (`20/20` local pass) + `/api/health` + 16 YAML specs (`16/16` valid) | [`https://skyclaimpro.vercel.app/api/health`](https://skyclaimpro.vercel.app/api/health) |
 | **Telegram Demo Bot** | `@SkyClaimprobot` (`/start`, `/miners`, `/receipts`, `/rights`, flight lookup) | [`https://t.me/SkyClaimprobot`](https://t.me/SkyClaimprobot) · [`lib/telegram-bot.ts`](lib/telegram-bot.ts) |
 
 <details>
-<summary><strong>All 16 Registered Telegraph Miners (#6764–#6779) & 25 Admitted Eval Pool Intents</strong></summary>
+<summary><strong>All 16 Registered Telegraph Miners (#6764–#6779), 3 Track 2 Adapters (#2125–#2127) & 31 Eligible Eval Pool Intents</strong></summary>
 
-| Miner ID | Slug | Mapped Intents | Live Vercel Endpoint |
+| Miner ID | Slug | Mapped Intents & Devnode Status | Live Vercel Endpoint |
 | :--- | :--- | :--- | :--- |
-| **6764** | `skyclaim-air-storm-v1` | `AIR_QUALITY_INDEX_GENERAL`, `STORM_ALERT_GENERAL` | `/api/miner/air-quality`, `/api/miner/storm-alert` |
-| **6765** | `skyclaim-archive-wx-v1` | `WEATHER_FORECAST_VERIFY_GENERAL` | `/api/miner/weather-verify` |
-| **6766** | `skyclaim-clinical-trials-v1` | `RESEARCH_QUERY_GENERAL` | `/api/miner/clinical-trials` |
-| **6767** | `skyclaim-cve-nvd-osv-v1` | `CVE_LOOKUP_CVSS`, `VULNERABILITY_TRIAGE_GENERAL` | `/api/miner/cve` |
+| **6764** | `skyclaim-air-storm-v1` | `AIR_QUALITY_INDEX_GENERAL` *(approved 4/5)*, `STORM_ALERT_GENERAL` *(pending/queued)* | `/api/miner/air-quality`, `/api/miner/storm-alert` |
+| **6765** | `skyclaim-archive-wx-v1` | `WEATHER_FORECAST_VERIFY_GENERAL` *(Active & Routable 3/4)* | `/api/miner/weather-verify` |
+| **6766** | `skyclaim-clinical-trials-v1` | `RESEARCH_QUERY_GENERAL` *(Active & Routable 5/5)* | `/api/miner/clinical-trials` |
+| **6767** | `skyclaim-cve-nvd-osv-v1` | `CVE_LOOKUP_CVSS` *(approved 2/2)*, `VULNERABILITY_TRIAGE_GENERAL` *(Active & Routable 3/3)* | `/api/miner/cve` |
 | **6768** | `skyclaim-defillama-crypto-v1` | `CRYPTO_PRICE_USD` *(Active & Routable 3/3)* | `/api/miner/crypto-price` |
-| **6769** | `skyclaim-dns-ip-v1` | `DNS_RECORD_LOOKUP_GENERAL`, `IP_GEOLOCATION_GENERAL` | `/api/miner/dns`, `/api/miner/ip-geo` |
-| **6770** | `skyclaim-espn-sports-v1` | `SPORTS_SCORE_GENERAL`, `GAME_RESULT_GENERAL` | `/api/miner/sports` |
-| **6771** | `skyclaim-evm-gas-tx-v1` | `GAS_PRICE_GENERAL`, `ONCHAIN_TX_LOOKUP_GENERAL` | `/api/miner/evm-gas`, `/api/miner/evm-tx` |
-| **6772** | `skyclaim-faa-metar-v1` | `TRAVEL_DISRUPTION_GENERAL`, `WEATHER_CHECK_TEMPERATURE` *(approved 3/3)* | `/api/miner/disruption`, `/api/miner/temperature` |
+| **6769** | `skyclaim-dns-ip-v1` | `DNS_RECORD_LOOKUP_GENERAL` *(3/4)*, `IP_GEOLOCATION_GENERAL` *(Active & Routable 3/4)* | `/api/miner/dns`, `/api/miner/ip-geo` |
+| **6770** | `skyclaim-espn-sports-v1` | `SPORTS_SCORE_GENERAL` *(Rejected 1/5 on initial deploy; local route/YAML fixed, awaiting Vercel redeploy + `updateMiner()`)*, `GAME_RESULT_GENERAL` | `/api/miner/sports` |
+| **6771** | `skyclaim-evm-gas-tx-v1` | `GAS_PRICE_GENERAL` *(approved 3/5)*, `ONCHAIN_TX_LOOKUP_GENERAL` *(pending/queued)* | `/api/miner/evm-gas`, `/api/miner/evm-tx` |
+| **6772** | `skyclaim-faa-metar-v1` | `TRAVEL_DISRUPTION_GENERAL` *(2/3)*, `WEATHER_CHECK_TEMPERATURE` *(Active & Routable 2/2)* | `/api/miner/disruption`, `/api/miner/temperature` |
 | **6773** | `skyclaim-frankfurter-fx-v1` | `FX_NOW_EUR`, `FX_NOW_CAD`, `FX_NOW_SEK`, `CURRENCY_EXCHANGE_CONVERT` *(Active & Routable)* | `/api/miner/fx` |
 | **6774** | `skyclaim-gleif-corp-v1` | `CORPORATE_REGISTRY_LOOKUP_GENERAL` *(Active & Routable 4/5)* | `/api/miner/corporate` |
-| **6775** | `skyclaim-onchain-rpc-v1` | `ONCHAIN_METRIC_VERIFY_GENERAL`, `WALLET_BALANCE_CHECK_GENERAL` | `/api/miner/onchain` |
-| **6776** | `skyclaim-scholar-epmc-v1` | `ACADEMIC_SEARCH_GENERAL`, `RESEARCH_SYNTHESIS_GENERAL` | `/api/miner/academic` |
+| **6775** | `skyclaim-onchain-rpc-v1` | `ONCHAIN_METRIC_VERIFY_GENERAL`, `WALLET_BALANCE_CHECK_GENERAL` *(pending/queued)* | `/api/miner/onchain` |
+| **6776** | `skyclaim-scholar-epmc-v1` | `ACADEMIC_SEARCH_GENERAL` *(Active & Routable 5/5)*, `RESEARCH_SYNTHESIS_GENERAL` *(inconclusive, routable)* | `/api/miner/academic` |
 | **6777** | `skyclaim-tls-cert-v1` | `SSL_VERIFICATION_CERT` *(Active & Routable 2/2)* | `/api/miner/ssl` |
-| **6778** | `skyclaim-url-phish-v1` | `URL_SCAN_VERDICT`, `URL_SAFE_GENERAL` | `/api/miner/url-safety` |
-| **6779** | `skyclaim-worldbank-macro-v1` | `MACRO_ECONOMIC_INDICATOR_GENERAL` | `/api/miner/macro` |
+| **6778** | `skyclaim-url-phish-v1` | `URL_SCAN_VERDICT` *(3/3)*, `URL_SAFE_GENERAL` *(Active & Routable 3/4)* | `/api/miner/url-safety` |
+| **6779** | `skyclaim-worldbank-macro-v1` | `MACRO_ECONOMIC_INDICATOR_GENERAL` *(pending/queued)* | `/api/miner/macro` |
 
-**Eval Pool (349 admitted / 25 intents):** `ACADEMIC_SEARCH_GENERAL`, `AIR_QUALITY_INDEX_GENERAL`, `API_STATUS_CHECK_GENERAL`, `CORPORATE_REGISTRY_LOOKUP_GENERAL`, `CRYPTO_PRICE_USD`, `CURRENCY_EXCHANGE_CONVERT`, `CVE_LOOKUP_CVSS`, `DNS_RECORD_LOOKUP_GENERAL`, `ECOSYSTEM_CHECK_GENERAL`, `FINANCIAL_QUERY_GENERAL`, `FX_NOW_EUR`, `GAS_PRICE_GENERAL`, `IP_GEOLOCATION_GENERAL`, `MACRO_ECONOMIC_INDICATOR_GENERAL`, `ONCHAIN_METRIC_VERIFY_GENERAL`, `ONCHAIN_TX_LOOKUP_GENERAL`, `PREDICTION_MARKET_STATUS_GENERAL`, `RESEARCH_QUERY_GENERAL`, `SPORTS_SCORE_GENERAL`, `SSL_VERIFICATION_CERT`, `STORM_ALERT_GENERAL`, `TRAVEL_DISRUPTION_GENERAL`, `URL_SAFE_GENERAL`, `WEATHER_CHECK_TEMPERATURE`, `WEATHER_FORECAST_GENERAL`.
+**Track 2 Evaluator Adapters (`2125`–`2127`, Sepolia registered & Anjoman submitted; `devnode` pending persistent Linux `x86_64` host / seed epoch):**
+- `2125` `CONTRACT_OBLIGATION_AUDIT` · `2126` `TRAVEL_DISRUPTION` · `2127` `WEATHER_FORECAST` ([registered-wasm.json](part2/evidence/registered-wasm.json) · [Release `s2p2-adapters-v1`](https://github.com/kellycryptos/SkyClaim/releases/tag/s2p2-adapters-v1))
+
+**Eval Pool (381 eligible / 31 intents):** `ACADEMIC_SEARCH_GENERAL`, `AIR_QUALITY_INDEX_GENERAL`, `CONTRACT_OBLIGATION_AUDIT_GENERAL`, `CORPORATE_REGISTRY_LOOKUP_GENERAL`, `CRYPTO_PRICE_USD`, `CURRENCY_EXCHANGE_CONVERT`, `CVE_LOOKUP_CVSS`, `DNS_RECORD_LOOKUP_GENERAL`, `ENTITY_EXTRACTION_GENERAL`, `FX_NOW_CAD`, `FX_NOW_EUR`, `FX_NOW_SEK`, `GAME_RESULT_GENERAL`, `GAS_PRICE_GENERAL`, `IP_GEOLOCATION_GENERAL`, `MACRO_ECONOMIC_INDICATOR_GENERAL`, `ONCHAIN_METRIC_VERIFY_GENERAL`, `ONCHAIN_TX_LOOKUP_GENERAL`, `RESEARCH_QUERY_GENERAL`, `RESEARCH_SYNTHESIS_GENERAL`, `SPORTS_SCORE_GENERAL`, `SSL_VERIFICATION_CERT`, `STORM_ALERT_GENERAL`, `TRAVEL_DISRUPTION_GENERAL`, `URL_SAFE_GENERAL`, `URL_SCAN_VERDICT`, `VULNERABILITY_TRIAGE_GENERAL`, `WALLET_BALANCE_CHECK_GENERAL`, `WEATHER_CHECK_TEMPERATURE`, `WEATHER_FORECAST_GENERAL`, `WEATHER_FORECAST_VERIFY_GENERAL`.
 
 </details>
 
 ---
 
-### Consumer Flight Disruption Shield · Track 03: Apps & Agents (Mission 15: Consumer Automation)
+### Part 1 Consumer Flight Disruption Shield · Track 03: Apps & Agents (Mission 15: Consumer Automation)
 
 [**Tutorial**](TUTORIAL.md) · [**Tester Log**](INDEPENDENT_TESTERS.md)
 
@@ -208,14 +212,15 @@ SkyClaim operates against live Telegraph Protocol smart contracts and decentrali
 
 | Phase | Horizon | Focus | Key Deliverables |
 | :--- | :--- | :--- | :--- |
-| **Phase 1** | **Shipped & Live** | Dual-Rail Verification Architecture | Core flight shield (Mission 15) on Base Sepolia + SolSettle pre-settlement assurance on Solana. Web UI + Telegram Bot (`@SkyClaimprobot`). 6 deterministic test vectors (`npm test`). Live GLEIF resolution. |
-| **Phase 2** | **Q1 2027** | Custom Telegraph Miners & Subnets | **`miner-flight-radar`**: Real-time ADS-B transponder telemetry miner. **`evaluator-flight-accuracy`**: Evaluator scoring carrier excuse accuracy. |
-| **Phase 3** | **Q2 2027** | B2B Travel Integrations & Smart Contracts | **Corporate Travel API**: Direct Concur / Navan expense webhook integrations. **Automated Escrow Claim Vault**: Smart contract paying instant compensation advances upon Telegraph disruption consensus. |
+| **Phase 1 (Part 1)** | **Shipped & Live** | Dual-Rail Flight Claim Demo | Core flight shield (Mission 15) on Base Sepolia + SolSettle pre-settlement assurance on Solana. Web UI + Telegram Bot (`@SkyClaimprobot`). Deterministic test vectors (`npm test`). Live GLEIF resolution. |
+| **Phase 2 (Part 2)** | **Shipped (S2 Part 2)** | 16 Miners, 381 Eval Rows & 3 Adapters | **16 Telegraph Miners (`#6764`–`#6779`)** (`11` active, `4` pending, `1` rejected `#6770` with local fix ready), **381 eligible Eval Pool rows across 31 intents**, and **3 registered Track 2 LoRA Evaluator Adapters (`#2125`–`#2127`)** (awaiting persistent Linux `x86_64` runnable host / seed epoch). |
+| **Phase 3** | **Q1–Q2 2027** | B2B Travel Integrations & Flight Radar | **`miner-flight-radar`** ADS-B transponder telemetry, **Corporate Travel API** (Concur / Navan webhooks), and **Automated Escrow Claim Vault**. |
 
 ---
 
 ## 📖 Technical Documentation
 
-- **Walkthrough Tutorial:** [`TUTORIAL.md`](TUTORIAL.md) — Technical walkthrough explaining statutory flight disruption rules, Telegraph intent routing, and x402 gasless EIP-712 challenge-response payment flows on Base Sepolia.
+- **Part 2 Submission Guide & Evidence:** [`part2/SUBMISSION_GUIDE.md`](part2/SUBMISSION_GUIDE.md) · [`part2/evidence/mcp-usage-log.md`](part2/evidence/mcp-usage-log.md) · [`part2/evidence/miner-statuses.json`](part2/evidence/miner-statuses.json) · [`part2/evidence/registered-wasm.json`](part2/evidence/registered-wasm.json)
+- **Walkthrough Tutorial (Part 1):** [`TUTORIAL.md`](TUTORIAL.md) — Technical walkthrough explaining statutory flight disruption rules, Telegraph intent routing, and x402 gasless EIP-712 challenge-response payment flows on Base Sepolia.
 - **Protocol Updates Log:** [`UPDATES.md`](UPDATES.md) — Technical changelog documenting project milestones from initial architecture to live x402 node and Solana integration.
-- **Submission Overview:** [`SUBMISSION.md`](SUBMISSION.md) — Official hackathon submission summary and judge scoring matrix.
+- **Part 1 Submission Archive:** [`SUBMISSION.md`](SUBMISSION.md) · [`SUBMISSION_NOTES.md`](SUBMISSION_NOTES.md) — Part 1 Track 03 / Mission 15 submission dossier (for Part 2 Tracks 1–3, see [`part2/SUBMISSION_GUIDE.md`](part2/SUBMISSION_GUIDE.md)).

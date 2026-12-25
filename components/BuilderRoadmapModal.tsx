@@ -106,35 +106,35 @@ export function BuilderRoadmapModal({ isOpen, onClose }: BuilderRoadmapModalProp
             </div>
           </div>
 
-          {/* Phase 2: Specialized Telegraph Miners */}
+          {/* Phase 2: Part 2 Telegraph Miners, Eval Pool & Adapters (Shipped) */}
           <div className="space-y-4">
             <div className="flex items-center gap-2.5">
               <div className="flex items-center justify-center w-6 h-6 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30">
                 <Cpu className="w-3.5 h-3.5" />
               </div>
               <h3 className="text-sm font-semibold tracking-wide uppercase text-blue-400 font-mono">
-                Phase 2: Custom Telegraph Miners & Specialized Subnets (Q1 2027)
+                Phase 2: Season II Part 2 Miners, Eval Pool &amp; Adapters (Shipped)
               </h3>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pl-8">
               <div className="p-4 rounded-xl bg-[#0D1527] border border-blue-500/20 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-white">miner-flight-radar</span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/10 text-blue-300">Subnet Build</span>
+                  <span className="text-xs font-semibold text-white">16 Telegraph Miners (#6764–#6779)</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300">11 Active</span>
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Real-time ADS-B transponder and gate touchdown telemetry miner so arrival delays are verified on-chain rather than passenger-entered.
+                  20 deterministic /api/miner/* routes on Vercel across 28 canonical intents (FAA/METAR, Open-Meteo, NVD/OSV, TLS, GLEIF, EuropePMC, Frankfurter FX, DeFiLlama, EVM RPC, DoH/IP, OpenPhish, World Bank).
                 </p>
               </div>
 
               <div className="p-4 rounded-xl bg-[#0D1527] border border-blue-500/20 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-white">evaluator-flight-accuracy</span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/10 text-blue-300">Evaluator Rail</span>
+                  <span className="text-xs font-semibold text-white">381 Eval Rows &amp; 3 LoRA Adapters</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/10 text-blue-300">Tracks 2 &amp; 3</span>
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Independent evaluator node scoring airline weather-defense accuracy, FAA NAS alignment, and miner abstention calibration before payouts.
+                  381 eligible Eval Pool rows across 31 intents plus 3 MiniCheck-DeBERTa-v3-Large LoRA adapters (#2125–#2127) registered on Sepolia (awaiting persistent Linux x86_64 host / seed epoch).
                 </p>
               </div>
             </div>

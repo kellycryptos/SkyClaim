@@ -305,7 +305,7 @@ export function configureBot(bot: Bot) {
   bot.command("start", async (ctx) => {
     const welcome = `
 ✈️ *SkyClaim · Telegraph Season II Part 2*
-_16 Registered Miners (#6764–#6779) · 349 Admitted Eval Pool Rows across 25 Intents_
+_16 Registered Miners (#6764–#6779) · 381 Eligible Eval Rows (31 Intents) · 3 Registered Adapters (#2125–#2127)_
 
 Core Part 2 value lives on-chain and in the Eval Pool under external wallet \`0x5392fa51f3A62A10Eba58f11a477d457fc81575c\`. This bot demonstrates the consumer flight-claim UI (\`TRAVEL_DISRUPTION_GENERAL\` + \`WEATHER_CHECK_TEMPERATURE\`).
 
@@ -376,9 +376,10 @@ Core Part 2 value lives on-chain and in the Eval Pool under external wallet \`0x
     const text = `
 🏆 *Telegraph Protocol Season II · Part 2 Evidence Matrix*
 • *Part 2 Sepolia Registration Wallet:* \`0x5392fa51f3A62A10Eba58f11a477d457fc81575c\`
-• *Part 2 Miners:* 16 registered on Ethereum Sepolia (\`#6764–#6779\`, \`/api/miner/*\`)
-• *Eval Pool:* 349 admitted rows across 25 intents (387 submitted)
-• *Anjoman SIWE:* 40 hackathon entries submitted
+• *Part 2 Miners:* 16 registered on Ethereum Sepolia (\`#6764–#6779\`, \`/api/miner/*\` — 11 active, 4 pending, 1 rejected \`#6770\`)
+• *Track 2 Adapters:* 3 registered on Sepolia (\`#2125–#2127\`, awaiting persistent Linux host / seed epoch)
+• *Eval Pool:* 381 eligible rows across 31 intents (432 uploaded)
+• *Anjoman SIWE:* 50 HTTP 201 hackathon entries submitted (\`16 MINER + 3 WASM + 31 EVAL\`)
 • *Consumer Demo Settlement:* Base Sepolia x402 USDC (\`${SKYCLAIM_CONFIG.usdcAddress}\`) & Diamond (\`${SKYCLAIM_CONFIG.diamondAddress}\`)
 • *Audit Status:* Active & Verified
 `.trim();
@@ -393,11 +394,13 @@ Core Part 2 value lives on-chain and in the Eval Pool under external wallet \`0x
 
   bot.command("miners", async (ctx) => {
     const text = `
-⛏️ *SkyClaim Part 2 · Telegraph Miners & Eval Pool*
+⛏️ *SkyClaim Part 2 · Telegraph Miners, Adapters & Eval Pool*
 • *Owner Wallet (Sepolia):* \`0x5392fa51f3A62A10Eba58f11a477d457fc81575c\`
-• *Active Routable:* \`#6768\` DeFiLlama · \`#6773\` Frankfurter FX · \`#6774\` GLEIF Corp · \`#6777\` TLS Cert
-• *Queued Validation:* \`#6764\` Air/Storm · \`#6765\` Archive Wx · \`#6766\` Clinical Trials · \`#6767\` CVE · \`#6769\` DNS/IP · \`#6770\` ESPN · \`#6771\` EVM Gas/Tx · \`#6772\` FAA/METAR · \`#6775\` Onchain RPC · \`#6776\` Scholar · \`#6778\` URL Phish · \`#6779\` WorldBank
-• *Eval Pool:* 349 admitted rows across 25 intents
+• *Active Routable (11):* \`#6765\` Archive Wx · \`#6766\` Clinical Trials · \`#6767\` CVE · \`#6768\` DeFiLlama · \`#6769\` DNS/IP · \`#6772\` FAA/METAR · \`#6773\` Frankfurter FX · \`#6774\` GLEIF Corp · \`#6776\` Scholar · \`#6777\` TLS Cert · \`#6778\` URL Phish
+• *Pending Validation (4):* \`#6764\` Air/Storm · \`#6771\` EVM Gas/Tx · \`#6775\` Onchain RPC · \`#6779\` WorldBank
+• *Rejected (1):* \`#6770\` ESPN Sports (local fix ready; excluded until re-approved)
+• *Track 2 Adapters:* \`#2125\`–\`#2127\` registered on Sepolia (pending persistent Linux host)
+• *Eval Pool:* 381 eligible rows across 31 intents (432 uploaded)
 • *Live Endpoints:* https://skyclaimpro.vercel.app/api/miner/disruption
 `.trim();
 

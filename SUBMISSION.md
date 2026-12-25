@@ -1,4 +1,6 @@
-# Telegraph Hackathon Season II · Official Submission Form
+# Telegraph Hackathon Season II · Part 1 Submission Form (Track 03 / Mission 15)
+
+> **Season II Part 2 Update:** For the Part 2 Tracks 1–3 submission (**16 Miners `#6764`–`#6779`**, **381 eligible Eval Pool rows across 31 intents**, **3 WASM Adapters `#2125`–`#2127`**, and **50 Anjoman entries** under `0x5392fa51f3A62A10Eba58f11a477d457fc81575c`), see [`part2/SUBMISSION_GUIDE.md`](part2/SUBMISSION_GUIDE.md) and [`README.md`](README.md). This document is preserved as the Part 1 Track 03 / Mission 15 consumer demo dossier.
 
 ## 1. Project Information
 - **Project Name:** SkyClaim

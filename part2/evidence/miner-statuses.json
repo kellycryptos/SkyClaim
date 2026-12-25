@@ -10,6 +10,7 @@
     "yamlHash": "0xa387bcebc162652af55d539c18e142a840fd5409d2a9b9311fabd1be8dc37250",
     "txHash": "0x972fbd952af00173a61c5c7d404acb0c8c294bf4d9818904f162be9ad6b707a9",
     "activation_status": "pending",
+    "rejection_reason": null,
     "disqualified": [],
     "validation": [
       {
@@ -27,7 +28,7 @@
       {
         "intent_id": "STORM_ALERT_GENERAL",
         "state": "queued",
-        "position": 36,
+        "position": 8,
         "routable": false
       }
     ]
@@ -42,6 +43,7 @@
     "yamlHash": "0xf99cce0b29dc9b7185841f18f3a24586b8ce3946ebe6588f3462e4c00d182a01",
     "txHash": "0x2cbc87f848bd7f7426174d12ba07c72377cae54be3cd249346b8129ec4db7f52",
     "activation_status": "active",
+    "rejection_reason": null,
     "disqualified": [],
     "validation": [
       {
@@ -68,6 +70,7 @@
     "yamlHash": "0x603a2a11953f7c7a8f96c2ab5db758f8a3b65140675da861d91ad703d8ed3844",
     "txHash": "0x377e088f5ece7413469fee06671b23e1bd4297c693bde648323e9dfb50682ed7",
     "activation_status": "active",
+    "rejection_reason": null,
     "disqualified": [],
     "validation": [
       {
@@ -95,6 +98,7 @@
     "yamlHash": "0x5396933d2ce343303dece43d1e843bae6eb116d37e0ed8e369b82d8956e6ba4e",
     "txHash": "0x7d412f99597027db3d896d014f4913ef565be201d72c83298b970d356532b48f",
     "activation_status": "active",
+    "rejection_reason": null,
     "disqualified": [],
     "validation": [
       {
@@ -133,6 +137,7 @@
     "yamlHash": "0x9ce77a41a024548ba88dd27e393a9bb37cfb9e860b18d33c2e5a6854652b1068",
     "txHash": "0xf9b3ff0f9b67999661a66aea3ca4746b16f7fe58ab201ef0298d04ec460f90cb",
     "activation_status": "active",
+    "rejection_reason": null,
     "disqualified": [],
     "validation": [
       {
@@ -160,6 +165,7 @@
     "yamlHash": "0x2892e337c29514e6cc305d1da27078214cb7ef715745f4af2b5d25264f57ee16",
     "txHash": "0x4468c1ae7e09360dee9e7d5f6bc2b8fd22b1f1ae630224011a2d52c7acea2bc1",
     "activation_status": "active",
+    "rejection_reason": null,
     "disqualified": [],
     "validation": [
       {
@@ -198,19 +204,26 @@
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-espn-sports-v1.yaml",
     "yamlHash": "0xffa56028a912cd17464d8ae3c3d2a7b70c1fac61c0dff51da74c762aadd770a8",
     "txHash": "0x4711560ee99ffc383d683e2ebc47a9b9377f4bcbb82a79b70590066dbab4cc3c",
-    "activation_status": "pending",
+    "activation_status": "rejected",
+    "rejection_reason": "failed validation for SPORTS_SCORE_GENERAL: answered 5 of 5; 1 of 5 graded answers scored at least halfway from the known-bad to the known-good answer; needs 3. This will NOT be retried: fix the miner and re-submit the registration with updateMiner().",
     "disqualified": [],
     "validation": [
       {
         "intent_id": "SPORTS_SCORE_GENERAL",
-        "state": "queued",
-        "position": 2,
+        "state": "rejected",
+        "basis": "graded",
+        "asked": 5,
+        "answered": 5,
+        "graded": 5,
+        "passed": 1,
+        "decided_at": "2026-12-25T13:27:55Z",
+        "attempts": 1,
         "routable": false
       },
       {
         "intent_id": "GAME_RESULT_GENERAL",
         "state": "queued",
-        "position": 1,
+        "position": 51,
         "routable": false
       }
     ]
@@ -226,18 +239,25 @@
     "yamlHash": "0xb6adaa2680be910659b4a3ed23b0f1cb42fae4d7de4e7ed7b151aeabf5582a11",
     "txHash": "0xe374a4085a4f782a2f33250c957e0398475057e893a893c4e22af1ed171f4dda",
     "activation_status": "pending",
+    "rejection_reason": null,
     "disqualified": [],
     "validation": [
       {
         "intent_id": "GAS_PRICE_GENERAL",
-        "state": "queued",
-        "position": 5,
+        "state": "approved",
+        "basis": "graded",
+        "asked": 5,
+        "answered": 5,
+        "graded": 5,
+        "passed": 3,
+        "decided_at": "2026-12-25T13:31:47Z",
+        "attempts": 1,
         "routable": false
       },
       {
         "intent_id": "ONCHAIN_TX_LOOKUP_GENERAL",
         "state": "queued",
-        "position": 3,
+        "position": 52,
         "routable": false
       }
     ]
@@ -252,14 +272,21 @@
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-faa-metar-v1.yaml",
     "yamlHash": "0xab0787e2e5a5cc723a4caff651a9bc8787b0ce236f22c64dbd4922502cab89db",
     "txHash": "0x899d6c0444e2c24622faa33d0b5f863be79602e423fa2f400ed1f24156db0a90",
-    "activation_status": "pending",
+    "activation_status": "active",
+    "rejection_reason": null,
     "disqualified": [],
     "validation": [
       {
         "intent_id": "TRAVEL_DISRUPTION_GENERAL",
-        "state": "queued",
-        "position": 4,
-        "routable": false
+        "state": "approved",
+        "basis": "graded",
+        "asked": 3,
+        "answered": 3,
+        "graded": 3,
+        "passed": 2,
+        "decided_at": "2026-12-25T13:29:32Z",
+        "attempts": 1,
+        "routable": true
       },
       {
         "intent_id": "WEATHER_CHECK_TEMPERATURE",
@@ -271,7 +298,7 @@
         "passed": 2,
         "decided_at": "2026-12-25T12:57:28Z",
         "attempts": 1,
-        "routable": false
+        "routable": true
       }
     ]
   },
@@ -288,6 +315,7 @@
     "yamlHash": "0x87ee5c23059c154c906453128f45a5f1a891e78bdc9e3309244c17e624815798",
     "txHash": "0x9e38835863a812b3dfd9c714259e7b882e92f1c501a86527cb4c5a0299f3bcb3",
     "activation_status": "active",
+    "rejection_reason": null,
     "disqualified": [],
     "validation": [
       {
@@ -350,6 +378,7 @@
     "yamlHash": "0x5e6afc1d9d9326f506e6f5edb0c92d13830576397f65976c8218da15b76071d4",
     "txHash": "0x6def33d7f7df69c84b45dc55df8ca4b73344e0c70e5abfe4c34587f68963ea7c",
     "activation_status": "active",
+    "rejection_reason": null,
     "disqualified": [],
     "validation": [
       {
@@ -377,18 +406,19 @@
     "yamlHash": "0xfdad2e967dc8bc0d36f066e68293d2af16736e473c269f94b91d95cf5738f794",
     "txHash": "0x4daddfd3b4c98c9e64c5e18cd8cf6fd56d778d589e7c647432f9f92a07a9271d",
     "activation_status": "pending",
+    "rejection_reason": null,
     "disqualified": [],
     "validation": [
       {
         "intent_id": "ONCHAIN_METRIC_VERIFY_GENERAL",
         "state": "queued",
-        "position": 63,
+        "position": 35,
         "routable": false
       },
       {
         "intent_id": "WALLET_BALANCE_CHECK_GENERAL",
         "state": "queued",
-        "position": 21,
+        "position": 55,
         "routable": false
       }
     ]
@@ -404,6 +434,7 @@
     "yamlHash": "0x51dd92ecef3051ee303c088c52321d013a0cbd09fc4bc141e8d7c03157010544",
     "txHash": "0xd6bd6e12f2996f0bf1dc578f3bb8b3ffb0a756e3bb0b1b589a08e65f398b1c75",
     "activation_status": "active",
+    "rejection_reason": null,
     "disqualified": [],
     "validation": [
       {
@@ -442,6 +473,7 @@
     "yamlHash": "0xee732355314528ce5ade302c638b14b38dc41c34bba14f5a7b7d2d8818eddeb4",
     "txHash": "0x624689ba8ba9d1f4b3d2db6984d3a1b4a0ad04c3ca043936ae094ff6dc7838d3",
     "activation_status": "active",
+    "rejection_reason": null,
     "disqualified": [],
     "validation": [
       {
@@ -469,6 +501,7 @@
     "yamlHash": "0x9710ce22feaadf5ba45c8345c12d5aaf549f295a64b9182b78fdfc846a7ddd97",
     "txHash": "0x625288a5a049c25f3fa0715d2c11dbfd8430e7e0769791a3dfedda020390adcc",
     "activation_status": "active",
+    "rejection_reason": null,
     "disqualified": [],
     "validation": [
       {
@@ -507,12 +540,13 @@
     "yamlHash": "0x3c4c100b6eaee01e6edfa748a5013aac2ce69481d71308f216d29a2a33ef29b4",
     "txHash": "0xf3b800824cd473cb62883f6830f7030c979ab00c5adb0ca1b25eef5e5954b3fc",
     "activation_status": "pending",
+    "rejection_reason": null,
     "disqualified": [],
     "validation": [
       {
         "intent_id": "MACRO_ECONOMIC_INDICATOR_GENERAL",
         "state": "queued",
-        "position": 27,
+        "position": 57,
         "routable": false
       }
     ]
