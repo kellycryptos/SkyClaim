@@ -4,8 +4,12 @@ services:
     runtime: docker
     dockerfilePath: ./part2/adapter-kit/Dockerfile.serve
     dockerContext: ./part2
-    plan: standard
+    # Each adapterexec process holds ~2.6 GB RSS; Pro (4 GB) + LAZY_SWAP=1 safely serves all routes.
+    # Use `pro_plus` (8 GB) or `pro_max` (16 GB) with LAZY_SWAP=0 to keep all 3 warm simultaneously.
+    plan: pro
     healthCheckPath: /healthz
     envVars:
       - key: PORT
         value: "8080"
+      - key: LAZY_SWAP
+        value: "1"

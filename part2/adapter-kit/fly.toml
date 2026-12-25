@@ -4,6 +4,9 @@ primary_region = "iad"
 [build]
   dockerfile = "part2/adapter-kit/Dockerfile.serve"
 
+[env]
+  LAZY_SWAP = "1"
+
 [http_service]
   internal_port = 8080
   force_https = true
@@ -14,7 +17,7 @@ primary_region = "iad"
   [[http_service.checks]]
     interval = "30s"
     timeout = "5s"
-    grace_period = "20s"
+    grace_period = "30s"
     method = "GET"
     path = "/healthz"
 
