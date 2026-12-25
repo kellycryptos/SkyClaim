@@ -130,11 +130,11 @@ export function BuilderRoadmapModal({ isOpen, onClose }: BuilderRoadmapModalProp
 
               <div className="p-4 rounded-xl bg-[#0D1527] border border-blue-500/20 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-white">381 Eval Rows &amp; 6 LoRA Adapters</span>
+                  <span className="text-xs font-semibold text-white">381 Eval Rows &amp; 3 LoRA Adapters</span>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/10 text-blue-300">Tracks 2 &amp; 3</span>
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  381 eligible Eval Pool rows across 31 intents plus MiniCheck-DeBERTa-v3-Large LoRA adapters (#2128–#2130 live on adapterexec awaiting next epoch + #2125–#2127).
+                  381 eligible Eval Pool rows across 31 intents plus MiniCheck-DeBERTa-v3-Large LoRA adapters (#2128–#2130 live on adapterexec, awaiting next epoch).
                 </p>
               </div>
             </div>
