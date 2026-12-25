@@ -91,7 +91,7 @@ export function TheReceiptBox({ isOpen, onClose }: TheReceiptBoxProps) {
               </div>
             </div>
             <p className="text-[11px] font-mono text-[#94A3B8]">
-              Active Routable Miners (11): #6765–#6769, #6772–#6774, #6776–#6778 · Pending Validation (4): #6764, #6771, #6775, #6779 · Re-submitted (1): #6770 (updateMiner settled on Sepolia, awaiting devnode re-index). Flight Shield demo uses PREFLIGHT (20260828).
+              Active Routable Miners (11): #6765–#6769, #6772–#6774, #6776–#6778 · Pending Validation (5): #6764, #6770, #6771, #6775, #6779 · Rejected: 0. Flight Shield demo uses PREFLIGHT (20260828).
             </p>
             <p className="text-[11px] font-mono text-[#94A3B8]">
               Track 2 Adapters (#2125–#2127): Registered on Sepolia &amp; weights hosted in Release s2p2-adapters-v1; devnode pending persistent Linux x86_64 runnable host / seed epoch.

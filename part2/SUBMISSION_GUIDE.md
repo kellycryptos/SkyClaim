@@ -38,14 +38,14 @@
 ### Hackathon Submission Status (Live Verified)
 - **Account:** `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` (`userId: b3e18164-3d7b-4d24-b8c5-5a45ca281091`, SIWE wallet-verified on `anjoman.ai`)
 - **Submitted & Saved on Telegraph Backend (`POST /hackathon/signed/submissions/list` -> `50` entries):**
-  - **Track 1 (`MINER`):** `16/16` (`6764`–`6779`) — all `HTTP 201` (saved in `part2/evidence/hackathon-submissions.json`; `11` active & routable [`6765`–`6769`, `6772`–`6774`, `6776`–`6778`], `4` pending [`6764`, `6771`, `6775`, `6779`], `1` re-submitted via `updateMiner()` [`6770`, `tx 0xbe05139cc498ffc2c6b3e591289eaae375abff023131851e5147f53bfc4bdbd2`, awaiting `devnode` re-index])
+  - **Track 1 (`MINER`):** `16/16` (`6764`–`6779`) — all `HTTP 201` (saved in `part2/evidence/hackathon-submissions.json`; `11` active & routable [`6765`–`6769`, `6772`–`6774`, `6776`–`6778`], `5` pending validation [`6764`, `6770`, `6771`, `6775`, `6779`], `0` rejected after `6770` `updateMiner()` `tx 0xbe05139cc498ffc2c6b3e591289eaae375abff023131851e5147f53bfc4bdbd2` indexed on `devnode`)
   - **Track 2 (`WASM`):** `3/3` (`2125`, `2126`, `2127`) — all `HTTP 201` (`CONTRACT_OBLIGATION_AUDIT`, `TRAVEL_DISRUPTION`, `WEATHER_FORECAST`; `devnode` `pending`, `trycloudflare` tunnel offline `HTTP 530`)
   - **Track 3 (`EVAL`):** `31/31` unique representative intent batches covering `381` eligible rows (`364` attested, `17` unverified; `432` uploaded) across `31` canonical Intents — all `HTTP 201` (no hash collisions)
   - **GitHub Mission Issues (`telegraphprotocol/bounties`):** Starred `bounties` + `telegraph-mcp`; `/claim` and `/submit` confirmed by bounty-bot on all `18/18` Mission Issues (`#189`–`#203`, `#266`–`#268`).
   - Duplicate check cleanup: deregistered accidental `6789` (`tx 0xa78055f382b2ba07e4900ce7a2b617659c1495b8333d9b68cbbfd6e526a5edaf`)
 
 ### Remaining Manual / Optional Actions (Before `2027-01-01T23:59:00Z`)
-1. **Track 1 MCP Re-Poll:** Once `devnode` indexes `6770`'s `updateMiner()` (`tx 0xbe05139c...`) and remaining queued miners (`6764`, `6771`, `6775`, `6779`) clear validation, re-run `npx tsx part2/scripts/poll-and-test-miners-mcp.ts` to capture MCP receipts for all newly activated miners.
+1. **Track 1 MCP Re-Poll:** Once the 5 queued Track 1 miners (`6764`, `6770`, `6771`, `6775`, `6779`) clear `devnode` validation, re-run `npx tsx part2/scripts/poll-and-test-miners-mcp.ts` to capture MCP receipts for all newly activated miners.
 2. **Track 2 Persistent Host (Optional):** If keeping Track 2 live for evaluation, run `part2/adapter-kit/` on a persistent Linux `x86_64` host and update `runnableUrl`s if the tunnel domain changes.
 3. **Track 4 (Optional Smart Contract Security):** Submit a verified PoC advisory from `part2/contracts-audit/` if targeting Track 4 (`$150`).
 4. **View Everything in `anjoman.ai` UI:** Connect MetaMask (`0x5392fa51f3A62A10Eba58f11a477d457fc81575c`) and click **Sign in with wallet** on `https://anjoman.ai` — **My registrations** and **My submissions** display all `16` Miners, `3` WASM Adapters, and `50` Hackathon entries.

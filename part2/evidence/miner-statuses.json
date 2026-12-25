@@ -29,7 +29,7 @@
       {
         "intent_id": "STORM_ALERT_GENERAL",
         "state": "queued",
-        "position": 69,
+        "position": 115,
         "routable": false
       }
     ]
@@ -210,27 +210,21 @@
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-espn-sports-v1.yaml",
     "yamlHash": "0x1ee4915731536c02c0217c6836482fd539e6b3347d4f0deac9bb430348aaaf48",
     "txHash": "0xbe05139cc498ffc2c6b3e591289eaae375abff023131851e5147f53bfc4bdbd2",
-    "activation_status": "rejected",
-    "yaml_hash_on_devnode": "0xffa56028a912cd17464d8ae3c3d2a7b70c1fac61c0dff51da74c762aadd770a8",
-    "rejection_reason": "failed validation for SPORTS_SCORE_GENERAL: answered 5 of 5; 1 of 5 graded answers scored at least halfway from the known-bad to the known-good answer; needs 3. This will NOT be retried: fix the miner and re-submit the registration with updateMiner().",
+    "activation_status": "pending",
+    "yaml_hash_on_devnode": "0x1ee4915731536c02c0217c6836482fd539e6b3347d4f0deac9bb430348aaaf48",
+    "rejection_reason": null,
     "disqualified": [],
     "validation": [
       {
         "intent_id": "SPORTS_SCORE_GENERAL",
-        "state": "rejected",
-        "basis": "graded",
-        "asked": 5,
-        "answered": 5,
-        "graded": 5,
-        "passed": 1,
-        "decided_at": "2026-12-25T13:27:55Z",
-        "attempts": 1,
+        "state": "queued",
+        "position": 61,
         "routable": false
       },
       {
         "intent_id": "GAME_RESULT_GENERAL",
         "state": "queued",
-        "position": 32,
+        "position": 60,
         "routable": false
       }
     ]
@@ -265,7 +259,7 @@
       {
         "intent_id": "ONCHAIN_TX_LOOKUP_GENERAL",
         "state": "queued",
-        "position": 33,
+        "position": 81,
         "routable": false
       }
     ]
@@ -424,13 +418,13 @@
       {
         "intent_id": "ONCHAIN_METRIC_VERIFY_GENERAL",
         "state": "queued",
-        "position": 17,
+        "position": 108,
         "routable": false
       },
       {
         "intent_id": "WALLET_BALANCE_CHECK_GENERAL",
         "state": "queued",
-        "position": 49,
+        "position": 86,
         "routable": false
       }
     ]
@@ -562,7 +556,7 @@
       {
         "intent_id": "MACRO_ECONOMIC_INDICATOR_GENERAL",
         "state": "queued",
-        "position": 51,
+        "position": 88,
         "routable": false
       }
     ]
