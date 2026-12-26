@@ -244,10 +244,10 @@ async function main() {
         contactName,
         contactEmail: contactEmail || "dryrun@example.com",
         discordUsername: discordUsername || "dryrun_user",
-        projectName: `SkyClaim Live-Provenance Eval Pool — ${intentId}`,
+        projectName: `SkyClaim Eval Pool — ${intentId}`,
         githubUrl: "https://github.com/kellycryptos/SkyClaim",
         details: {
-          inventory: `${intentId}: ${rows.length} admitted rows (provenance=${rep.provenance_class}) sourced from live public APIs & truth sources. Portfolio total: ${admitted.length} admitted rows across ${byIntent.size} intents (${summaryInventory}).`,
+          inventory: `${intentId}: ${rows.length} qualifying rows (provenance=${rep.provenance_class}; script-generated rows carry source_kind="synthetic" with pinned public source_url links). Portfolio total: ${admitted.length} qualifying rows across ${byIntent.size} intents (${summaryInventory}).`,
           mcp: `Telegraph MCP @telegraphprotocol/telegraph-protocol-mcp@2.4.4 verified via live stdio JSON-RPC: direct paid ask to Miner #6768 (receipt 0x321d53e8457a12a86531aa25ceb9184faa50bececfd0a98db4e1f85e92a7ebb2, epoch 244) and network TRAVEL_DISRUPTION_GENERAL ask (receipt 0x6a9909903af5ca80ab29584a5b6a138afc43279dd0000f881b94414169a80efe). Snippet: ${mcpText.slice(0, 350)}`,
         },
       };
