@@ -64,12 +64,15 @@ endpoints:
             type: string
             intents: ["*"]
             description: "Optional metric name (balance, nonce, tx_count)."
+          - name: token
+            type: string
+            intents: ["*"]
+            description: "Optional ERC-20 token symbol (USDC, USDT, WETH, DAI) or 0x contract address."
 semantics:
   supported_intents:
     - ONCHAIN_METRIC_VERIFY_GENERAL
     - WALLET_BALANCE_CHECK_GENERAL
   signal_mapping:
-    label_field: answer
     reason_field: answer
 intent_mapping:
   ONCHAIN_METRIC_VERIFY_GENERAL:
@@ -85,7 +88,6 @@ intent_mapping:
       block: { path: block }
       chain: { path: chain }
       tx_count: { path: tx_count }
-      answer: { path: answer }
   WALLET_BALANCE_CHECK_GENERAL:
     endpoint: /onchain
     input:
@@ -97,4 +99,3 @@ intent_mapping:
       balance: { path: balance }
       token_symbol: { path: token_symbol }
       as_of: { path: as_of }
-      answer: { path: answer }

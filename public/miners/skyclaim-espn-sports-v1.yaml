@@ -51,12 +51,15 @@ endpoints:
             type: string
             intents: ["*"]
             description: "Optional league filter (nba, nfl, mlb, nhl, epl, ucl)."
+          - name: date
+            type: string
+            intents: ["*"]
+            description: "Optional fixture date (YYYY-MM-DD or YYYYMMDD)."
 semantics:
   supported_intents:
     - SPORTS_SCORE_GENERAL
     - GAME_RESULT_GENERAL
   signal_mapping:
-    label_field: answer
     reason_field: answer
 intent_mapping:
   SPORTS_SCORE_GENERAL:
@@ -70,7 +73,6 @@ intent_mapping:
       away_score: { path: away_score }
       status: { path: status }
       date: { path: date }
-      answer: { path: answer }
   GAME_RESULT_GENERAL:
     endpoint: /sports
     input:
@@ -82,4 +84,3 @@ intent_mapping:
       home_score: { path: home_score }
       away_score: { path: away_score }
       date: { path: date }
-      answer: { path: answer }

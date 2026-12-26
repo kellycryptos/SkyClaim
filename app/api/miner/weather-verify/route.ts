@@ -29,10 +29,18 @@ const WMO_CODES: Record<number, string> = {
 
 function normalizeDate(raw: string): string | null {
   const s = raw.trim();
-  const isoMatch = s.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+  if (!s) return null;
+  const isoMatch = s.match(/\b(20\d{2}-\d{2}-\d{2})\b/);
   if (isoMatch) return isoMatch[1];
-  if (/yesterday/i.test(s)) {
+  const compactMatch = s.match(/\b(20\d{2})(\d{2})(\d{2})\b/);
+  if (compactMatch) return `${compactMatch[1]}-${compactMatch[2]}-${compactMatch[3]}`;
+  if (/yesterday|last\s+night/i.test(s)) {
     const d = new Date(Date.now() - 86_400_000);
+    return d.toISOString().slice(0, 10);
+  }
+  const daysAgoMatch = s.match(/\b(\d{1,2})\s+days?\s+ago\b/i);
+  if (daysAgoMatch) {
+    const d = new Date(Date.now() - Number(daysAgoMatch[1]) * 86_400_000);
     return d.toISOString().slice(0, 10);
   }
   if (/today/i.test(s)) {
@@ -45,11 +53,40 @@ function normalizeDate(raw: string): string | null {
   return null;
 }
 
-async function handleVerify(locationRaw: string, dateRaw: string) {
-  const location = locationRaw.trim();
-  const date = normalizeDate(dateRaw);
-  if (!date) {
-    return NextResponse.json({ error: "Invalid date format; expected YYYY-MM-DD." }, { status: 400 });
+function assessForecastClaim(
+  claimText: string,
+  observed: { tempMax: number; tempMin: number; precipMm: number; condition: string }
+): string {
+  const q = claimText.trim();
+  if (!q) return "";
+  const checks: string[] = [];
+  const mmMatch = q.match(/(\d+(?:\.\d+)?)\s*mm\b/i);
+  if (mmMatch) {
+    const claimedMm = Number(mmMatch[1]);
+    const ok = Math.abs(observed.precipMm - claimedMm) <= Math.max(2, claimedMm * 0.4);
+    checks.push(`rain claim (${claimedMm} mm vs observed ${observed.precipMm} mm: ${ok ? "verified" : "did not verify"})`);
+  }
+  const tempMatch = q.match(/(-?\d+(?:\.\d+)?)\s*°?\s*C\b/i);
+  if (tempMatch) {
+    const claimedC = Number(tempMatch[1]);
+    const ok = Math.abs(observed.tempMax - claimedC) <= 3 || Math.abs(observed.tempMin - claimedC) <= 3;
+    checks.push(`temperature claim (${claimedC}°C vs observed ${observed.tempMin}..${observed.tempMax}°C: ${ok ? "verified" : "did not verify"})`);
+  }
+  if (/\brain|showers|drizzle|wet\b/i.test(q) && !mmMatch) {
+    const rained = observed.precipMm >= 0.2 || /rain|drizzle|shower|storm/i.test(observed.condition);
+    checks.push(`rain expectation (${rained ? "verified" : "did not verify"} against ${observed.precipMm} mm, ${observed.condition})`);
+  } else if (/\b(?:dry|clear|sunny)\b/i.test(q)) {
+    const dry = observed.precipMm < 0.5;
+    checks.push(`dry/clear expectation (${dry ? "verified" : "did not verify"} against ${observed.precipMm} mm, ${observed.condition})`);
+  }
+  return checks.length ? ` Verification assessment: ${checks.join("; ")}.` : "";
+}
+
+async function handleVerify(locationRaw: string, dateRaw: string, contextText = "") {
+  const location = locationRaw.trim() || contextText.trim();
+  const date = normalizeDate(dateRaw) || normalizeDate(contextText) || new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  if (!location) {
+    return NextResponse.json({ error: "Missing resolvable location." }, { status: 400 });
   }
 
   const geo = await geocodeLocation(location);
@@ -96,7 +133,8 @@ async function handleVerify(locationRaw: string, dateRaw: string) {
   const gustMaxKmh = d.wind_gusts_10m_max?.[0] != null ? Number(d.wind_gusts_10m_max[0]) : null;
 
   const windNote = windMaxKmh !== null ? `, max wind ${windMaxKmh} km/h${gustMaxKmh !== null ? ` (gusts ${gustMaxKmh} km/h)` : ""}` : "";
-  const answer = `Observed weather record for ${resolvedName} on ${date}: ${condition}. High ${tempMax}°C, low ${tempMin}°C, total precipitation ${precipMm} mm${windNote}. Source: Open-Meteo (${usedUrl.includes("archive-api") ? "ERA5/Archive" : "Forecast/Recent Observations"}).`;
+  const assessment = assessForecastClaim(contextText, { tempMax, tempMin, precipMm, condition });
+  const answer = `Observed weather record for ${resolvedName} on ${date}: ${condition}. High ${tempMax}°C, low ${tempMin}°C, total precipitation ${precipMm} mm${windNote}.${assessment} Source: Open-Meteo (${usedUrl.includes("archive-api") ? "ERA5/Archive" : "Recent Observations"}).`;
 
   return NextResponse.json({
     location: resolvedName,
@@ -114,20 +152,22 @@ async function handleVerify(locationRaw: string, dateRaw: string) {
 }
 
 export async function GET(req: NextRequest) {
-  const loc = req.nextUrl.searchParams.get("location") || "";
-  const date = req.nextUrl.searchParams.get("date") || "";
-  if (!loc.trim() || !date.trim()) {
-    return NextResponse.json({ error: "Missing required query params: location, date" }, { status: 400 });
+  const loc = req.nextUrl.searchParams.get("location") || req.nextUrl.searchParams.get("city") || "";
+  const date = req.nextUrl.searchParams.get("date") || req.nextUrl.searchParams.get("when") || "";
+  const q = req.nextUrl.searchParams.get("question") || req.nextUrl.searchParams.get("query") || req.nextUrl.searchParams.get("forecast") || "";
+  if (!loc.trim() && !q.trim()) {
+    return NextResponse.json({ error: "Missing required query param: location" }, { status: 400 });
   }
-  return handleVerify(loc, date);
+  return handleVerify(loc, date, q);
 }
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
-  const loc = String(body?.location || "");
-  const date = String(body?.date || "");
-  if (!loc.trim() || !date.trim()) {
-    return NextResponse.json({ error: "Missing required fields: location, date" }, { status: 400 });
+  const loc = String(body?.location || body?.city || "");
+  const date = String(body?.date || body?.when || "");
+  const q = String(body?.question || body?.query || body?.forecast || "");
+  if (!loc.trim() && !q.trim()) {
+    return NextResponse.json({ error: "Missing required field: location" }, { status: 400 });
   }
-  return handleVerify(loc, date);
+  return handleVerify(loc, date, q);
 }

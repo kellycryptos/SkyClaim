@@ -53,10 +53,22 @@ export const CITY_COORDS: Record<string, { lat: number; lon: number; label: stri
   jakarta: { lat: -6.2088, lon: 106.8456, label: "Jakarta, ID" },
 };
 
+const US_STATE_NAMES: Record<string, string> = {
+  al: "alabama", ak: "alaska", az: "arizona", ar: "arkansas", ca: "california", co: "colorado",
+  ct: "connecticut", de: "delaware", fl: "florida", ga: "georgia", hi: "hawaii", id: "idaho",
+  il: "illinois", "in": "indiana", ia: "iowa", ks: "kansas", ky: "kentucky", la: "louisiana",
+  me: "maine", md: "maryland", ma: "massachusetts", mi: "michigan", mn: "minnesota", ms: "mississippi",
+  mo: "missouri", mt: "montana", ne: "nebraska", nv: "nevada", nh: "new hampshire", nj: "new jersey",
+  nm: "new mexico", ny: "new york", nc: "north carolina", nd: "north dakota", oh: "ohio", ok: "oklahoma",
+  or: "oregon", pa: "pennsylvania", ri: "rhode island", sc: "south carolina", sd: "south dakota",
+  tn: "tennessee", tx: "texas", ut: "utah", vt: "vermont", va: "virginia", wa: "washington",
+  wv: "west virginia", wi: "wisconsin", wy: "wyoming", dc: "district of columbia",
+};
+
 async function openMeteoGeocode(name: string, qualifier?: string): Promise<{ lat: number; lon: number; label: string } | null> {
   try {
     const geoRes = await fetch(
-      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=6&language=en&format=json`,
+      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=8&language=en&format=json`,
       { headers: { "User-Agent": "SkyClaim-Telegraph-Miner/1.0" }, signal: AbortSignal.timeout(4500) }
     );
     if (geoRes.ok) {
@@ -64,13 +76,21 @@ async function openMeteoGeocode(name: string, qualifier?: string): Promise<{ lat
       const results: any[] = Array.isArray(g?.results) ? g.results : [];
       if (results.length > 0) {
         const q = (qualifier || "").trim().toLowerCase();
-        const normCountry = q === "uk" ? "gb" : q === "usa" ? "us" : q;
+        const expandedState = US_STATE_NAMES[q];
+        const normCountry = q === "uk" ? "gb" : q === "usa" || q === "united states" ? "us" : q;
         const filtered = normCountry
           ? results.filter((r) => {
               const cc = String(r.country_code || "").toLowerCase();
               const cn = String(r.country || "").toLowerCase();
               const adm = String(r.admin1 || "").toLowerCase();
-              return cc === normCountry || cn === normCountry || cn.includes(normCountry) || adm === normCountry || adm.startsWith(normCountry);
+              return (
+                cc === normCountry ||
+                cn === normCountry ||
+                cn.includes(normCountry) ||
+                adm === normCountry ||
+                adm.startsWith(normCountry) ||
+                (expandedState ? adm === expandedState || cc === "us" && adm.includes(expandedState) : false)
+              );
             })
           : [];
         const pool = filtered.length > 0 ? filtered : results;
@@ -79,7 +99,7 @@ async function openMeteoGeocode(name: string, qualifier?: string): Promise<{ lat
           return {
             lat: hit.latitude,
             lon: hit.longitude,
-            label: [hit.name, hit.country_code].filter(Boolean).join(", "),
+            label: [hit.name, hit.admin1 && hit.country_code === "US" ? hit.admin1 : null, hit.country_code].filter(Boolean).join(", "),
           };
         }
       }

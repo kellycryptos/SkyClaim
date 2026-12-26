@@ -133,7 +133,27 @@ async function main() {
     assert.ok(b.home_team);
   });
 
-  console.log("\nALL 20 MINER ENDPOINT CHECKS PASSED.");
+  await check("sports-unknown-abstain", sportsGet, "http://localhost:3000/api/miner/sports?game=ZzzNonExistentClub999", (b) => {
+    assert.strictEqual(b.verdict, "team_not_playing");
+    assert.strictEqual(b.available, false);
+  });
+
+  await check("onchain-erc20-usdc", onchainGet, "http://localhost:3000/api/miner/onchain?address=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045&chain=ethereum&token=USDC", (b) => {
+    assert.strictEqual(b.token_symbol, "USDC");
+    assert.strictEqual(typeof b.balance, "number");
+  });
+
+  await check("weather-verify-question", weatherVerifyGet, "http://localhost:3000/api/miner/weather-verify?location=Lisbon&question=Yesterday%27s%20forecast%20called%20for%2012%20mm%20of%20rain%20in%20Lisbon", (b) => {
+    assert.strictEqual(typeof b.temp_max_c, "number");
+    assert.ok(b.answer.includes("Verification assessment"));
+  });
+
+  await check("academic-keywords", academicGet, "http://localhost:3000/api/miner/academic?query=Summarize%20what%20the%20latest%20studies%20say%20about%20coffee%20and%20longevity", (b) => {
+    assert.ok(Array.isArray(b.paper_titles) && b.paper_titles.length > 0);
+    assert.ok(!/Abstract Book/i.test(b.paper_titles[0]));
+  });
+
+  console.log("\nALL 24 MINER ENDPOINT CHECKS PASSED.");
 }
 
 main().catch((e) => {

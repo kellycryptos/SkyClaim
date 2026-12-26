@@ -53,7 +53,6 @@ semantics:
   supported_intents:
     - WEATHER_FORECAST_VERIFY_GENERAL
   signal_mapping:
-    label_field: answer
     reason_field: answer
 intent_mapping:
   WEATHER_FORECAST_VERIFY_GENERAL:
@@ -68,4 +67,3 @@ intent_mapping:
       temp_min_c: { path: temp_min_c, unit: degrees Celsius }
       precipitation_mm: { path: precipitation_mm, unit: mm }
       condition: { path: condition }
-      answer: { path: answer }

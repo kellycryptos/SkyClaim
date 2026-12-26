@@ -79,6 +79,7 @@ intent_mapping:
     input:
       location: { from: location, how: "City name or coordinates." }
     output:
+      location: { path: location }
       us_aqi: { path: us_aqi }
       pm2_5_ugm3: { path: pm2_5_ugm3 }
       category: { path: category }
@@ -96,4 +97,3 @@ intent_mapping:
       peak_gust_kmh: { path: peak_gust_kmh }
       precipitation_mm: { path: precipitation_mm }
       window: { path: window }
-      answer: { path: answer }

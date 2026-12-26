@@ -93,4 +93,3 @@ intent_mapping:
       to: { path: to }
       block_number: { path: block_number }
       value_eth: { path: value_eth }
-      answer: { path: answer }

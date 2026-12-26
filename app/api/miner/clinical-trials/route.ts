@@ -1,66 +1,74 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cleanSnippet, extractResearchKeywords, isLowValueHit } from "@/lib/miner-research";
 
 export const dynamic = "force-dynamic";
 
-async function fetchLiterature(q: string) {
-  // 1. EuropePMC peer-reviewed abstracts + DOIs
-  try {
-    const epmcUrl = `https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(q)}&format=json&resultType=core&pageSize=5`;
-    const res = await fetch(epmcUrl, {
-      headers: { "User-Agent": "SkyClaim-Telegraph-Miner/1.0" },
-      signal: AbortSignal.timeout(7000),
-      cache: "no-store",
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const hits: any[] = data?.resultList?.result || [];
-      if (hits.length > 0) {
-        const sources = hits
-          .map((h) => (h.doi ? `https://doi.org/${h.doi}` : h.pmid ? `https://pubmed.ncbi.nlm.nih.gov/${h.pmid}/` : null))
-          .filter(Boolean) as string[];
-        const total = Number(data?.hitCount || hits.length);
-        const snippets = hits.slice(0, 3).map((h, i) => {
-          const title = String(h.title || "").replace(/<[^>]+>/g, "").trim();
-          const abs = String(h.abstractText || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180);
-          const ref = h.doi ? `DOI:${h.doi}` : h.pmid ? `PMID:${h.pmid}` : "";
-          return `${i + 1}) ${title} (${h.pubYear || "n.d."}${ref ? `, ${ref}` : ""})${abs ? ` — ${abs}...` : ""}`;
-        });
-        const answer = `Peer-reviewed literature (EuropePMC, ${total} indexed records) for "${q}": ${snippets.join(" | ")}`;
-        return { answer, total, sources, provider: "EuropePMC" };
-      }
-    }
-  } catch {}
+async function fetchLiterature(rawQ: string) {
+  const kw = extractResearchKeywords(rawQ);
+  const queries = Array.from(new Set([kw, rawQ.trim()])).filter((s) => s.length >= 2);
 
-  // 2. OpenAlex fallback
-  try {
-    const oaUrl = `https://api.openalex.org/works?search=${encodeURIComponent(q)}&per-page=5&mailto=contact@skyclaim.dev`;
-    const oaRes = await fetch(oaUrl, {
-      headers: { "User-Agent": "SkyClaimResearch/1.0" },
-      signal: AbortSignal.timeout(7000),
-      cache: "no-store",
-    });
-    if (oaRes.ok) {
-      const oaData = await oaRes.json();
-      const works: any[] = oaData?.results || [];
-      if (works.length > 0) {
-        const sources = works.map((w) => w.doi || w.id).filter(Boolean) as string[];
-        const total = Number(oaData?.meta?.count || works.length);
-        const snippets = works.slice(0, 3).map((w, i) => `${i + 1}) "${w.title}" (${w.publication_year || "n.d."}, ${w.doi || w.id})`);
-        const answer = `Scholarly research (OpenAlex, ${total} works) for "${q}": ${snippets.join(" | ")}`;
-        return { answer, total, sources, provider: "OpenAlex" };
+  for (const q of queries) {
+    // 1. EuropePMC peer-reviewed abstracts + DOIs
+    try {
+      const epmcUrl = `https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(q)}&format=json&resultType=core&pageSize=8`;
+      const res = await fetch(epmcUrl, {
+        headers: { "User-Agent": "SkyClaim-Telegraph-Miner/1.0" },
+        signal: AbortSignal.timeout(5500),
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const rawHits: any[] = data?.resultList?.result || [];
+        const hits = rawHits.filter((h) => !isLowValueHit(String(h.title || ""))).slice(0, 5);
+        if (hits.length > 0) {
+          const sources = hits
+            .map((h) => (h.doi ? `https://doi.org/${h.doi}` : h.pmid ? `https://pubmed.ncbi.nlm.nih.gov/${h.pmid}/` : null))
+            .filter(Boolean) as string[];
+          const total = Number(data?.hitCount || hits.length);
+          const snippets = hits.slice(0, 3).map((h, i) => {
+            const title = cleanSnippet(h.title || "", 130);
+            const abs = cleanSnippet(h.abstractText || "", 200);
+            const ref = h.doi ? `DOI:${h.doi}` : h.pmid ? `PMID:${h.pmid}` : "";
+            return `[${i + 1}] ${title} (${h.pubYear || "n.d."}${ref ? `, ${ref}` : ""})${abs ? `: ${abs}` : ""}`;
+          });
+          const answer = `Peer-reviewed evidence for "${q}" (${total} indexed EuropePMC records): ${snippets.join(" | ")}`;
+          return { answer, total, sources, provider: "EuropePMC" };
+        }
       }
-    }
-  } catch {}
+    } catch {}
+
+    // 2. OpenAlex fallback
+    try {
+      const oaUrl = `https://api.openalex.org/works?search=${encodeURIComponent(q)}&per-page=6&mailto=contact@skyclaim.dev`;
+      const oaRes = await fetch(oaUrl, {
+        headers: { "User-Agent": "SkyClaimResearch/1.0" },
+        signal: AbortSignal.timeout(5500),
+        cache: "no-store",
+      });
+      if (oaRes.ok) {
+        const oaData = await oaRes.json();
+        const works: any[] = (oaData?.results || []).filter((w: any) => !isLowValueHit(String(w.title || ""))).slice(0, 5);
+        if (works.length > 0) {
+          const sources = works.map((w) => w.doi || w.id).filter(Boolean) as string[];
+          const total = Number(oaData?.meta?.count || works.length);
+          const snippets = works.slice(0, 3).map((w, i) => `[${i + 1}] "${w.title}" (${w.publication_year || "n.d."}, cited ${w.cited_by_count ?? 0}x, ${w.doi || w.id})`);
+          const answer = `Scholarly evidence from OpenAlex for "${q}" (${total} works): ${snippets.join(" | ")}`;
+          return { answer, total, sources, provider: "OpenAlex" };
+        }
+      }
+    } catch {}
+  }
 
   return null;
 }
 
-async function fetchClinicalTrials(q: string) {
+async function fetchClinicalTrials(rawQ: string) {
+  const kw = extractResearchKeywords(rawQ);
   try {
-    const url = `https://clinicaltrials.gov/api/v2/studies?query.term=${encodeURIComponent(q)}&pageSize=4&countTotal=true`;
+    const url = `https://clinicaltrials.gov/api/v2/studies?query.term=${encodeURIComponent(kw)}&pageSize=4&countTotal=true`;
     const res = await fetch(url, {
       headers: { "User-Agent": "SkyClaim-Telegraph-Miner/1.0" },
-      signal: AbortSignal.timeout(7000),
+      signal: AbortSignal.timeout(5500),
       cache: "no-store",
     });
     if (!res.ok) return null;
@@ -84,7 +92,7 @@ async function fetchClinicalTrials(q: string) {
     return {
       total,
       sources,
-      summary: `ClinicalTrials.gov lists ${total} studies for "${q}": ${summaries.slice(0, 3).join(" | ")}`,
+      summary: `ClinicalTrials.gov lists ${total} studies matching "${kw}": ${summaries.slice(0, 3).join(" | ")}`,
     };
   } catch {
     return null;

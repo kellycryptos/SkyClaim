@@ -91,6 +91,9 @@ function extractExplicitIsoDate(raw: string): string | null {
   const iso = raw.match(/\b(20\d{2})-(\d{2})-(\d{2})\b/);
   if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
 
+  const compact = raw.match(/\b(20\d{2})(\d{2})(\d{2})\b/);
+  if (compact) return `${compact[1]}-${compact[2]}-${compact[3]}`;
+
   const mdy = raw.match(/\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(\d{1,2})(?:,?\s*(20\d{2}))?\b/i);
   if (mdy) {
     const m = MONTH_MAP[mdy[1].toLowerCase()];
@@ -101,6 +104,15 @@ function extractExplicitIsoDate(raw: string): string | null {
     }
   }
   return null;
+}
+
+function normalizeTeamString(raw: string): string {
+  return raw
+    .replace(/\bman\s+utd\b/gi, "manchester united")
+    .replace(/\bman\s+city\b/gi, "manchester city")
+    .replace(/\bspurs\b/gi, "tottenham")
+    .replace(/\bbarca\b/gi, "barcelona")
+    .replace(/\bpsg\b/gi, "paris saint germain");
 }
 
 function tokenize(text: string): string[] {
@@ -292,18 +304,19 @@ function summarizeEvent(ev: any, leagueKey: string) {
   };
 }
 
-async function querySports(queryRaw: string, leagueRaw: string) {
-  const q = queryRaw.trim().toLowerCase();
-  const explicitIso = extractExplicitIsoDate(queryRaw);
-  const asksYesterday = /\byesterday\b|\blast night\b/i.test(queryRaw);
-  const isTwoSidedQuery = /\b(?:vs\.?|v\.?|against)\b|\b@\b|\bbetween\s+.+\s+\band\b/i.test(queryRaw);
+async function querySports(queryRaw: string, leagueRaw: string, dateRaw = "") {
+  const normalizedQuery = normalizeTeamString(queryRaw);
+  const q = normalizedQuery.trim().toLowerCase();
+  const explicitIso = extractExplicitIsoDate(dateRaw) || extractExplicitIsoDate(normalizedQuery);
+  const asksYesterday = /\byesterday\b|\blast night\b/i.test(normalizedQuery);
+  const isTwoSidedQuery = /\b(?:vs\.?|v\.?|against)\b|\b@\b|\bbetween\s+.+\s+\band\b/i.test(normalizedQuery);
 
   let dateParams: string[];
   if (explicitIso) {
     const base = new Date(`${explicitIso}T12:00:00Z`);
     dateParams = [-1, 0, 1].map((offset) => formatYyyymmdd(new Date(base.getTime() + offset * 86_400_000)));
   } else {
-    dateParams = [0, 1, 2, 3, 4, 5].map((d) => formatYyyymmdd(new Date(Date.now() - d * 86_400_000)));
+    dateParams = [0, 1, 2, 3, 4, 5, 6, 7].map((d) => formatYyyymmdd(new Date(Date.now() - d * 86_400_000)));
   }
 
   let leagueFilter = leagueRaw.trim().toLowerCase();
@@ -320,7 +333,7 @@ async function querySports(queryRaw: string, leagueRaw: string) {
     : [];
   const tier1Targets = explicitTargets.length ? explicitTargets : PRIMARY_LEAGUES;
 
-  const { allTokens, sideA, sideB } = parseMatchupSides(queryRaw);
+  const { allTokens, sideA, sideB } = parseMatchupSides(normalizedQuery);
   const targetTs = explicitIso ? new Date(`${explicitIso}T12:00:00Z`).getTime() : Date.now();
 
   const fetchTier = async (targets: Array<{ key: string; path: string }>) => {
@@ -439,32 +452,45 @@ async function querySports(queryRaw: string, leagueRaw: string) {
 
   const top = matches[0] || null;
   if (!top) {
-    return NextResponse.json(
-      {
-        error: `No matching ESPN scoreboard fixture found for "${queryRaw}".`,
-        query: queryRaw,
-        match_count: 0,
-        matches: [],
-        source: "espn-scoreboard",
-      },
-      { status: 404 }
-    );
+    const msg = `No live, scheduled, or recent finished ESPN fixture found for "${queryRaw}".`;
+    return NextResponse.json({
+      verdict: "team_not_playing",
+      available: false,
+      query: queryRaw,
+      home_team: null,
+      away_team: null,
+      home_score: null,
+      away_score: null,
+      winner: null,
+      status: "not_playing",
+      date: explicitIso,
+      match_count: 0,
+      matches: [],
+      reason: msg,
+      answer: msg,
+      source: "espn-scoreboard",
+    });
   }
 
   const answer = `${top.league}: ${top.away_team ?? "Away"} (${top.away_score ?? "n/a"}) vs ${top.home_team ?? "Home"} (${top.home_score ?? "n/a"}) — status: ${top.status}${top.winner ? `, winner: ${top.winner}` : ""}, date: ${top.date}. Source: ESPN.`;
 
   return NextResponse.json({
+    verdict: "ok",
+    available: true,
     query: queryRaw,
+    league: top.league,
     home_team: top.home_team,
     away_team: top.away_team,
     home_score: top.home_score,
     away_score: top.away_score,
+    score: top.score,
     winner: top.winner,
     status: top.status,
     date: top.date,
     match_count: matches.length,
     top_match: top,
     matches: matches.slice(0, 5),
+    reason: answer,
     answer,
     source: "espn-scoreboard",
     checked_at: new Date().toISOString(),
@@ -479,11 +505,12 @@ export async function GET(req: NextRequest) {
     req.nextUrl.searchParams.get("match") ||
     "";
   const league = req.nextUrl.searchParams.get("league") || "";
+  const date = req.nextUrl.searchParams.get("date") || "";
   if (!query.trim() && !league.trim()) {
     return NextResponse.json({ error: "Missing required query parameter: game" }, { status: 400 });
   }
   try {
-    return await querySports(query || league, league);
+    return await querySports(query || league, league, date);
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || "Sports scoreboard lookup failed" }, { status: 502 });
   }
@@ -493,11 +520,12 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const query = String(body?.game || body?.query || body?.team || body?.match || "");
   const league = String(body?.league || "");
+  const date = String(body?.date || "");
   if (!query.trim() && !league.trim()) {
     return NextResponse.json({ error: "Missing required field: game" }, { status: 400 });
   }
   try {
-    return await querySports(query || league, league);
+    return await querySports(query || league, league, date);
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || "Sports scoreboard lookup failed" }, { status: 502 });
   }
