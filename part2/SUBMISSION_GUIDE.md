@@ -26,7 +26,7 @@
 
 ### Track 3 — Evaluation Pool Material (`3 × $200`)
 - Local repository evaluation corpus (`part2/eval/*.jsonl`): **`401` preference pairs** (explicitly labeled `provenance.source_kind: "synthetic"` with hardened negatives and non-leaky prompts) plus **`12` public zero-key `truth_source` YAMLs**.
-- Devnode state under `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` (`2026-12-25`): `643` uploaded rows (`381` eligible, `3` admitted, `210` in quarantine/curation, `11` superseded, `38` rejected; `228` `unverified` synthetic + `415` `attested`) across `31` canonical Intents; updated generator scripts (`part2/scripts/generate-*.ts`) enforce `source_kind: "synthetic"` and harder negatives.
+- Devnode state under `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` (verified `2026-12-26T15:35:36Z`): **`709` uploaded rows — `459` qualifying eval rows as of 26 Dec** (`446` eligible, `13` admitted, `173` quarantine, `21` superseded, `56` rejected; `294` `unverified` + `415` `attested`) across `31` canonical Intents; updated generator scripts (`part2/scripts/generate-*.ts`) enforce `source_kind: "synthetic"` and harder negatives. *(Prior `2026-12-25` snapshot had `643` uploaded rows: `381` eligible, `3` admitted.)*
 
 ### Track 2 — Evaluator Adapters (`3 × $250`)
 - Trained & exported MiniCheck-DeBERTa-v3-Large LoRA (`lora-v2`, rank=8, alpha=16, max_tokens=512) evaluator adapters on Linux `x86_64` using `float_runtime.train_adapter` + `tools/minicheck/export_adapter.py`, verified bit-exact scoring with compiled Go `adapterexec` and `adapterbuild lora` (`stage1=true`).
@@ -40,14 +40,14 @@
 ### Hackathon Submission Status (Live Verified)
 - **Account:** `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` (`userId: b3e18164-3d7b-4d24-b8c5-5a45ca281091`, SIWE wallet-verified on `anjoman.ai`)
 - **Submitted & Saved on Telegraph Backend (`POST /hackathon/signed/submissions/list` -> `50` entries, zero duplicates):**
-  - **Track 1 (`MINER`):** `16/16` (`6764`–`6779`) — all `HTTP 201` (saved in `part2/evidence/hackathon-submissions.json`; `11` active & routable [`6765`–`6769`, `6772`–`6774`, `6776`–`6778`], `5` pending validation [`6764`, `6770`, `6771`, `6775`, `6779`], `0` rejected)
+  - **Track 1 (`MINER`):** `16/16` (`6764`–`6779`) — all `HTTP 201` (saved in `part2/evidence/hackathon-submissions.json`; as of `2026-12-26`: `15` active & routable [`6764`–`6769`, `6771`–`6779`], `1` pending [`6770`], `0` rejected)
   - **Track 2 (`WASM`):** `3/3` (`2128` `TRAVEL_DISRUPTION`, `2129` `ENTITY_EXTRACTION`, `2130` `CONTRACT_OBLIGATION_AUDIT`) — all `HTTP 201`, awaiting next seed epoch
-  - **Track 3 (`EVAL`):** `31/31` unique representative intent batches covering `381` eligible devnode rows across `31` canonical Intents — all `HTTP 201` (no hash collisions)
+  - **Track 3 (`EVAL`):** `31/31` unique representative intent batches covering **459 qualifying eval rows as of 26 Dec** (`446` eligible + `13` admitted, `709` uploaded) across `31` canonical Intents — all `HTTP 201` (no hash collisions)
   - **GitHub Mission Issues (`telegraphprotocol/bounties`):** Starred `bounties` + `telegraph-mcp`; `/claim` and `/submit` confirmed by bounty-bot on all `18/18` Mission Issues (`#189`–`#203`, `#266`–`#268`).
   - Duplicate check cleanup: deregistered accidental `6789` (`tx 0xa78055f382b2ba07e4900ce7a2b617659c1495b8333d9b68cbbfd6e526a5edaf`) plus duplicate WASMs `#2125`–`#2127`.
 
 ### Remaining Manual / Operational Actions (Before `2027-01-01T23:59:00Z`)
 1. **Deploy Adapters to Persistent Hosting & Retrain Against Foundation Baseline:** Deploy `part2/adapter-kit/Dockerfile.serve` (`fly deploy -c part2/adapter-kit/fly.toml` or Render `part2/adapter-kit/render.yaml`), retrain on the `120`-pair non-leaky sets (especially `ENTITY_EXTRACTION` where the foundation scores `26/32` and `WEATHER_FORECAST_VERIFY` where the foundation scores `6/12`), re-run `part2/scripts/benchmark-adapter-baseline.py`, and update `#2128`–`#2130` away from `trycloudflare.com`.
-2. **Clear Pending Miners & Drive External Consumption:** Re-run `npx tsx part2/scripts/poll-and-test-miners-mcp.ts` once the 5 queued miners (`6764`, `6770`, `6771`, `6775`, `6779`) clear validation, and invite independent external users to call your strongest active miners (`#6772`, `#6768`, `#6767`, `#6773`).
+2. **Clear Pending Miner & Drive External Consumption:** Re-run `npx tsx part2/scripts/poll-and-test-miners-mcp.ts` once the 1 pending miner (`6770`, queued on `SPORTS_SCORE_GENERAL` / `GAME_RESULT_GENERAL`) clears validation, and invite independent external users to call your strongest active miners (`#6772`, `#6768`, `#6767`, `#6773`).
 3. **Track 4 (Optional Smart Contract Security):** Separate `$150` private GitHub advisory channel per Section 10 of the Part 2 rules (audit workspace is local/gitignored and not part of this repository).
 4. **View Everything in `anjoman.ai` UI:** Connect MetaMask (`0x5392fa51f3A62A10Eba58f11a477d457fc81575c`) and click **Sign in with wallet** on `https://anjoman.ai` — **My registrations** and **My submissions** display all `16` Miners, `3` WASM Adapters, and `50` Hackathon entries.

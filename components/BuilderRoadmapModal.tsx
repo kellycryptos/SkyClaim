@@ -121,7 +121,7 @@ export function BuilderRoadmapModal({ isOpen, onClose }: BuilderRoadmapModalProp
               <div className="p-4 rounded-xl bg-[#0D1527] border border-blue-500/20 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-white">16 Telegraph Miners (#6764–#6779)</span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300">11 Active</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300">15 Active · 26 Dec</span>
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed">
                   20 deterministic /api/miner/* routes on Vercel across 28 canonical intents (FAA/METAR, Open-Meteo, NVD/OSV, TLS, GLEIF, EuropePMC, Frankfurter FX, DeFiLlama, EVM RPC, DoH/IP, OpenPhish, World Bank).
@@ -130,11 +130,11 @@ export function BuilderRoadmapModal({ isOpen, onClose }: BuilderRoadmapModalProp
 
               <div className="p-4 rounded-xl bg-[#0D1527] border border-blue-500/20 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-white">381 Eval Rows &amp; 3 LoRA Adapters</span>
+                  <span className="text-xs font-semibold text-white">459 Eval Rows &amp; 3 LoRA Adapters</span>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/10 text-blue-300">Tracks 2 &amp; 3</span>
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  381 eligible Eval Pool rows across 31 intents plus MiniCheck-DeBERTa-v3-Large LoRA adapters (#2128–#2130 live on adapterexec, awaiting next epoch).
+                  459 qualifying eval rows as of 26 Dec (446 eligible + 13 admitted across 31 intents) plus 3 MiniCheck-DeBERTa-v3-Large LoRA adapters (#2128–#2130, awaiting next epoch).
                 </p>
               </div>
             </div>

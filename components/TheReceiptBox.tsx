@@ -77,7 +77,7 @@ export function TheReceiptBox({ isOpen, onClose }: TheReceiptBoxProps) {
                 Telegraph Season II · Part 2 (Miners #6764–#6779, Adapters #2128–#2130 &amp; Eval Pool)
               </span>
               <span className="text-[10px] text-emerald-400 font-mono px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 font-bold">
-                16 MINERS · 381 EVAL ROWS · 50 ANJOMAN
+                16 MINERS (15 ACTIVE) · 459 EVAL ROWS · 3 ADAPTERS · 50 ANJOMAN
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono text-[#CBD5E1]">
@@ -87,15 +87,41 @@ export function TheReceiptBox({ isOpen, onClose }: TheReceiptBoxProps) {
               </div>
               <div>
                 <span className="text-[#94A3B8]">Coverage: </span>
-                <span>31 Eval intents · 28 mapped Miner routes · 3 WASM adapters</span>
+                <span>459 qualifying eval rows as of 26 Dec · 31 intents · 3 WASM adapters</span>
               </div>
             </div>
             <p className="text-[11px] font-mono text-[#94A3B8]">
-              Active Routable Miners (11): #6765–#6769, #6772–#6774, #6776–#6778 · Pending Validation (5): #6764, #6770, #6771, #6775, #6779 · Rejected: 0. Flight Shield demo uses PREFLIGHT (20260828).
+              As of 26 Dec — Active Routable Miners (15): #6764–#6769, #6771–#6779 · Pending (1): #6770 · Rejected: 0. Flight Shield demo uses PREFLIGHT (20260828).
             </p>
             <p className="text-[11px] font-mono text-[#94A3B8]">
               Track 2 Adapters (#2128–#2130, awaiting next epoch): TRAVEL_DISRUPTION, ENTITY_EXTRACTION, CONTRACT_OBLIGATION_AUDIT.
             </p>
+            <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] font-mono">
+              <a
+                href="https://github.com/kellycryptos/SkyClaim/blob/main/part2/SUBMISSION_GUIDE.md"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-emerald-300 hover:underline"
+              >
+                SUBMISSION_GUIDE.md <ExternalLink className="h-3 w-3" />
+              </a>
+              <a
+                href="https://github.com/kellycryptos/SkyClaim/blob/main/part2/evidence/mcp-usage-log.md"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-emerald-300 hover:underline"
+              >
+                mcp-usage-log.md <ExternalLink className="h-3 w-3" />
+              </a>
+              <a
+                href="https://github.com/kellycryptos/SkyClaim/blob/main/part2/evidence/hackathon-submissions.json"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-emerald-300 hover:underline"
+              >
+                hackathon-submissions.json <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
           </div>
 
           {/* Verification Table */}

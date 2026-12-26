@@ -14,26 +14,14 @@
     "validation": [
       {
         "intent_id": "AIR_QUALITY_INDEX_GENERAL",
-        "state": "approved",
-        "basis": "graded",
-        "asked": 5,
-        "answered": 5,
-        "graded": 5,
-        "passed": 4,
-        "decided_at": "2026-12-25T07:26:14Z",
-        "attempts": 1,
+        "state": "queued",
+        "position": 34,
         "routable": true
       },
       {
         "intent_id": "STORM_ALERT_GENERAL",
-        "state": "inconclusive",
-        "basis": "graded",
-        "asked": 0,
-        "answered": 0,
-        "graded": 0,
-        "passed": 0,
-        "decided_at": "2026-12-26T05:45:52Z",
-        "attempts": 1,
+        "state": "queued",
+        "position": 30,
         "routable": true
       }
     ]
@@ -52,14 +40,8 @@
     "validation": [
       {
         "intent_id": "WEATHER_FORECAST_VERIFY_GENERAL",
-        "state": "approved",
-        "basis": "graded",
-        "asked": 4,
-        "answered": 4,
-        "graded": 4,
-        "passed": 3,
-        "decided_at": "2026-12-25T07:36:31Z",
-        "attempts": 1,
+        "state": "queued",
+        "position": 32,
         "routable": true
       }
     ]
@@ -204,31 +186,19 @@
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-espn-sports-v1.yaml",
     "yamlHash": "0xe001989cc085f9116d9dcf17f839480e14a2c1b11c7fbfc67225a3886bba73ec",
     "txHash": "0xc646b9a382b11866392f2606a0c1ee3e9f892a655a6a9718684e2c9d4d689db3",
-    "activation_status": "rejected",
+    "activation_status": "pending",
     "disqualified": [],
     "validation": [
       {
         "intent_id": "SPORTS_SCORE_GENERAL",
-        "state": "rejected",
-        "basis": "graded",
-        "asked": 5,
-        "answered": 3,
-        "graded": 5,
-        "passed": 1,
-        "decided_at": "2026-12-25T19:44:06Z",
-        "attempts": 1,
+        "state": "queued",
+        "position": 35,
         "routable": false
       },
       {
         "intent_id": "GAME_RESULT_GENERAL",
-        "state": "approved",
-        "basis": "graded",
-        "asked": 5,
-        "answered": 4,
-        "graded": 5,
-        "passed": 3,
-        "decided_at": "2026-12-25T19:46:56Z",
-        "attempts": 1,
+        "state": "queued",
+        "position": 31,
         "routable": false
       }
     ]
@@ -243,7 +213,7 @@
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-evm-gas-tx-v1.yaml",
     "yamlHash": "0xb6adaa2680be910659b4a3ed23b0f1cb42fae4d7de4e7ed7b151aeabf5582a11",
     "txHash": "0xe374a4085a4f782a2f33250c957e0398475057e893a893c4e22af1ed171f4dda",
-    "activation_status": "pending",
+    "activation_status": "active",
     "disqualified": [],
     "validation": [
       {
@@ -256,13 +226,19 @@
         "passed": 3,
         "decided_at": "2026-12-25T13:31:47Z",
         "attempts": 1,
-        "routable": false
+        "routable": true
       },
       {
         "intent_id": "ONCHAIN_TX_LOOKUP_GENERAL",
-        "state": "queued",
-        "position": 49,
-        "routable": false
+        "state": "inconclusive",
+        "basis": "graded",
+        "asked": 0,
+        "answered": 0,
+        "graded": 0,
+        "passed": 0,
+        "decided_at": "2026-12-26T15:31:23Z",
+        "attempts": 1,
+        "routable": true
       }
     ]
   },
@@ -411,26 +387,14 @@
     "validation": [
       {
         "intent_id": "ONCHAIN_METRIC_VERIFY_GENERAL",
-        "state": "inconclusive",
-        "basis": "graded",
-        "asked": 0,
-        "answered": 0,
-        "graded": 0,
-        "passed": 0,
-        "decided_at": "2026-12-26T06:02:54Z",
-        "attempts": 1,
+        "state": "queued",
+        "position": 36,
         "routable": true
       },
       {
         "intent_id": "WALLET_BALANCE_CHECK_GENERAL",
-        "state": "inconclusive",
-        "basis": "graded",
-        "asked": 0,
-        "answered": 0,
-        "graded": 0,
-        "passed": 0,
-        "decided_at": "2026-12-26T05:42:52Z",
-        "attempts": 1,
+        "state": "queued",
+        "position": 33,
         "routable": true
       }
     ]
