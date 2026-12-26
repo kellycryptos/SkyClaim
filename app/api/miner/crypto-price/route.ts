@@ -118,7 +118,8 @@ export async function GET(req: NextRequest) {
   try {
     return await queryCryptoPrice(asset);
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "Crypto price lookup failed" }, { status: 502 });
+    console.error("[app/api/miner/crypto-price/route.ts] Crypto price lookup failed:", err?.message || err);
+    return NextResponse.json({ error: "Crypto price lookup failed" }, { status: 502 });
   }
 }
 
@@ -131,6 +132,7 @@ export async function POST(req: NextRequest) {
   try {
     return await queryCryptoPrice(asset);
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "Crypto price lookup failed" }, { status: 502 });
+    console.error("[app/api/miner/crypto-price/route.ts] Crypto price lookup failed:", err?.message || err);
+    return NextResponse.json({ error: "Crypto price lookup failed" }, { status: 502 });
   }
 }

@@ -211,7 +211,8 @@ export async function GET(req: NextRequest) {
   try {
     return await queryMacro(country, indicator, year);
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "Macro indicator lookup failed" }, { status: 502 });
+    console.error("[app/api/miner/macro/route.ts] Macro indicator lookup failed:", err?.message || err);
+    return NextResponse.json({ error: "Macro indicator lookup failed" }, { status: 502 });
   }
 }
 
@@ -223,6 +224,7 @@ export async function POST(req: NextRequest) {
   try {
     return await queryMacro(country, indicator, year);
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "Macro indicator lookup failed" }, { status: 502 });
+    console.error("[app/api/miner/macro/route.ts] Macro indicator lookup failed:", err?.message || err);
+    return NextResponse.json({ error: "Macro indicator lookup failed" }, { status: 502 });
   }
 }

@@ -512,7 +512,8 @@ export async function GET(req: NextRequest) {
   try {
     return await querySports(query || league, league, date);
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "Sports scoreboard lookup failed" }, { status: 502 });
+    console.error("[app/api/miner/sports/route.ts] Sports scoreboard lookup failed:", err?.message || err);
+    return NextResponse.json({ error: "Sports scoreboard lookup failed" }, { status: 502 });
   }
 }
 
@@ -527,6 +528,7 @@ export async function POST(req: NextRequest) {
   try {
     return await querySports(query || league, league, date);
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "Sports scoreboard lookup failed" }, { status: 502 });
+    console.error("[app/api/miner/sports/route.ts] Sports scoreboard lookup failed:", err?.message || err);
+    return NextResponse.json({ error: "Sports scoreboard lookup failed" }, { status: 502 });
   }
 }

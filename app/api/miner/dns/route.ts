@@ -59,7 +59,8 @@ export async function GET(req: NextRequest) {
   try {
     return await queryDns(domain, recordType);
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "DNS lookup failed" }, { status: 502 });
+    console.error("[app/api/miner/dns/route.ts] DNS lookup failed:", err?.message || err);
+    return NextResponse.json({ error: "DNS lookup failed" }, { status: 502 });
   }
 }
 
@@ -73,6 +74,7 @@ export async function POST(req: NextRequest) {
   try {
     return await queryDns(domain, recordType);
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "DNS lookup failed" }, { status: 502 });
+    console.error("[app/api/miner/dns/route.ts] DNS lookup failed:", err?.message || err);
+    return NextResponse.json({ error: "DNS lookup failed" }, { status: 502 });
   }
 }

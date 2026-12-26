@@ -147,7 +147,8 @@ export async function GET(req: NextRequest) {
   try {
     return await scanUrl(url);
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "URL scan failed" }, { status: 502 });
+    console.error("[app/api/miner/url-safety/route.ts] URL scan failed:", err?.message || err);
+    return NextResponse.json({ error: "URL scan failed" }, { status: 502 });
   }
 }
 
@@ -160,6 +161,7 @@ export async function POST(req: NextRequest) {
   try {
     return await scanUrl(url);
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "URL scan failed" }, { status: 502 });
+    console.error("[app/api/miner/url-safety/route.ts] URL scan failed:", err?.message || err);
+    return NextResponse.json({ error: "URL scan failed" }, { status: 502 });
   }
 }

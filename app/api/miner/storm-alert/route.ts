@@ -108,7 +108,8 @@ export async function GET(req: NextRequest) {
   try {
     return await queryStormAlert(location, windowHours);
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "Storm alert lookup failed" }, { status: 502 });
+    console.error("[app/api/miner/storm-alert/route.ts] Storm alert lookup failed:", err?.message || err);
+    return NextResponse.json({ error: "Storm alert lookup failed" }, { status: 502 });
   }
 }
 
@@ -122,6 +123,7 @@ export async function POST(req: NextRequest) {
   try {
     return await queryStormAlert(location, windowHours);
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "Storm alert lookup failed" }, { status: 502 });
+    console.error("[app/api/miner/storm-alert/route.ts] Storm alert lookup failed:", err?.message || err);
+    return NextResponse.json({ error: "Storm alert lookup failed" }, { status: 502 });
   }
 }

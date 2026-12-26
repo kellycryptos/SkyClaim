@@ -67,6 +67,7 @@ async function handleFx(fromRaw: string, toRaw: string, amountRaw: number) {
     },
   ];
 
+  let missingRateSeen = false;
   for (const fn of sources) {
     try {
       const { rate, date, url } = await fn();
@@ -81,10 +82,18 @@ async function handleFx(fromRaw: string, toRaw: string, amountRaw: number) {
         date,
         source: url,
       });
-    } catch {}
+    } catch (e) {
+      const msg = (e as Error)?.message || "";
+      if (msg.includes("HTTP 404") || msg.includes("missing rate")) {
+        missingRateSeen = true;
+      }
+    }
   }
 
-  return NextResponse.json({ error: `Rate unavailable for ${from}/${to}.` }, { status: 502 });
+  return NextResponse.json(
+    { error: `Unknown or unsupported currency pair: ${from}/${to}.` },
+    { status: missingRateSeen ? 404 : 502 }
+  );
 }
 
 export async function GET(req: NextRequest) {

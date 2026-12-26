@@ -197,6 +197,32 @@ function parseFaaXmlForAirport(xml: string, iata: string): FaaFinding {
   };
 }
 
+let faaXmlCache: { xml: string; expiresAt: number } | null = null;
+
+async function fetchFaaXml(): Promise<string | null> {
+  if (faaXmlCache && faaXmlCache.expiresAt > Date.now()) {
+    return faaXmlCache.xml;
+  }
+  try {
+    const res = await fetch("https://nasstatus.faa.gov/api/airport-status-information", {
+      headers: { "User-Agent": "SkyClaim-Telegraph-Miner/1.0" },
+      signal: AbortSignal.timeout(4500),
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const xml = await res.text();
+    if (!xml.includes("<AIRPORT_STATUS_INFORMATION>")) return null;
+    faaXmlCache = { xml, expiresAt: Date.now() + 60_000 };
+    return xml;
+  } catch {
+    return null;
+  }
+}
+
+function isUsAirport(icao: string): boolean {
+  return /^(K|P|T)[A-Z0-9]{3}$/.test(icao);
+}
+
 async function handleRequest(routeOrFlightRaw: string) {
   const target = extractAirportTarget(routeOrFlightRaw);
   if (!target) {
@@ -208,33 +234,27 @@ async function handleRequest(routeOrFlightRaw: string) {
     );
   }
 
-  const [faaRes, metarRes] = await Promise.allSettled([
-    fetch("https://nasstatus.faa.gov/api/airport-status-information", {
-      headers: { "User-Agent": "SkyClaim-Telegraph-Miner/1.0" },
-      signal: AbortSignal.timeout(7000),
-      cache: "no-store",
-    }),
+  const usAirport = isUsAirport(target.icao);
+  const [faaXml, metarRes] = await Promise.all([
+    usAirport ? fetchFaaXml() : Promise.resolve(null),
     fetch(`https://aviationweather.gov/api/data/metar?ids=${target.icao}&format=json`, {
       headers: { "User-Agent": "SkyClaim-Telegraph-Miner/1.0" },
-      signal: AbortSignal.timeout(7000),
+      signal: AbortSignal.timeout(4500),
       cache: "no-store",
-    }),
+    }).catch(() => null),
   ]);
 
   let faaFinding: FaaFinding = {
     disrupted: false,
     delayMinutes: 0,
-    summary: `FAA NAS feed unavailable for ${target.iata}.`,
+    summary: usAirport
+      ? `FAA NAS feed unavailable for ${target.iata}.`
+      : `FAA NAS covers US airports only; evaluating ${target.iata} (${target.icao}) via station METAR only.`,
   };
   let faaOk = false;
-  if (faaRes.status === "fulfilled" && faaRes.value.ok) {
-    try {
-      const xml = await faaRes.value.text();
-      if (xml.includes("<AIRPORT_STATUS_INFORMATION>")) {
-        faaOk = true;
-        faaFinding = parseFaaXmlForAirport(xml, target.iata);
-      }
-    } catch {}
+  if (faaXml) {
+    faaOk = true;
+    faaFinding = parseFaaXmlForAirport(faaXml, target.iata);
   }
 
   let metarLine = "";
@@ -243,8 +263,8 @@ async function handleRequest(routeOrFlightRaw: string) {
   let metarHazardDetail = "";
   let metarOk = false;
 
-  if (metarRes.status === "fulfilled" && metarRes.value.ok) {
-    const arr = await metarRes.value.json().catch(() => []);
+  if (metarRes && metarRes.ok) {
+    const arr = await metarRes.json().catch(() => []);
     if (Array.isArray(arr) && arr.length > 0) {
       metarOk = true;
       const m = arr[0];
@@ -300,6 +320,14 @@ async function handleRequest(routeOrFlightRaw: string) {
   }
 
   if (!faaOk && !metarOk) {
+    if (!usAirport) {
+      return NextResponse.json(
+        {
+          error: `Unsupported live scope for ${target.iata} (${target.icao}): FAA NAS covers US airports only and live METAR was unavailable.`,
+        },
+        { status: 422 }
+      );
+    }
     return NextResponse.json(
       { error: "Upstream FAA NAS and AviationWeather METAR feeds temporarily unreachable." },
       { status: 503 }

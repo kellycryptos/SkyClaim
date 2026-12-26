@@ -91,7 +91,8 @@ export async function GET(req: NextRequest) {
   try {
     return await queryTx(txHash, explicitChain || "ethereum", Boolean(explicitChain.trim()));
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "Transaction lookup failed" }, { status: 502 });
+    console.error("[app/api/miner/evm-tx/route.ts] Transaction lookup failed:", err?.message || err);
+    return NextResponse.json({ error: "Transaction lookup failed" }, { status: 502 });
   }
 }
 
@@ -105,6 +106,7 @@ export async function POST(req: NextRequest) {
   try {
     return await queryTx(txHash, explicitChain || "ethereum", Boolean(explicitChain.trim()));
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "Transaction lookup failed" }, { status: 502 });
+    console.error("[app/api/miner/evm-tx/route.ts] Transaction lookup failed:", err?.message || err);
+    return NextResponse.json({ error: "Transaction lookup failed" }, { status: 502 });
   }
 }

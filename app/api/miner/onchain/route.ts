@@ -220,7 +220,8 @@ export async function GET(req: NextRequest) {
   try {
     return await queryOnchain(address, block, chain, metric, token, question);
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "RPC lookup failed" }, { status: 502 });
+    console.error("[app/api/miner/onchain/route.ts] RPC lookup failed:", err?.message || err);
+    return NextResponse.json({ error: "RPC lookup failed" }, { status: 502 });
   }
 }
 
@@ -238,6 +239,7 @@ export async function POST(req: NextRequest) {
   try {
     return await queryOnchain(address, block, chain, metric, token, question);
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "RPC lookup failed" }, { status: 502 });
+    console.error("[app/api/miner/onchain/route.ts] RPC lookup failed:", err?.message || err);
+    return NextResponse.json({ error: "RPC lookup failed" }, { status: 502 });
   }
 }

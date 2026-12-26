@@ -78,7 +78,8 @@ export async function GET(req: NextRequest) {
   try {
     return await queryGas(chain);
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "Gas price lookup failed" }, { status: 502 });
+    console.error("[app/api/miner/evm-gas/route.ts] Gas price lookup failed:", err?.message || err);
+    return NextResponse.json({ error: "Gas price lookup failed" }, { status: 502 });
   }
 }
 
@@ -88,6 +89,7 @@ export async function POST(req: NextRequest) {
   try {
     return await queryGas(chain);
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "Gas price lookup failed" }, { status: 502 });
+    console.error("[app/api/miner/evm-gas/route.ts] Gas price lookup failed:", err?.message || err);
+    return NextResponse.json({ error: "Gas price lookup failed" }, { status: 502 });
   }
 }

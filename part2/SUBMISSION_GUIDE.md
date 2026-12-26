@@ -1,5 +1,7 @@
 # Telegraph Season II · Part 2 — Master Execution & Submission Guide
 
+> **1-Page Judge & AI Agent Briefs:** [`docs/EVAL_BRIEF.md`](docs/EVAL_BRIEF.md) (Track 3 top 3 hardened intents) · [`docs/MINERS_BRIEF.md`](docs/MINERS_BRIEF.md) (Track 1 top 3 miners & live stress-test matrix)
+
 ## Live Summary (Verified on Sepolia & Devnode)
 
 ### Track 1 — Miners / Providers (`6 × $250`)
@@ -25,7 +27,7 @@
 | `6779` | `skyclaim-worldbank-macro-v1` | `MACRO_ECONOMIC_INDICATOR_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-worldbank-macro-v1.yaml) | `0xf3b800824cd473cb62883f6830f7030c979ab00c5adb0ca1b25eef5e5954b3fc` |
 
 ### Track 3 — Evaluation Pool Material (`3 × $200`)
-- Local repository evaluation corpus (`part2/eval/*.jsonl`): **`401` preference pairs** (explicitly labeled `provenance.source_kind: "synthetic"` with hardened negatives and non-leaky prompts) plus **`12` public zero-key `truth_source` YAMLs**.
+- Local repository evaluation corpus (`part2/eval/*.jsonl`): **`482` preference pairs** (explicitly labeled `provenance.source_kind: "synthetic"`, including hardened 30-row immutable rebuilds for `WEATHER_FORECAST_VERIFY_GENERAL`, `CVE_LOOKUP_CVSS`, and `ONCHAIN_TX_LOOKUP_GENERAL` uploaded live on 26 Dec with `0` `material_check` rejections) plus **`14` public zero-key `truth_source` files**.
 - Devnode state under `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` (verified `2026-12-26T15:35:36Z`): **`709` uploaded rows — `459` qualifying eval rows as of 26 Dec** (`446` eligible, `13` admitted, `173` quarantine, `21` superseded, `56` rejected; `294` `unverified` + `415` `attested`) across `31` canonical Intents; updated generator scripts (`part2/scripts/generate-*.ts`) enforce `source_kind: "synthetic"` and harder negatives. *(Prior `2026-12-25` snapshot had `643` uploaded rows: `381` eligible, `3` admitted.)*
 
 ### Track 2 — Evaluator Adapters (`3 × $250`)

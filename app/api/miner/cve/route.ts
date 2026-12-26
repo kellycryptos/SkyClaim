@@ -74,13 +74,25 @@ async function lookupCve(rawId: string) {
       const vuln = json?.vulnerabilities?.[0]?.cve;
       if (vuln) {
         const metrics = vuln.metrics || {};
-        const v31 = metrics.cvssMetricV31?.[0]?.cvssData;
-        const v30 = metrics.cvssMetricV30?.[0]?.cvssData;
-        const v2 = metrics.cvssMetricV2?.[0]?.cvssData;
+        const pickMetric = (arr: any[] | undefined) => {
+          if (!Array.isArray(arr) || arr.length === 0) return null;
+          return (
+            arr.find((x) => x?.source === "nvd@nist.gov" && x?.type === "Primary") ||
+            arr.find((x) => x?.source === "nvd@nist.gov") ||
+            arr.find((x) => x?.type === "Primary") ||
+            arr[0]
+          );
+        };
+        const m31 = pickMetric(metrics.cvssMetricV31);
+        const m30 = pickMetric(metrics.cvssMetricV30);
+        const m2 = pickMetric(metrics.cvssMetricV2);
+        const v31 = m31?.cvssData;
+        const v30 = m30?.cvssData;
+        const v2 = m2?.cvssData;
         const cvss = v31 || v30 || v2;
         const score = cvss?.baseScore != null ? Number(cvss.baseScore) : null;
         const sev = String(
-          v31?.baseSeverity || v30?.baseSeverity || metrics.cvssMetricV2?.[0]?.baseSeverity || "UNKNOWN"
+          v31?.baseSeverity || v30?.baseSeverity || m2?.baseSeverity || "UNKNOWN"
         ).toUpperCase();
         const descObj = (vuln.descriptions || []).find((d: any) => d.lang === "en") || vuln.descriptions?.[0];
         const refs = (vuln.references || []).slice(0, 6).map((r: any) => r.url).filter(Boolean);

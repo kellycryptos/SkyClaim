@@ -107,7 +107,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(
       {
-        error: error?.message || "Flight disruption verification failed.",
+        error: isBudgetError
+          ? "Service spend limit reached. Please try again later."
+          : "Flight disruption verification failed.",
         correlationId,
       },
       { status: isBudgetError ? 429 : 500 }

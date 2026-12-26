@@ -17,6 +17,10 @@ function isPrivateOrReservedIp(ip: string): boolean {
   }
   if (net.isIPv6(ip)) {
     const norm = ip.toLowerCase();
+    if (norm.startsWith("::ffff:")) {
+      const mapped = norm.slice(7);
+      if (net.isIPv4(mapped)) return isPrivateOrReservedIp(mapped);
+    }
     return norm === "::1" || norm === "::" || norm.startsWith("fe80:") || norm.startsWith("fc") || norm.startsWith("fd");
   }
   return true;

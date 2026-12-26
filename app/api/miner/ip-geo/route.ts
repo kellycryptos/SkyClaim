@@ -42,7 +42,8 @@ export async function GET(req: NextRequest) {
   try {
     return await queryIpGeo(ip);
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "IP geolocation lookup failed" }, { status: 502 });
+    console.error("[app/api/miner/ip-geo/route.ts] IP geolocation lookup failed:", err?.message || err);
+    return NextResponse.json({ error: "IP geolocation lookup failed" }, { status: 502 });
   }
 }
 
@@ -55,6 +56,7 @@ export async function POST(req: NextRequest) {
   try {
     return await queryIpGeo(ip);
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "IP geolocation lookup failed" }, { status: 502 });
+    console.error("[app/api/miner/ip-geo/route.ts] IP geolocation lookup failed:", err?.message || err);
+    return NextResponse.json({ error: "IP geolocation lookup failed" }, { status: 502 });
   }
 }

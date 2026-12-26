@@ -59,7 +59,8 @@ export async function GET(req: NextRequest) {
   try {
     return await queryAqi(location);
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "Air quality lookup failed" }, { status: 502 });
+    console.error("[app/api/miner/air-quality/route.ts] Air quality lookup failed:", err?.message || err);
+    return NextResponse.json({ error: "Air quality lookup failed" }, { status: 502 });
   }
 }
 
@@ -72,6 +73,7 @@ export async function POST(req: NextRequest) {
   try {
     return await queryAqi(location);
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "Air quality lookup failed" }, { status: 502 });
+    console.error("[app/api/miner/air-quality/route.ts] Air quality lookup failed:", err?.message || err);
+    return NextResponse.json({ error: "Air quality lookup failed" }, { status: 502 });
   }
 }
