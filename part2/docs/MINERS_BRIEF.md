@@ -58,7 +58,7 @@ npx tsx part2/scripts/validate-yamls.ts
 ---
 
 ## 4. Where It Fails (Known Limits)
-- **Deploy gap:** The 3 route fixes above (`cve`, `disruption`, `fx`) are verified locally (`npx tsc --noEmit` + `npm test`), **not yet deployed to `skyclaimpro.vercel.app`**. Re-run the smoke checks after deploying.
+- **Live deploy:** All 3 route fixes (`cve` `CVE-2020-1472` → `10.0`, `disruption` `LHR` → `200`, `fx` `USD→ZZZ` → `404`) are deployed and verified live on `https://skyclaimpro.vercel.app` (26 Dec, 31/31 checks passed).
 - **No typo correction on `disruption` or `crypto`:** `Atlatna` returns `400` and `bitcion` returns `404` (fail-closed rather than guessing silently).
 - **FAA NAS scope:** Real-time disruption advisories cover **US airports only** (`K`/`P`/`T` ICAO prefixes); international hubs rely on METAR when available or return `422`.
 - **External consumption:** Still needs independent third-party users calling `#6768`, `#6767`, and `#6772` via Telegraph/Anjoman before `2027-01-01T23:59Z`.
