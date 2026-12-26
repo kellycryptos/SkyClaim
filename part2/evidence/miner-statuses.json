@@ -7,9 +7,9 @@
       "STORM_ALERT_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-air-storm-v1.yaml",
-    "yamlHash": "0xa387bcebc162652af55d539c18e142a840fd5409d2a9b9311fabd1be8dc37250",
-    "txHash": "0x972fbd952af00173a61c5c7d404acb0c8c294bf4d9818904f162be9ad6b707a9",
-    "activation_status": "pending",
+    "yamlHash": "0xfd254e51c2ded3f7e5465289c6236ffce9329c8cd0fd7319b34658858b3f08f0",
+    "txHash": "0xabef3ebf470cb85cb0ac1a64e8627f22d5a1f6d4b83f78a64a2c3158d9aa27c1",
+    "activation_status": "active",
     "disqualified": [],
     "validation": [
       {
@@ -22,13 +22,19 @@
         "passed": 4,
         "decided_at": "2026-12-25T07:26:14Z",
         "attempts": 1,
-        "routable": false
+        "routable": true
       },
       {
         "intent_id": "STORM_ALERT_GENERAL",
-        "state": "queued",
-        "position": 9,
-        "routable": false
+        "state": "inconclusive",
+        "basis": "graded",
+        "asked": 0,
+        "answered": 0,
+        "graded": 0,
+        "passed": 0,
+        "decided_at": "2026-12-26T05:45:52Z",
+        "attempts": 1,
+        "routable": true
       }
     ]
   },
@@ -39,8 +45,8 @@
       "WEATHER_FORECAST_VERIFY_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-archive-wx-v1.yaml",
-    "yamlHash": "0xf99cce0b29dc9b7185841f18f3a24586b8ce3946ebe6588f3462e4c00d182a01",
-    "txHash": "0x2cbc87f848bd7f7426174d12ba07c72377cae54be3cd249346b8129ec4db7f52",
+    "yamlHash": "0x90b2fd4d84e3703b89b8fd26e24ce3ffdbadd574debd4d6a3a3294e73da7752f",
+    "txHash": "0xa004288bc8b927f5614f5def36624a2f716fee57f22218515d4f2c040bb917ea",
     "activation_status": "active",
     "disqualified": [],
     "validation": [
@@ -196,21 +202,33 @@
       "GAME_RESULT_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-espn-sports-v1.yaml",
-    "yamlHash": "0x1ee4915731536c02c0217c6836482fd539e6b3347d4f0deac9bb430348aaaf48",
-    "txHash": "0xbe05139cc498ffc2c6b3e591289eaae375abff023131851e5147f53bfc4bdbd2",
-    "activation_status": "pending",
+    "yamlHash": "0xe001989cc085f9116d9dcf17f839480e14a2c1b11c7fbfc67225a3886bba73ec",
+    "txHash": "0xc646b9a382b11866392f2606a0c1ee3e9f892a655a6a9718684e2c9d4d689db3",
+    "activation_status": "rejected",
     "disqualified": [],
     "validation": [
       {
         "intent_id": "SPORTS_SCORE_GENERAL",
-        "state": "queued",
-        "position": 36,
+        "state": "rejected",
+        "basis": "graded",
+        "asked": 5,
+        "answered": 3,
+        "graded": 5,
+        "passed": 1,
+        "decided_at": "2026-12-25T19:44:06Z",
+        "attempts": 1,
         "routable": false
       },
       {
         "intent_id": "GAME_RESULT_GENERAL",
-        "state": "queued",
-        "position": 37,
+        "state": "approved",
+        "basis": "graded",
+        "asked": 5,
+        "answered": 4,
+        "graded": 5,
+        "passed": 3,
+        "decided_at": "2026-12-25T19:46:56Z",
+        "attempts": 1,
         "routable": false
       }
     ]
@@ -243,7 +261,7 @@
       {
         "intent_id": "ONCHAIN_TX_LOOKUP_GENERAL",
         "state": "queued",
-        "position": 63,
+        "position": 49,
         "routable": false
       }
     ]
@@ -386,22 +404,34 @@
       "WALLET_BALANCE_CHECK_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-onchain-rpc-v1.yaml",
-    "yamlHash": "0xfdad2e967dc8bc0d36f066e68293d2af16736e473c269f94b91d95cf5738f794",
-    "txHash": "0x4daddfd3b4c98c9e64c5e18cd8cf6fd56d778d589e7c647432f9f92a07a9271d",
-    "activation_status": "pending",
+    "yamlHash": "0x64a943391ae69e02858970b8a7ea5a1aecffb0219b9c4d335d5e650f51ab0536",
+    "txHash": "0x7c978f719bd3093c792db6570c8aee6bdc8682f96ad3f3e95399f650b9fc92f8",
+    "activation_status": "active",
     "disqualified": [],
     "validation": [
       {
         "intent_id": "ONCHAIN_METRIC_VERIFY_GENERAL",
-        "state": "queued",
-        "position": 3,
-        "routable": false
+        "state": "inconclusive",
+        "basis": "graded",
+        "asked": 0,
+        "answered": 0,
+        "graded": 0,
+        "passed": 0,
+        "decided_at": "2026-12-26T06:02:54Z",
+        "attempts": 1,
+        "routable": true
       },
       {
         "intent_id": "WALLET_BALANCE_CHECK_GENERAL",
-        "state": "queued",
-        "position": 47,
-        "routable": false
+        "state": "inconclusive",
+        "basis": "graded",
+        "asked": 0,
+        "answered": 0,
+        "graded": 0,
+        "passed": 0,
+        "decided_at": "2026-12-26T05:42:52Z",
+        "attempts": 1,
+        "routable": true
       }
     ]
   },
@@ -518,20 +548,20 @@
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-worldbank-macro-v1.yaml",
     "yamlHash": "0x00bbda11ed0349763a4fe6d02db76cf470796bec8458c36bfa10583babcf6aed",
     "txHash": "0xe7185d445bb04f84442bc8ab39662d65f742dcdc73405f70ecb497e3c6e73dc8",
-    "activation_status": "rejected",
+    "activation_status": "active",
     "disqualified": [],
     "validation": [
       {
         "intent_id": "MACRO_ECONOMIC_INDICATOR_GENERAL",
-        "state": "rejected",
+        "state": "approved",
         "basis": "graded",
         "asked": 4,
         "answered": 3,
         "graded": 4,
-        "passed": 1,
-        "decided_at": "2026-12-25T16:57:34Z",
+        "passed": 3,
+        "decided_at": "2026-12-25T19:51:15Z",
         "attempts": 1,
-        "routable": false
+        "routable": true
       }
     ]
   }

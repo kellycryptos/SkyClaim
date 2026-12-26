@@ -78,12 +78,14 @@ async function genWeatherForecast(dryRun: boolean) {
 
 async function genOnchainMetrics(dryRun: boolean) {
   const targets: Array<{ label: string; addr: string; chain: string; block: number }> = [
-    { label: "vitalik.eth", addr: "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", chain: "ethereum", block: 23000000 },
-    { label: "Beacon Deposit Contract", addr: "0x00000000219ab540356cBB839Cbe05303d7705Fa", chain: "ethereum", block: 23000000 },
-    { label: "Uniswap Universal Router", addr: "0x3fC91A3afd70395Cd496C647d5a6CC9D4B2b7FAD", chain: "ethereum", block: 22500000 },
-    { label: "Base Bridge L1 Escrow", addr: "0x3154Cf16ccdb4C6d922629664174b904d80F2C35", chain: "ethereum", block: 22000000 },
-    { label: "Arbitrum Sequencer Inbox", addr: "0x1c479675ad559DC151F6Ec7ed3FbF8ceE79582B6", chain: "ethereum", block: 21500000 },
-    { label: "WETH9 Contract", addr: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", chain: "ethereum", block: 23000000 },
+    { label: "vitalik.eth", addr: "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", chain: "ethereum", block: 26500000 },
+    { label: "Beacon Deposit Contract", addr: "0x00000000219ab540356cBB839Cbe05303d7705Fa", chain: "ethereum", block: 26500000 },
+    { label: "Uniswap Universal Router", addr: "0x3fC91A3afd70395Cd496C647d5a6CC9D4B2b7FAD", chain: "ethereum", block: 26500000 },
+    { label: "Base Bridge L1 Escrow", addr: "0x3154Cf16ccdb4C6d922629664174b904d80F2C35", chain: "ethereum", block: 26000000 },
+    { label: "Arbitrum Sequencer Inbox", addr: "0x1c479675ad559DC151F6Ec7ed3FbF8ceE79582B6", chain: "ethereum", block: 26000000 },
+    { label: "WETH9 Contract", addr: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", chain: "ethereum", block: 26500000 },
+    { label: "Ethereum Foundation Grant Multisig", addr: "0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe", chain: "ethereum", block: 25500000 },
+    { label: "USDC Contract Ethereum", addr: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", chain: "ethereum", block: 26000000 },
   ];
   const rows: string[] = [];
   for (let i = 0; i < targets.length; i++) {
@@ -169,11 +171,12 @@ async function genVulnerabilityTriage(dryRun: boolean) {
   for (const s of sets) {
     const scored: Array<{ id: string; score: number }> = [];
     for (const cve of s.cves) {
-      try {
-        const res = await fetch(`https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=${cve}`, {
-          signal: AbortSignal.timeout(7000),
-        });
-        if (!res.ok) continue;
+          try {
+            const res = await fetch(`https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=${cve}`, {
+              signal: AbortSignal.timeout(7000),
+            });
+            await new Promise((r) => setTimeout(r, 800));
+            if (!res.ok) continue;
         const j = await res.json();
         const v = j?.vulnerabilities?.[0]?.cve;
         const m31 = v?.metrics?.cvssMetricV31?.[0]?.cvssData?.baseScore;
@@ -241,19 +244,22 @@ async function genSportsAndGameResults(dryRun: boolean) {
     { key: "nhl", path: "hockey/nhl" },
     { key: "epl", path: "soccer/eng.1" },
     { key: "nfl", path: "football/nfl" },
+    { key: "ncaab", path: "basketball/mens-college-basketball" },
   ];
   const scoreRows: string[] = [];
   const resultRows: string[] = [];
-  const twoDaysAgo = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10).replace(/-/g, "");
-  const threeDaysAgo = new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10).replace(/-/g, "");
+  const seenScore = new Set<string>();
+  const seenRes = new Set<string>();
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const days = [1, 2, 4, 5].map((d) => new Date(Date.now() - d * 86_400_000).toISOString().slice(0, 10).replace(/-/g, ""));
 
-  for (const dStr of [twoDaysAgo, threeDaysAgo]) {
+  for (const dStr of days) {
     for (const l of leagues) {
       try {
         const url = `https://site.api.espn.com/apis/site/v2/sports/${l.path}/scoreboard?dates=${dStr}`;
         const d = await fetch(url, { signal: AbortSignal.timeout(7000) }).then((r) => r.json());
         const events: any[] = d?.events || [];
-        for (const ev of events.slice(0, 2)) {
+        for (const ev of events.slice(0, 3)) {
           const comp = ev?.competitions?.[0];
           const competitors: any[] = comp?.competitors || [];
           const home = competitors.find((c) => c.homeAway === "home") || competitors[0];
@@ -264,35 +270,39 @@ async function genSportsAndGameResults(dryRun: boolean) {
           const hScore = Number(home.score ?? 0);
           const aScore = Number(away.score ?? 0);
           const completed = Boolean(comp?.status?.type?.completed);
+          if (!completed) continue;
           const winner = hScore > aScore ? hName : aScore > hScore ? aName : "Draw";
           const loser = hScore > aScore ? aName : hName;
           const dateStr = String(ev.date || dStr).slice(0, 10);
-          if (dateStr >= new Date().toISOString().slice(0, 10)) continue;
+          if (dateStr >= todayStr) continue;
+          const matchKey = `${l.key}:${aName}:${hName}:${dateStr}`;
 
-          if (dStr === twoDaysAgo) {
-            const sTruth = `${l.key.toUpperCase()} (${dateStr}): ${aName} ${aScore} - ${hName} ${hScore} (status: ${completed ? "final" : "scheduled"}).`;
-            const wrongA = Math.max(0, aScore + (l.key === "nba" ? 4 : 1));
-            const wrongH = Math.max(0, hScore + (l.key === "nba" ? -3 : 2));
+          if (!seenScore.has(matchKey) && scoreRows.length < 10) {
+            seenScore.add(matchKey);
+            const sTruth = `${l.key.toUpperCase()} (${dateStr}): ${aName} ${aScore} - ${hName} ${hScore} (status: final).`;
+            const wrongA = Math.max(0, aScore + (l.key === "nba" || l.key === "ncaab" ? 5 : 1));
+            const wrongH = Math.max(0, hScore + (l.key === "nba" || l.key === "ncaab" ? -4 : 2));
             scoreRows.push(
               makeRow(
-                `What was the ${l.key.toUpperCase()} score for ${aName} vs ${hName} on ${dateStr}?`,
+                `What was the ${l.key.toUpperCase()} score of ${aName} vs ${hName} on ${dateStr}?`,
                 sTruth,
                 sTruth,
-                `${l.key.toUpperCase()} (${dateStr}): ${aName} ${wrongA} - ${hName} ${wrongH} (status: ${completed ? "final" : "scheduled"}).`,
+                `${l.key.toUpperCase()} (${dateStr}): ${aName} ${wrongA} - ${hName} ${wrongH} (status: final).`,
                 url
               )
             );
           }
-          if (completed) {
-            const rTruth = `Final result (${l.key.toUpperCase()}, ${dateStr}): ${winner} ${winner === "Draw" ? "drew with" : "defeated"} ${loser} (${aName} ${aScore} - ${hName} ${hScore}).`;
+          if (!seenRes.has(matchKey) && resultRows.length < 10) {
+            seenRes.add(matchKey);
+            const rTruth = `Final outcome (${l.key.toUpperCase()}, ${dateStr}): ${winner} ${winner === "Draw" ? "drew with" : "defeated"} ${loser} (${aName} ${aScore} - ${hName} ${hScore}).`;
             const flippedA = winner === aName ? Math.max(0, hScore - 1) : hScore + 2;
             const flippedH = winner === hName ? Math.max(0, aScore - 1) : aScore + 2;
             resultRows.push(
               makeRow(
-                `Who won the completed ${l.key.toUpperCase()} game between ${aName} and ${hName} on ${dateStr}?`,
+                `Which side won the ${l.key.toUpperCase()} matchup between ${aName} and ${hName} on ${dateStr}?`,
                 rTruth,
                 rTruth,
-                `Final result (${l.key.toUpperCase()}, ${dateStr}): ${loser === "Draw" ? aName : loser} defeated ${winner === "Draw" ? hName : winner} (${aName} ${flippedA} - ${hName} ${flippedH}).`,
+                `Final outcome (${l.key.toUpperCase()}, ${dateStr}): ${loser === "Draw" ? aName : loser} defeated ${winner === "Draw" ? hName : winner} (${aName} ${flippedA} - ${hName} ${flippedH}).`,
                 url
               )
             );
@@ -305,15 +315,84 @@ async function genSportsAndGameResults(dryRun: boolean) {
   await writeAndUpload("GAME_RESULT_GENERAL", "game-result-live.jsonl", resultRows, dryRun);
 }
 
+async function genFxSpotPairsAndTruthSources(dryRun: boolean) {
+  let erData: any = null;
+  const erUrl = "https://open.er-api.com/v6/latest/USD";
+  try {
+    erData = await fetch(erUrl, { signal: AbortSignal.timeout(6000) }).then((r) => r.json());
+  } catch {}
+  for (const [intent, sym, wrongDelta] of [
+    ["FX_NOW_EUR", "EUR", 0.041],
+    ["FX_NOW_CAD", "CAD", -0.058],
+    ["FX_NOW_SEK", "SEK", 0.42],
+  ] as const) {
+    const rows: string[] = [];
+    const rate = erData?.rates?.[sym];
+    if (typeof rate === "number") {
+      const obsDate = String(erData?.time_last_update_utc || new Date().toUTCString()).slice(0, 16);
+      const inv = Number((1 / rate).toFixed(6));
+      const badRate = Number((rate + wrongDelta).toFixed(5));
+      const badInv = Number((1 / badRate).toFixed(6));
+      rows.push(
+        makeRow(
+          `What is the live interbank USD/${sym} spot exchange rate (${obsDate})?`,
+          `Market spot reference (${obsDate}): 1 USD = ${rate} ${sym}.`,
+          JSON.stringify({ base: "USD", currency: sym, rate, updated: obsDate }),
+          JSON.stringify({ base: "USD", currency: sym, rate: badRate, updated: obsDate }),
+          erUrl
+        ),
+        makeRow(
+          `Quote the inverse ${sym}/USD market exchange rate derived from live USD/${sym}=${rate}.`,
+          `Inverse market rate (${obsDate}): 1 ${sym} = ${inv} USD (from USD/${sym}=${rate}).`,
+          JSON.stringify({ base: sym, currency: "USD", rate: inv, updated: obsDate }),
+          JSON.stringify({ base: sym, currency: "USD", rate: badInv, updated: obsDate }),
+          erUrl
+        )
+      );
+    }
+    await writeAndUpload(intent, `fx-${sym.toLowerCase()}-extra-live.jsonl`, rows, dryRun);
+  }
+
+  const tsDir = path.resolve("part2/eval");
+  const extraTruths: Array<[string, string, string]> = [
+    [
+      "SPORTS_SCORE_GENERAL",
+      "ts-espn-sports-score.jsonl",
+      `version: "1"\nkind: miner\nslug: truth-espn-scoreboard\nname: ESPN Public Sports Scoreboard API\ndescription: Free public no-key ESPN v2 scoreboard feed covering NBA, NFL, NHL, MLB, EPL, and NCAA.\nbase_url: https://site.api.espn.com\nauth:\n  type: none\nendpoints:\n  - path: /apis/site/v2/sports/basketball/nba/scoreboard\n    external_path: /apis/site/v2/sports/basketball/nba/scoreboard\n    method: GET\n    description: Live and recent NBA scoreboard events and box scores.\n    intents:\n      - SPORTS_SCORE_GENERAL\n      - GAME_RESULT_GENERAL\n    params: {}\nsemantics:\n  supported_intents:\n    - SPORTS_SCORE_GENERAL\n    - GAME_RESULT_GENERAL\n`,
+    ],
+    [
+      "ACADEMIC_SEARCH_GENERAL",
+      "ts-europepmc-academic.jsonl",
+      `version: "1"\nkind: miner\nslug: truth-europepmc-academic\nname: EMBL-EBI EuropePMC REST API\ndescription: Free zero-key peer-reviewed life sciences literature search and abstracts API.\nbase_url: https://www.ebi.ac.uk\nauth:\n  type: none\nendpoints:\n  - path: /europepmc/webservices/rest/search\n    external_path: /europepmc/webservices/rest/search?format=json&pageSize=3\n    method: GET\n    description: Searches EuropePMC indexed literature with DOIs and abstracts.\n    intents:\n      - ACADEMIC_SEARCH_GENERAL\n      - RESEARCH_SYNTHESIS_GENERAL\n    params:\n      query:\n        required:\n          - name: query\n            type: string\n            intents: ["*"]\nsemantics:\n  supported_intents:\n    - ACADEMIC_SEARCH_GENERAL\n    - RESEARCH_SYNTHESIS_GENERAL\n`,
+    ],
+  ];
+  for (const [intent, fileName, yamlText] of extraTruths) {
+    const fp = path.join(tsDir, fileName);
+    fs.writeFileSync(fp, JSON.stringify({ label_kind: "truth_source", source: yamlText }) + "\n", "utf8");
+    try {
+      await submitEvalFile(intent, fp, dryRun);
+    } catch (e: any) {
+      console.error(`[ts-err] ${intent}:`, e?.message || e);
+    }
+  }
+}
+
 async function main() {
   const dryRun = process.argv.includes("--dry-run");
   const onlySports = process.argv.includes("--only-sports");
+  const onlyFxVuln = process.argv.includes("--fx-vuln");
+  if (onlyFxVuln) {
+    await genVulnerabilityTriage(dryRun);
+    await genFxSpotPairsAndTruthSources(dryRun);
+    return;
+  }
   if (!onlySports) {
     await genWeatherForecast(dryRun);
     await genOnchainMetrics(dryRun);
     await genUrlScanVerdict(dryRun);
     await genVulnerabilityTriage(dryRun);
     await genResearchSynthesis(dryRun);
+    await genFxSpotPairsAndTruthSources(dryRun);
   }
   await genSportsAndGameResults(dryRun);
 }
