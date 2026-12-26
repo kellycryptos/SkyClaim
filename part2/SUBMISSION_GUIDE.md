@@ -28,7 +28,7 @@
 
 ### Track 3 — Evaluation Pool Material (`3 × $200`)
 - Local repository evaluation corpus (`part2/eval/*.jsonl`): **`482` preference pairs** (explicitly labeled `provenance.source_kind: "synthetic"`, including hardened 30-row immutable rebuilds for `WEATHER_FORECAST_VERIFY_GENERAL`, `CVE_LOOKUP_CVSS`, and `ONCHAIN_TX_LOOKUP_GENERAL` uploaded live on 26 Dec with `0` `material_check` rejections) plus **`14` public zero-key `truth_source` files**.
-- Devnode state under `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` (verified `2026-12-26T15:35:36Z`): **`709` uploaded rows — `459` qualifying eval rows as of 26 Dec** (`446` eligible, `13` admitted, `173` quarantine, `21` superseded, `56` rejected; `294` `unverified` + `415` `attested`) across `31` canonical Intents; updated generator scripts (`part2/scripts/generate-*.ts`) enforce `source_kind: "synthetic"` and harder negatives. *(Prior `2026-12-25` snapshot had `643` uploaded rows: `381` eligible, `3` admitted.)*
+- Devnode state under `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` (verified `2026-12-26T17:04Z`): **`830` uploaded rows — `514` qualifying eval rows as of 26 Dec** (`446` eligible, `68` admitted, `212` quarantine, `21` superseded, `83` rejected) across `31` canonical Intents; updated generator scripts (`part2/scripts/generate-*.ts`) enforce `source_kind: "synthetic"` and harder negatives. *(Earlier `2026-12-26T15:35Z` snapshot had `709` uploaded: `446` eligible, `13` admitted.)*
 
 ### Track 2 — Evaluator Adapters (`3 × $250`)
 - Trained & exported MiniCheck-DeBERTa-v3-Large LoRA (`lora-v2`, rank=8, alpha=16, max_tokens=512) evaluator adapters on Linux `x86_64` using `float_runtime.train_adapter` + `tools/minicheck/export_adapter.py`, verified bit-exact scoring with compiled Go `adapterexec` and `adapterbuild lora` (`stage1=true`).
@@ -44,7 +44,7 @@
 - **Submitted & Saved on Telegraph Backend (`POST /hackathon/signed/submissions/list` -> `50` entries, zero duplicates):**
   - **Track 1 (`MINER`):** `16/16` (`6764`–`6779`) — all `HTTP 201` (saved in `part2/evidence/hackathon-submissions.json`; as of `2026-12-26`: `15` active & routable [`6764`–`6769`, `6771`–`6779`], `1` pending [`6770`], `0` rejected)
   - **Track 2 (`WASM`):** `3/3` (`2128` `TRAVEL_DISRUPTION`, `2129` `ENTITY_EXTRACTION`, `2130` `CONTRACT_OBLIGATION_AUDIT`) — all `HTTP 201`, awaiting next seed epoch
-  - **Track 3 (`EVAL`):** `31/31` unique representative intent batches covering **459 qualifying eval rows as of 26 Dec** (`446` eligible + `13` admitted, `709` uploaded) across `31` canonical Intents — all `HTTP 201` (no hash collisions)
+  - **Track 3 (`EVAL`):** `31/31` unique representative intent batches covering **514 qualifying eval rows as of 26 Dec** (`446` eligible + `68` admitted, `830` uploaded) across `31` canonical Intents — all `HTTP 201` (no hash collisions)
   - **GitHub Mission Issues (`telegraphprotocol/bounties`):** Starred `bounties` + `telegraph-mcp`; `/claim` and `/submit` confirmed by bounty-bot on all `18/18` Mission Issues (`#189`–`#203`, `#266`–`#268`).
   - Duplicate check cleanup: deregistered accidental `6789` (`tx 0xa78055f382b2ba07e4900ce7a2b617659c1495b8333d9b68cbbfd6e526a5edaf`) plus duplicate WASMs `#2125`–`#2127`.
 

@@ -77,7 +77,7 @@ export function TheReceiptBox({ isOpen, onClose }: TheReceiptBoxProps) {
                 Telegraph Season II · Part 2 (Miners #6764–#6779, Adapters #2128–#2130 &amp; Eval Pool)
               </span>
               <span className="text-[10px] text-emerald-400 font-mono px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 font-bold">
-                16 MINERS (15 ACTIVE) · 459 EVAL ROWS · 3 ADAPTERS · 50 ANJOMAN
+                16 MINERS (15 ACTIVE) · 514 EVAL ROWS · 3 ADAPTERS · 50 ANJOMAN
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono text-[#CBD5E1]">
@@ -87,7 +87,7 @@ export function TheReceiptBox({ isOpen, onClose }: TheReceiptBoxProps) {
               </div>
               <div>
                 <span className="text-[#94A3B8]">Coverage: </span>
-                <span>459 qualifying eval rows as of 26 Dec · 31 intents · 3 WASM adapters</span>
+                <span>514 qualifying eval rows as of 26 Dec · 31 intents · 3 WASM adapters</span>
               </div>
             </div>
             <p className="text-[11px] font-mono text-[#94A3B8]">

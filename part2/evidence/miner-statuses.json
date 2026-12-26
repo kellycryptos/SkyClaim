@@ -14,14 +14,26 @@
     "validation": [
       {
         "intent_id": "AIR_QUALITY_INDEX_GENERAL",
-        "state": "queued",
-        "position": 34,
+        "state": "rejected",
+        "basis": "graded",
+        "asked": 4,
+        "answered": 4,
+        "graded": 4,
+        "passed": 1,
+        "decided_at": "2026-12-26T17:04:52Z",
+        "attempts": 1,
         "routable": true
       },
       {
         "intent_id": "STORM_ALERT_GENERAL",
-        "state": "queued",
-        "position": 30,
+        "state": "approved",
+        "basis": "graded",
+        "asked": 5,
+        "answered": 3,
+        "graded": 5,
+        "passed": 3,
+        "decided_at": "2026-12-26T16:56:59Z",
+        "attempts": 1,
         "routable": true
       }
     ]
@@ -41,7 +53,7 @@
       {
         "intent_id": "WEATHER_FORECAST_VERIFY_GENERAL",
         "state": "queued",
-        "position": 32,
+        "position": 134,
         "routable": true
       }
     ]
@@ -192,13 +204,19 @@
       {
         "intent_id": "SPORTS_SCORE_GENERAL",
         "state": "queued",
-        "position": 35,
+        "position": 15,
         "routable": false
       },
       {
         "intent_id": "GAME_RESULT_GENERAL",
-        "state": "queued",
-        "position": 31,
+        "state": "approved",
+        "basis": "graded",
+        "asked": 5,
+        "answered": 5,
+        "graded": 5,
+        "passed": 4,
+        "decided_at": "2026-12-26T17:02:40Z",
+        "attempts": 1,
         "routable": false
       }
     ]
@@ -388,13 +406,19 @@
       {
         "intent_id": "ONCHAIN_METRIC_VERIFY_GENERAL",
         "state": "queued",
-        "position": 36,
+        "position": 16,
         "routable": true
       },
       {
         "intent_id": "WALLET_BALANCE_CHECK_GENERAL",
-        "state": "queued",
-        "position": 33,
+        "state": "approved",
+        "basis": "graded",
+        "asked": 3,
+        "answered": 3,
+        "graded": 3,
+        "passed": 2,
+        "decided_at": "2026-12-26T17:02:14Z",
+        "attempts": 1,
         "routable": true
       }
     ]

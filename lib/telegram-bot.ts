@@ -305,7 +305,7 @@ export function configureBot(bot: Bot) {
   bot.command("start", async (ctx) => {
     const welcome = `
 ✈️ *SkyClaim · Telegraph Season II Part 2*
-_16 Miners (#6764–#6779: 15 active, 1 pending, 0 rejected) · 459 Eval Rows · 3 Adapters (as of 26 Dec)_
+_16 Miners (#6764–#6779: 15 active, 1 pending, 0 rejected) · 514 Eval Rows · 3 Adapters (as of 26 Dec)_
 
 Core Part 2 value lives on-chain and in the Eval Pool under external wallet \`0x5392fa51f3A62A10Eba58f11a477d457fc81575c\`. This bot demonstrates the consumer flight-claim UI (\`TRAVEL_DISRUPTION_GENERAL\` + \`WEATHER_CHECK_TEMPERATURE\`).
 
@@ -378,7 +378,7 @@ Core Part 2 value lives on-chain and in the Eval Pool under external wallet \`0x
 • *Part 2 Sepolia Registration Wallet:* \`0x5392fa51f3A62A10Eba58f11a477d457fc81575c\`
 • *Part 2 Miners (as of 26 Dec):* 16 registered on Ethereum Sepolia (\`#6764–#6779\`, \`/api/miner/*\` — 15 active, 1 pending [\`#6770\`], 0 rejected)
 • *Track 2 Adapters:* 3 registered on Sepolia (\`#2128–#2130\`, awaiting next epoch)
-• *Eval Pool:* 459 qualifying eval rows as of 26 Dec (446 eligible + 13 admitted, 709 uploaded across 31 intents)
+• *Eval Pool:* 514 qualifying eval rows as of 26 Dec (446 eligible + 68 admitted, 830 uploaded across 31 intents)
 • *Anjoman SIWE:* 50 HTTP 201 hackathon entries submitted (\`16 MINER + 3 WASM + 31 EVAL\`)
 • *Consumer Demo Settlement:* Base Sepolia x402 USDC (\`${SKYCLAIM_CONFIG.usdcAddress}\`) & Diamond (\`${SKYCLAIM_CONFIG.diamondAddress}\`)
 • *Audit Status:* Active & Verified
@@ -399,7 +399,7 @@ Core Part 2 value lives on-chain and in the Eval Pool under external wallet \`0x
 • *Active Routable (15, as of 26 Dec):* \`#6764\`–\`#6769\`, \`#6771\`–\`#6779\`
 • *Pending (1):* \`#6770\` ESPN Sports (queued) · *Rejected:* 0
 • *Track 2 Adapters:* \`#2128\`–\`#2130\` live on \`adapterexec\` (awaiting next epoch)
-• *Eval Pool:* 459 qualifying eval rows as of 26 Dec (446 eligible + 13 admitted across 31 intents)
+• *Eval Pool:* 514 qualifying eval rows as of 26 Dec (446 eligible + 68 admitted across 31 intents)
 • *Live Endpoints:* https://skyclaimpro.vercel.app/api/miner/disruption
 `.trim();
 
