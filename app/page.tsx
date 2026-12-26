@@ -761,14 +761,6 @@ export default function SkyClaimHome() {
 
               {/* Headline & Subline */}
               <div className="relative z-10 space-y-3.5">
-                <button
-                  type="button"
-                  onClick={() => setReceiptBoxOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-mono text-emerald-300 hover:bg-emerald-500/20 transition cursor-pointer"
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                  Telegraph S2 Part 2 · 16 Miners (15 Active, 1 Pending) · 459 Eval Rows · 3 Adapters (26 Dec)
-                </button>
                 <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.1]">
                   Check the airline&apos;s excuse before you file.
                 </h1>
