@@ -1,6 +1,6 @@
 # Telegraph Season II · Part 2 — Master Execution & Submission Guide
 
-> **1-Page Judge & AI Agent Briefs:** [`docs/EVAL_BRIEF.md`](docs/EVAL_BRIEF.md) (Track 3 top 3 hardened intents) · [`docs/MINERS_BRIEF.md`](docs/MINERS_BRIEF.md) (Track 1 top 3 miners & live stress-test matrix)
+> **1-Page Judge & AI Agent Briefs:** [`docs/EVAL_BRIEF.md`](docs/EVAL_BRIEF.md) (Track 3 7 hardened intents) · [`docs/MINERS_BRIEF.md`](docs/MINERS_BRIEF.md) (Track 1 top 3 miners & live stress-test matrix)
 
 ## Live Summary (Verified on Sepolia & Devnode)
 
@@ -27,8 +27,8 @@
 | `6779` | `skyclaim-worldbank-macro-v1` | `MACRO_ECONOMIC_INDICATOR_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-worldbank-macro-v1.yaml) | `0xf3b800824cd473cb62883f6830f7030c979ab00c5adb0ca1b25eef5e5954b3fc` |
 
 ### Track 3 — Evaluation Pool Material (`3 × $200`)
-- Local repository evaluation corpus (`part2/eval/*.jsonl`): **`482` preference pairs** (explicitly labeled `provenance.source_kind: "synthetic"`, including hardened 30-row immutable rebuilds for `WEATHER_FORECAST_VERIFY_GENERAL`, `CVE_LOOKUP_CVSS`, and `ONCHAIN_TX_LOOKUP_GENERAL` uploaded live on 26 Dec with `0` `material_check` rejections) plus **`14` public zero-key `truth_source` files**.
-- Devnode state under `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` (verified `2026-12-26T17:04Z`): **`830` uploaded rows — `514` qualifying eval rows as of 26 Dec** (`446` eligible, `68` admitted, `212` quarantine, `21` superseded, `83` rejected) across `31` canonical Intents; updated generator scripts (`part2/scripts/generate-*.ts`) enforce `source_kind: "synthetic"` and harder negatives. *(Earlier `2026-12-26T15:35Z` snapshot had `709` uploaded: `446` eligible, `13` admitted.)*
+- Local repository evaluation corpus (`part2/eval/*.jsonl`): **`600` preference pairs** (explicitly labeled `provenance.source_kind: "synthetic"`, including hardened immutable batches across 7 intents uploaded live on 26 Dec with `0` `material_check` rejections: `WEATHER_FORECAST_VERIFY_GENERAL`, `CVE_LOOKUP_CVSS`, `ONCHAIN_TX_LOOKUP_GENERAL`, `CROSS_CHAIN_STATE_VERIFY_GENERAL`, `REGULATORY_FILING_MONITOR_GENERAL`, `THREAT_INTELLIGENCE_INDICATOR`, and `SSL_VERIFICATION_CERT`) plus **`15` public zero-key `truth_source` files**.
+- Devnode state under `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` (verified `2026-12-26T17:30Z`): **`949` uploaded rows — `533` qualifying eval rows as of 26 Dec** (`516` eligible, `17` admitted, `311` quarantine, `83` rejected) across `34` canonical Intents; our new rare uploads immediately opened the first admitted rows on `REGULATORY_FILING_MONITOR_GENERAL` (`13`), `THREAT_INTELLIGENCE_INDICATOR` (`3` ours / `6` network), and `CROSS_CHAIN_STATE_VERIFY_GENERAL` (`1`). *(Earlier `2026-12-26T17:04Z` snapshot had `830` uploaded: `446` eligible, `68` admitted before rotation back to `eligible`.)*
 
 ### Track 2 — Evaluator Adapters (`3 × $250`)
 - Trained & exported MiniCheck-DeBERTa-v3-Large LoRA (`lora-v2`, rank=8, alpha=16, max_tokens=512) evaluator adapters on Linux `x86_64` using `float_runtime.train_adapter` + `tools/minicheck/export_adapter.py`, verified bit-exact scoring with compiled Go `adapterexec` and `adapterbuild lora` (`stage1=true`).
@@ -41,10 +41,10 @@
 
 ### Hackathon Submission Status (Live Verified)
 - **Account:** `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` (`userId: b3e18164-3d7b-4d24-b8c5-5a45ca281091`, SIWE wallet-verified on `anjoman.ai`)
-- **Submitted & Saved on Telegraph Backend (`POST /hackathon/signed/submissions/list` -> `50` entries, zero duplicates):**
+- **Submitted & Saved on Telegraph Backend (`POST /hackathon/signed/submissions/list` -> `53` entries, zero duplicates):**
   - **Track 1 (`MINER`):** `16/16` (`6764`–`6779`) — all `HTTP 201` (saved in `part2/evidence/hackathon-submissions.json`; as of `2026-12-26`: `15` active & routable [`6764`–`6769`, `6771`–`6779`], `1` pending [`6770`], `0` rejected)
   - **Track 2 (`WASM`):** `3/3` (`2128` `TRAVEL_DISRUPTION`, `2129` `ENTITY_EXTRACTION`, `2130` `CONTRACT_OBLIGATION_AUDIT`) — all `HTTP 201`, awaiting next seed epoch
-  - **Track 3 (`EVAL`):** `31/31` unique representative intent batches covering **514 qualifying eval rows as of 26 Dec** (`446` eligible + `68` admitted, `830` uploaded) across `31` canonical Intents — all `HTTP 201` (no hash collisions)
+  - **Track 3 (`EVAL`):** `34/34` unique representative intent batches covering **533 qualifying eval rows as of 26 Dec** (`516` eligible + `17` admitted, `949` uploaded) across `34` canonical Intents — all `HTTP 201` (no hash collisions)
   - **GitHub Mission Issues (`telegraphprotocol/bounties`):** Starred `bounties` + `telegraph-mcp`; `/claim` and `/submit` confirmed by bounty-bot on all `18/18` Mission Issues (`#189`–`#203`, `#266`–`#268`).
   - Duplicate check cleanup: deregistered accidental `6789` (`tx 0xa78055f382b2ba07e4900ce7a2b617659c1495b8333d9b68cbbfd6e526a5edaf`) plus duplicate WASMs `#2125`–`#2127`.
 
@@ -52,4 +52,4 @@
 1. **Deploy Adapters to Persistent Hosting & Retrain Against Foundation Baseline:** Deploy `part2/adapter-kit/Dockerfile.serve` (`fly deploy -c part2/adapter-kit/fly.toml` or Render `part2/adapter-kit/render.yaml`), retrain on the `120`-pair non-leaky sets (especially `ENTITY_EXTRACTION` where the foundation scores `26/32` and `WEATHER_FORECAST_VERIFY` where the foundation scores `6/12`), re-run `part2/scripts/benchmark-adapter-baseline.py`, and update `#2128`–`#2130` away from `trycloudflare.com`.
 2. **Clear Pending Miner & Drive External Consumption:** Re-run `npx tsx part2/scripts/poll-and-test-miners-mcp.ts` once the 1 pending miner (`6770`, queued on `SPORTS_SCORE_GENERAL` / `GAME_RESULT_GENERAL`) clears validation, and invite independent external users to call your strongest active miners (`#6772`, `#6768`, `#6767`, `#6773`).
 3. **Track 4 (Optional Smart Contract Security):** Separate `$150` private GitHub advisory channel per Section 10 of the Part 2 rules (audit workspace is local/gitignored and not part of this repository).
-4. **View Everything in `anjoman.ai` UI:** Connect MetaMask (`0x5392fa51f3A62A10Eba58f11a477d457fc81575c`) and click **Sign in with wallet** on `https://anjoman.ai` — **My registrations** and **My submissions** display all `16` Miners, `3` WASM Adapters, and `50` Hackathon entries.
+4. **View Everything in `anjoman.ai` UI:** Connect MetaMask (`0x5392fa51f3A62A10Eba58f11a477d457fc81575c`) and click **Sign in with wallet** on `https://anjoman.ai` — **My registrations** and **My submissions** display all `16` Miners, `3` WASM Adapters, and `53` Hackathon entries.

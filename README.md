@@ -7,25 +7,25 @@
 </p>
 
 # SkyClaim · Telegraph Season II Part 2 (Miners, Eval Pool & Adapters) & Part 1 Flight Claim Demo
-### Telegraph Protocol Season II · Part 2 Submission (16 Registered Miners, 31 Eval Intents, 3 WASM Adapters, 50 Anjoman Entries)
+### Telegraph Protocol Season II · Part 2 Submission (16 Registered Miners, 34 Eval Intents, 3 WASM Adapters, 53 Anjoman Entries)
 
 [**Live Web App & Miner APIs**](https://skyclaimpro.vercel.app) · [**Health & Part 2 Status API**](https://skyclaimpro.vercel.app/api/health) · [**Part 2 Submission Guide**](part2/SUBMISSION_GUIDE.md) · [**Telegram Bot (`@SkyClaimprobot`)**](https://t.me/SkyClaimprobot) · [**3-Minute Demo Video**](https://x.com/kellycryptos/status/2127290312879952237)
 
-> **Telegraph Season II Part 2 Scope**: The core Part 2 deliverable is **16 Telegraph Miners (`#6764`–`#6779`)** backed by 20 real-data `/api/miner/*` routes on Vercel (**15 active, 1 pending (`#6770`), 0 rejected** as of 26 Dec), **31 Eval Pool intents** (including **3 hardened 30-row immutable batches uploaded 26 Dec with `0` `material_check` rejections**; `482` local pairs + `14` truth sources in `part2/eval/`), **3 Track 2 Evaluator Adapters (`#2128`–`#2130`)**, and **50 SIWE-signed HTTP 201 entries** (`16 MINER + 3 WASM + 31 EVAL`) on [Anjoman](https://www.anjoman.ai). The Part 1 consumer EU261/UK261 flight-claim web app and `@SkyClaimprobot` Telegram bot remain live as interactive demonstrations of `TRAVEL_DISRUPTION_GENERAL` + `WEATHER_CHECK_TEMPERATURE` (powered directly by `PREFLIGHT 20260828`, not the 16 new Part 2 miners).
+> **Telegraph Season II Part 2 Scope**: The core Part 2 deliverable is **16 Telegraph Miners (`#6764`–`#6779`)** backed by 20 real-data `/api/miner/*` routes on Vercel (**15 active, 1 pending (`#6770`), 0 rejected** as of 26 Dec), **34 Eval Pool intents** (including **7 hardened zero-key batches uploaded 26 Dec with `0` `material_check` rejections**; `600` local pairs + `15` truth sources in `part2/eval/`), **3 Track 2 Evaluator Adapters (`#2128`–`#2130`)**, and **53 SIWE-signed HTTP 201 entries** (`16 MINER + 3 WASM + 34 EVAL`) on [Anjoman](https://www.anjoman.ai). The Part 1 consumer EU261/UK261 flight-claim web app and `@SkyClaimprobot` Telegram bot remain live as interactive demonstrations of `TRAVEL_DISRUPTION_GENERAL` + `WEATHER_CHECK_TEMPERATURE` (powered directly by `PREFLIGHT 20260828`, not the 16 new Part 2 miners).
 
 ### Build Overview (Telegraph Season II · Part 2)
 
 - **Track 1 — Miners Brief:** [`part2/docs/MINERS_BRIEF.md`](part2/docs/MINERS_BRIEF.md) — live miner endpoints, upstream sources, and verification commands.
 - **Track 3 — Eval Pool Brief:** [`part2/docs/EVAL_BRIEF.md`](part2/docs/EVAL_BRIEF.md) — dataset schemas, pinned `source_url` provenance, and verification commands.
-- **Full Submission Index:** [`part2/SUBMISSION_GUIDE.md`](part2/SUBMISSION_GUIDE.md) — Sepolia tx hashes for all 16 miners, 3 adapters, and 50 Anjoman entries.
+- **Full Submission Index:** [`part2/SUBMISSION_GUIDE.md`](part2/SUBMISSION_GUIDE.md) — Sepolia tx hashes for all 16 miners, 3 adapters, and 53 Anjoman entries.
 
 | Component | Details | Evidence / Links |
 | :--- | :--- | :--- |
 | **Registration Wallet (Sepolia)** | `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` · Anjoman ID `b3e18164-3d7b-4d24-b8c5-5a45ca281091` | [`registered-miners.json`](part2/evidence/registered-miners.json) · [`SUBMISSION_GUIDE.md`](part2/SUBMISSION_GUIDE.md) |
 | **Track 1 — Registered Miners** | **16 miners (`#6764`–`#6779`)** across **28 intent bindings** backed by 20 live `/api/miner/*` routes (`15` active & routable, `1` pending [`#6770`], `0` rejected as of 26 Dec) | [`miner-statuses.json`](part2/evidence/miner-statuses.json) · [`public/miners/`](public/miners/) · [`MINERS_BRIEF.md`](part2/docs/MINERS_BRIEF.md) |
-| **Track 3 — Eval Pool Material** | **31 canonical intents** · **482 local pairs + 14 `truth_source` files** in `part2/eval/` (incl. 3 rebuilt 30-row immutable batches for `WEATHER_FORECAST_VERIFY_GENERAL`, `CVE_LOOKUP_CVSS`, and `ONCHAIN_TX_LOOKUP_GENERAL` uploaded 26 Dec with `0` `material_check` rejections; all script-generated rows carry `source_kind: "synthetic"` with pinned `source_url` links) · **`514` qualifying rows** (`446` eligible + `68` admitted; `830` uploaded) on `devnode` as of 26 Dec | [`part2/eval/`](part2/eval/) · [`EVAL_BRIEF.md`](part2/docs/EVAL_BRIEF.md) · [`evalpool.ts`](part2/scripts/evalpool.ts) |
+| **Track 3 — Eval Pool Material** | **34 canonical intents** · **600 local pairs + 15 `truth_source` files** in `part2/eval/` (incl. 7 hardened zero-key batches uploaded 26 Dec with `0` `material_check` rejections: `WEATHER_FORECAST_VERIFY_GENERAL`, `CVE_LOOKUP_CVSS`, `ONCHAIN_TX_LOOKUP_GENERAL`, `CROSS_CHAIN_STATE_VERIFY_GENERAL`, `REGULATORY_FILING_MONITOR_GENERAL`, `THREAT_INTELLIGENCE_INDICATOR`, `SSL_VERIFICATION_CERT`; all script-generated rows carry `source_kind: "synthetic"` with pinned `source_url` links) · **`533` qualifying rows** (`516` eligible + `17` admitted; `949` uploaded) on `devnode` as of 26 Dec | [`part2/eval/`](part2/eval/) · [`EVAL_BRIEF.md`](part2/docs/EVAL_BRIEF.md) · [`evalpool.ts`](part2/scripts/evalpool.ts) |
 | **Track 2 — Evaluator Adapters** | **3 registered adapters (`#2128`–`#2130`)**: `TRAVEL_DISRUPTION`, `ENTITY_EXTRACTION`, `CONTRACT_OBLIGATION_AUDIT`, with held-out splits, baseline benchmark, and Docker hosting configs (`part2/adapter-kit/`) | [`registered-wasm.json`](part2/evidence/registered-wasm.json) · [`adapter-baseline-benchmark.json`](part2/evidence/adapter-baseline-benchmark.json) |
-| **Anjoman & GitHub Missions** | **50 SIWE-signed HTTP 201 entries** (`16` MINER + `3` WASM + `31` EVAL) · **18/18** Mission Issues (`/claim` & `/submit` on `#189`–`#203`, `#266`–`#268`) | [`hackathon-submissions.json`](part2/evidence/hackathon-submissions.json) · [`mcp-usage-log.md`](part2/evidence/mcp-usage-log.md) |
+| **Anjoman & GitHub Missions** | **53 SIWE-signed HTTP 201 entries** (`16` MINER + `3` WASM + `34` EVAL) · **18/18** Mission Issues (`/claim` & `/submit` on `#189`–`#203`, `#266`–`#268`) | [`hackathon-submissions.json`](part2/evidence/hackathon-submissions.json) · [`mcp-usage-log.md`](part2/evidence/mcp-usage-log.md) |
 | **Live Deployment & Demo Bot** | Next.js web app + 20 `/api/miner/*` routes + `/api/health` on Vercel (`31/31` live checks HTTP 200/expected on 26 Dec) · Telegram bot `@SkyClaimprobot` (`secretProtected: true`) | [`skyclaimpro.vercel.app`](https://skyclaimpro.vercel.app) · [`/api/health`](https://skyclaimpro.vercel.app/api/health) · [`@SkyClaimprobot`](https://t.me/SkyClaimprobot) |
 
 **Key Identifiers:**
@@ -57,7 +57,7 @@ npx tsx part2/scripts/evalpool.ts submit ONCHAIN_TX_LOOKUP_GENERAL part2/eval/tx
 - Draft EU261/UK261 claim letters are informational templates, not legal advice.
 
 <details>
-<summary><strong>All 16 Registered Telegraph Miners (#6764–#6779), 3 Track 2 Adapters (#2128–#2130) & 31 Eval Pool Intents</strong></summary>
+<summary><strong>All 16 Registered Telegraph Miners (#6764–#6779), 3 Track 2 Adapters (#2128–#2130) & 34 Eval Pool Intents</strong></summary>
 
 | Miner ID | Slug | Mapped Intents & Devnode Status | Live Vercel Endpoint |
 | :--- | :--- | :--- | :--- |
@@ -82,7 +82,7 @@ npx tsx part2/scripts/evalpool.ts submit ONCHAIN_TX_LOOKUP_GENERAL part2/eval/tx
 - Registered set: `2128` `TRAVEL_DISRUPTION` · `2129` `ENTITY_EXTRACTION` · `2130` `CONTRACT_OBLIGATION_AUDIT` ([`part2/adapters/`](part2/adapters/) · [registered-wasm.json](part2/evidence/registered-wasm.json) · [adapter-baseline-benchmark.json](part2/evidence/adapter-baseline-benchmark.json))
 - *(Withdrawn/deregistered duplicate test IDs: `2125`–`2127`.)*
 
-**Eval Pool (514 qualifying eval rows as of 26 Dec — 446 eligible + 68 admitted, 830 uploaded across 31 intents):** `ACADEMIC_SEARCH_GENERAL`, `AIR_QUALITY_INDEX_GENERAL`, `CONTRACT_OBLIGATION_AUDIT_GENERAL`, `CORPORATE_REGISTRY_LOOKUP_GENERAL`, `CRYPTO_PRICE_USD`, `CURRENCY_EXCHANGE_CONVERT`, `CVE_LOOKUP_CVSS`, `DNS_RECORD_LOOKUP_GENERAL`, `ENTITY_EXTRACTION_GENERAL`, `FX_NOW_CAD`, `FX_NOW_EUR`, `FX_NOW_SEK`, `GAME_RESULT_GENERAL`, `GAS_PRICE_GENERAL`, `IP_GEOLOCATION_GENERAL`, `MACRO_ECONOMIC_INDICATOR_GENERAL`, `ONCHAIN_METRIC_VERIFY_GENERAL`, `ONCHAIN_TX_LOOKUP_GENERAL`, `RESEARCH_QUERY_GENERAL`, `RESEARCH_SYNTHESIS_GENERAL`, `SPORTS_SCORE_GENERAL`, `SSL_VERIFICATION_CERT`, `STORM_ALERT_GENERAL`, `TRAVEL_DISRUPTION_GENERAL`, `URL_SAFE_GENERAL`, `URL_SCAN_VERDICT`, `VULNERABILITY_TRIAGE_GENERAL`, `WALLET_BALANCE_CHECK_GENERAL`, `WEATHER_CHECK_TEMPERATURE`, `WEATHER_FORECAST_GENERAL`, `WEATHER_FORECAST_VERIFY_GENERAL`.
+**Eval Pool (533 qualifying eval rows as of 26 Dec — 516 eligible + 17 admitted, 949 uploaded across 34 intents):** `ACADEMIC_SEARCH_GENERAL`, `AIR_QUALITY_INDEX_GENERAL`, `CONTRACT_OBLIGATION_AUDIT_GENERAL`, `CORPORATE_REGISTRY_LOOKUP_GENERAL`, `CROSS_CHAIN_STATE_VERIFY_GENERAL`, `CRYPTO_PRICE_USD`, `CURRENCY_EXCHANGE_CONVERT`, `CVE_LOOKUP_CVSS`, `DNS_RECORD_LOOKUP_GENERAL`, `ENTITY_EXTRACTION_GENERAL`, `FX_NOW_CAD`, `FX_NOW_EUR`, `FX_NOW_SEK`, `GAME_RESULT_GENERAL`, `GAS_PRICE_GENERAL`, `IP_GEOLOCATION_GENERAL`, `MACRO_ECONOMIC_INDICATOR_GENERAL`, `ONCHAIN_METRIC_VERIFY_GENERAL`, `ONCHAIN_TX_LOOKUP_GENERAL`, `REGULATORY_FILING_MONITOR_GENERAL`, `RESEARCH_QUERY_GENERAL`, `RESEARCH_SYNTHESIS_GENERAL`, `SPORTS_SCORE_GENERAL`, `SSL_VERIFICATION_CERT`, `STORM_ALERT_GENERAL`, `THREAT_INTELLIGENCE_INDICATOR`, `TRAVEL_DISRUPTION_GENERAL`, `URL_SAFE_GENERAL`, `URL_SCAN_VERDICT`, `VULNERABILITY_TRIAGE_GENERAL`, `WALLET_BALANCE_CHECK_GENERAL`, `WEATHER_CHECK_TEMPERATURE`, `WEATHER_FORECAST_GENERAL`, `WEATHER_FORECAST_VERIFY_GENERAL`.
 
 </details>
 
@@ -247,7 +247,7 @@ SkyClaim operates against live Telegraph Protocol smart contracts and decentrali
 | Phase | Horizon | Focus | Key Deliverables |
 | :--- | :--- | :--- | :--- |
 | **Phase 1 (Part 1)** | **Shipped & Live** | Dual-Rail Flight Claim Demo | Core flight shield (Mission 15) on Base Sepolia + SolSettle pre-settlement assurance on Solana. Web UI + Telegram Bot (`@SkyClaimprobot`). Deterministic test vectors (`npm test`). Live GLEIF resolution. |
-| **Phase 2 (Part 2)** | **Shipped (S2 Part 2)** | 16 Miners, 31 Eval Intents & 3 Adapters | **16 Telegraph Miners (`#6764`–`#6779`)** (`15` active, `1` pending [`#6770`], `0` rejected as of 26 Dec), **514 qualifying eval rows as of 26 Dec** (`446` eligible + `68` admitted, `830` uploaded) across 31 intents, and **3 Track 2 LoRA Evaluator Adapters** (`#2128`–`#2130`). |
+| **Phase 2 (Part 2)** | **Shipped (S2 Part 2)** | 16 Miners, 34 Eval Intents & 3 Adapters | **16 Telegraph Miners (`#6764`–`#6779`)** (`15` active, `1` pending [`#6770`], `0` rejected as of 26 Dec), **533 qualifying eval rows as of 26 Dec** (`516` eligible + `17` admitted, `949` uploaded) across 34 intents, and **3 Track 2 LoRA Evaluator Adapters** (`#2128`–`#2130`). |
 | **Phase 3** | **Q1–Q2 2027** | B2B Travel Integrations & Flight Radar | **`miner-flight-radar`** ADS-B transponder telemetry, **Corporate Travel API** (Concur / Navan webhooks), and **Automated Escrow Claim Vault**. |
 
 ---
