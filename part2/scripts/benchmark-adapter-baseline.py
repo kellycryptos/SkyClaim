@@ -162,12 +162,14 @@ def main() -> int:
     p.add_argument("--travel-url", default=None, help="Optional TRAVEL_DISRUPTION runnable endpoint URL")
     p.add_argument("--entity-url", default=None, help="Optional ENTITY_EXTRACTION runnable endpoint URL")
     p.add_argument("--contract-url", default=None, help="Optional CONTRACT_OBLIGATION_AUDIT runnable endpoint URL")
+    p.add_argument("--weather-url", default=None, help="Optional WEATHER_FORECAST_VERIFY runnable endpoint URL")
     args = p.parse_args()
 
     url_map = {
         "TRAVEL_DISRUPTION": args.travel_url,
         "ENTITY_EXTRACTION": args.entity_url,
         "CONTRACT_OBLIGATION_AUDIT": args.contract_url,
+        "WEATHER_FORECAST_VERIFY": args.weather_url,
     }
 
     held_dir = Path(args.heldout_dir)
