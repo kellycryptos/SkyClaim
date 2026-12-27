@@ -70,28 +70,33 @@ def stop_proc(family: str) -> None:
             proc.wait()
 
 
-def ensure_executor(prefix: str) -> tuple[str, int]:
+def ensure_executor_locked(prefix: str) -> tuple[str, int]:
+    """Caller MUST hold SWAP_LOCK."""
     family, host, port = ROUTES[prefix]
     pkg = ADAPTERS_DIR / f"{family}.safetensors"
     if not pkg.is_file():
         raise FileNotFoundError(f"{pkg} not found")
 
-    with SWAP_LOCK:
-        proc = PROCS.get(family)
-        if proc and proc.poll() is None:
-            return host, port
-
-        if LAZY_SWAP:
-            for other in list(PROCS.keys()):
-                if other != family:
-                    print(f"[swap] stopping {other} to free RAM before starting {family}", flush=True)
-                    stop_proc(other)
-
-        cmd = [ADAPTEREXEC_BIN, "--package", str(pkg), "--listen", f"{host}:{port}"]
-        print(f"[boot] {family} on {host}:{port} ({pkg.name})", flush=True)
-        PROCS[family] = subprocess.Popen(cmd)
-        wait_ready(host, port)
+    proc = PROCS.get(family)
+    if proc and proc.poll() is None:
         return host, port
+
+    if LAZY_SWAP:
+        for other in list(PROCS.keys()):
+            if other != family:
+                print(f"[swap] stopping {other} to free RAM before starting {family}", flush=True)
+                stop_proc(other)
+
+    cmd = [ADAPTEREXEC_BIN, "--package", str(pkg), "--listen", f"{host}:{port}"]
+    print(f"[boot] {family} on {host}:{port} ({pkg.name})", flush=True)
+    PROCS[family] = subprocess.Popen(cmd)
+    wait_ready(host, port)
+    return host, port
+
+
+def ensure_executor(prefix: str) -> tuple[str, int]:
+    with SWAP_LOCK:
+        return ensure_executor_locked(prefix)
 
 
 def startup_executors() -> None:
@@ -153,39 +158,42 @@ class ProxyHandler(http.server.BaseHTTPRequestHandler):
 
         length = int(self.headers.get("Content-Length") or "0")
         body = self.rfile.read(length) if length > 0 else b""
-        try:
-            host, port = ensure_executor(matched_prefix)
-        except FileNotFoundError as e:
-            self._send_json(404, {"error": str(e)})
-            return
-        except Exception as e:
-            self._send_json(503, {"error": f"failed to boot {fam}: {e}"})
-            return
+        # Hold SWAP_LOCK for the full boot + proxy cycle under LAZY_SWAP so a concurrent
+        # request for another family never kills the active adapterexec mid-inference.
+        with SWAP_LOCK:
+            try:
+                host, port = ensure_executor_locked(matched_prefix)
+            except FileNotFoundError as e:
+                self._send_json(404, {"error": str(e)})
+                return
+            except Exception as e:
+                self._send_json(503, {"error": f"failed to boot {fam}: {e}"})
+                return
 
-        url = f"http://{host}:{port}{subpath}"
-        req = urllib.request.Request(
-            url,
-            data=body,
-            headers={"Content-Type": self.headers.get("Content-Type", "application/json")},
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=180) as resp:
-                resp_bytes = resp.read()
-                self.send_response(resp.status)
-                self.send_header("Content-Type", resp.headers.get("Content-Type", "application/json"))
-                self.send_header("Content-Length", str(len(resp_bytes)))
+            url = f"http://{host}:{port}{subpath}"
+            req = urllib.request.Request(
+                url,
+                data=body,
+                headers={"Content-Type": self.headers.get("Content-Type", "application/json")},
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=180) as resp:
+                    resp_bytes = resp.read()
+                    self.send_response(resp.status)
+                    self.send_header("Content-Type", resp.headers.get("Content-Type", "application/json"))
+                    self.send_header("Content-Length", str(len(resp_bytes)))
+                    self.end_headers()
+                    self.wfile.write(resp_bytes)
+            except urllib.error.HTTPError as e:
+                err_bytes = e.read()
+                self.send_response(e.code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(err_bytes)))
                 self.end_headers()
-                self.wfile.write(resp_bytes)
-        except urllib.error.HTTPError as e:
-            err_bytes = e.read()
-            self.send_response(e.code)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(err_bytes)))
-            self.end_headers()
-            self.wfile.write(err_bytes)
-        except Exception as e:
-            self._send_json(502, {"error": f"upstream adapterexec error: {e}"})
+                self.wfile.write(err_bytes)
+            except Exception as e:
+                self._send_json(502, {"error": f"upstream adapterexec error: {e}"})
 
     def log_message(self, format: str, *args) -> None:
         sys.stdout.write("[proxy] " + (format % args) + "\n")
