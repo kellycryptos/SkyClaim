@@ -203,7 +203,9 @@ def main() -> int:
     signal.signal(signal.SIGTERM, shutdown)
     signal.signal(signal.SIGINT, shutdown)
 
-    startup_executors()
+    # Bind PORT immediately so Cloud Run / Render / Fly startup probes pass in <1s,
+    # while warming the first adapter in the background (POST /runnable waits on SWAP_LOCK).
+    threading.Thread(target=startup_executors, daemon=True).start()
     server = http.server.ThreadingHTTPServer(("0.0.0.0", port), ProxyHandler)
     print(f"[ready] adapter proxy listening on 0.0.0.0:{port} (lazy_swap={LAZY_SWAP})", flush=True)
     server.serve_forever()

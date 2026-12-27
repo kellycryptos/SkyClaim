@@ -1,0 +1,53 @@
+steps:
+  - name: "gcr.io/cloud-builders/docker"
+    args:
+      - build
+      - -f
+      - part2/adapter-kit/Dockerfile.serve
+      - -t
+      - ${_IMAGE}
+      - part2
+
+  - name: "gcr.io/cloud-builders/docker"
+    args:
+      - push
+      - ${_IMAGE}
+
+  - name: "gcr.io/google.com/cloudsdktool/cloud-sdk"
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image
+      - ${_IMAGE}
+      - --region
+      - ${_REGION}
+      - --platform
+      - managed
+      - --memory
+      - 4Gi
+      - --cpu
+      - "2"
+      - --timeout
+      - "300"
+      - --min-instances
+      - "0"
+      - --max-instances
+      - "1"
+      - --startup-cpu-boost
+      - --set-env-vars
+      - LAZY_SWAP=1
+      - --allow-unauthenticated
+
+substitutions:
+  _SERVICE: skyclaim-adapters
+  _REGION: us-central1
+  _IMAGE: us-central1-docker.pkg.dev/${PROJECT_ID}/cloud-run-source-deploy/skyclaim-adapters:latest
+
+images:
+  - ${_IMAGE}
+
+options:
+  machineType: E2_HIGHCPU_8
+  logging: CLOUD_LOGGING_ONLY
