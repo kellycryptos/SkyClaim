@@ -268,8 +268,14 @@ function summarizeEvent(ev: any, leagueKey: string) {
   const statusNorm = completed ? "final" : stateRaw === "in" ? "in progress" : "scheduled";
   const rawHomeScore = home?.score?.value ?? home?.score;
   const rawAwayScore = away?.score?.value ?? away?.score;
-  const homeScore = rawHomeScore !== undefined && rawHomeScore !== null && rawHomeScore !== "" ? Number(rawHomeScore) : null;
-  const awayScore = rawAwayScore !== undefined && rawAwayScore !== null && rawAwayScore !== "" ? Number(rawAwayScore) : null;
+  const homeScore =
+    statusNorm !== "scheduled" && rawHomeScore !== undefined && rawHomeScore !== null && rawHomeScore !== ""
+      ? Number(rawHomeScore)
+      : null;
+  const awayScore =
+    statusNorm !== "scheduled" && rawAwayScore !== undefined && rawAwayScore !== null && rawAwayScore !== ""
+      ? Number(rawAwayScore)
+      : null;
   let winner: string | null = null;
   if (completed && home && away) {
     if (home.winner) winner = home.team?.displayName || home.team?.name;
@@ -401,6 +407,9 @@ async function querySports(queryRaw: string, leagueRaw: string, dateRaw = "") {
       const yB = b.summary.completed ? 1 : 0;
       if (yB !== yA) return yB - yA;
     }
+    if (a.summary.status === "scheduled" && b.summary.status === "scheduled") {
+      return new Date(a.summary.date || 0).getTime() - new Date(b.summary.date || 0).getTime();
+    }
     return new Date(b.summary.date || 0).getTime() - new Date(a.summary.date || 0).getTime();
   };
 
@@ -501,6 +510,7 @@ export async function GET(req: NextRequest) {
   const query =
     req.nextUrl.searchParams.get("game") ||
     req.nextUrl.searchParams.get("query") ||
+    req.nextUrl.searchParams.get("question") ||
     req.nextUrl.searchParams.get("team") ||
     req.nextUrl.searchParams.get("match") ||
     "";
@@ -519,7 +529,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
-  const query = String(body?.game || body?.query || body?.team || body?.match || "");
+  const query = String(body?.game || body?.query || body?.question || body?.team || body?.match || "");
   const league = String(body?.league || "");
   const date = String(body?.date || "");
   if (!query.trim() && !league.trim()) {
