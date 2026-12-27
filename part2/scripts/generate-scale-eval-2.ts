@@ -119,14 +119,17 @@ async function genGasAndTxAndWallet(dryRun: boolean) {
       const gwei = Number(wei / BigInt(1_000_000_000)) + Number(wei % BigInt(1_000_000_000)) / 1e9;
       const eth = Number((gwei / 1e9).toFixed(6));
       const nonce = Number(BigInt(nonceHex));
-      const wrongEth = eth > 0.1 ? Number((eth * (i % 2 === 0 ? 0.84 : 1.18)).toFixed(6)) : Number((eth + 0.45).toFixed(6));
-      const wrongNonce = Math.max(0, nonce + (i % 2 === 0 ? 14 : -9));
+      const wrongEth = eth > 0.1 ? Number((eth * (i % 4 === 0 ? 0.88 : 1.12)).toFixed(6)) : Number((eth + 0.045).toFixed(6));
+      const wrongGwei = Number((wrongEth * 1e9).toFixed(4));
+      const wrongNonce = Math.max(0, nonce + (nonce > 10 ? -7 : 3));
       walletRows.push(
         makeRow(
           `Query ${label} (${addr}) on ${chain} for its current native ETH balance and transaction nonce.`,
           `On ${chain}, address ${addr} currently holds ${eth} native ETH (${gwei.toFixed(2)} gwei) with nonce/tx_count ${nonce}.`,
           JSON.stringify({ address: addr, chain, balance_eth: eth, balance_gwei: Number(gwei.toFixed(4)), tx_count: nonce }),
-          JSON.stringify({ address: addr, chain, balance_eth: wrongEth, tx_count: wrongNonce }),
+          i % 2 === 0
+            ? JSON.stringify({ address: addr, chain, balance_eth: wrongEth, balance_gwei: wrongGwei, tx_count: nonce })
+            : JSON.stringify({ address: addr, chain, balance_eth: eth, balance_gwei: Number(gwei.toFixed(4)), tx_count: wrongNonce }),
           url
         )
       );
@@ -158,7 +161,7 @@ async function genUrlSafeAndStorm(dryRun: boolean) {
         prompt,
         `${u} is safe (safe=true, listed_in_feeds=false): official HTTPS URL, resolves via public DNS, and absent from the active OpenPhish feed.`,
         JSON.stringify({ url: u, safe: true, verdict: "safe", listed_in_feeds: false, feeds_checked: ["openphish", "google_dns_a"] }),
-        JSON.stringify({ url: u, safe: false, verdict: "malicious", listed_in_feeds: true, reason: "Flagged in active phishing database" }),
+        JSON.stringify({ url: u, safe: false, verdict: "malicious", listed_in_feeds: true, feeds_checked: ["openphish", "google_dns_a"] }),
         "https://openphish.com/feed.txt"
       )
     );
@@ -170,7 +173,7 @@ async function genUrlSafeAndStorm(dryRun: boolean) {
         `Determine whether ${pu} appears on the live OpenPhish phishing feed or should be blocked as unsafe.`,
         `Unsafe (safe=false, listed_in_feeds=true): ${pu} is actively listed in the live OpenPhish phishing feed.`,
         JSON.stringify({ url: pu, safe: false, verdict: "malicious", listed_in_feeds: true, feeds_checked: ["openphish"] }),
-        JSON.stringify({ url: pu, safe: true, verdict: "safe", listed_in_feeds: false, reason: "Benign verified portal" }),
+        JSON.stringify({ url: pu, safe: true, verdict: "safe", listed_in_feeds: false, feeds_checked: ["openphish"] }),
         "https://openphish.com/feed.txt"
       )
     );

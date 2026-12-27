@@ -185,15 +185,15 @@ async function genAqi(dryRun: boolean) {
       const j = await fetch(url, { signal: AbortSignal.timeout(5500) }).then((r) => r.json());
       const c = j?.current;
       if (!c || typeof c.us_aqi !== "number") continue;
-      const badAqi = Math.max(5, c.us_aqi + (c.us_aqi > 100 ? -38 : 34));
-      const badCat = badAqi <= 50 ? "Good" : badAqi <= 100 ? "Moderate" : "Unhealthy for Sensitive Groups";
-      const badPm25 = Number(Math.max(1.2, (c.pm2_5 || 8) + (c.us_aqi > 100 ? -18.4 : 16.2)).toFixed(1));
       const prompt = i % 2 === 0
         ? `Check current Open-Meteo US AQI, PM2.5, and PM10 air quality readings in ${city}.`
         : `What are the live particulate matter (PM2.5/PM10) and composite US AQI levels reported for ${city}?`;
       const truth = `At ${c.time}, Open-Meteo Air Quality reports ${city} at US AQI ${c.us_aqi}, PM2.5 ${c.pm2_5} ug/m3, PM10 ${c.pm10} ug/m3, and ozone ${c.ozone} ug/m3.`;
       const chosen = JSON.stringify({ location: city, us_aqi: c.us_aqi, european_aqi: c.european_aqi, pm2_5_ugm3: c.pm2_5, pm10_ugm3: c.pm10 });
-      const rejected = JSON.stringify({ location: city, us_aqi: badAqi, category: badCat, pm2_5_ugm3: badPm25 });
+      const rejected =
+        i % 2 === 0
+          ? JSON.stringify({ location: city, us_aqi: Math.max(5, c.us_aqi + (c.us_aqi > 100 ? -19 : 16)), european_aqi: c.european_aqi, pm2_5_ugm3: c.pm2_5, pm10_ugm3: c.pm10 })
+          : JSON.stringify({ location: city, us_aqi: c.us_aqi, european_aqi: c.european_aqi, pm2_5_ugm3: Number(Math.max(1.0, (c.pm2_5 || 8) + ((c.pm2_5 || 8) > 25 ? -9.4 : 8.6)).toFixed(1)), pm10_ugm3: c.pm10 });
       rows.push(makeRow(prompt, truth, chosen, rejected, url));
     } catch {}
   }
