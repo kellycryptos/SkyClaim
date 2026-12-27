@@ -17,6 +17,7 @@
 
 - **Track 1 — Miners Brief:** [`part2/docs/MINERS_BRIEF.md`](part2/docs/MINERS_BRIEF.md) — live miner endpoints, upstream sources, and verification commands.
 - **Track 3 — Eval Pool Brief:** [`part2/docs/EVAL_BRIEF.md`](part2/docs/EVAL_BRIEF.md) — dataset schemas, pinned `source_url` provenance, and verification commands.
+- **90-Second Part 2 Video Script:** [`part2/docs/VIDEO_SCRIPT.md`](part2/docs/VIDEO_SCRIPT.md) — optional shoot-ready walkthrough script.
 - **Full Submission Index:** [`part2/SUBMISSION_GUIDE.md`](part2/SUBMISSION_GUIDE.md) — Sepolia tx hashes for all 16 miners, 3 adapters, and 53 Anjoman entries.
 
 | Component | Details | Evidence / Links |
