@@ -120,7 +120,11 @@ async function genGasAndTxAndWallet(dryRun: boolean) {
       const eth = Number((gwei / 1e9).toFixed(6));
       const nonce = Number(BigInt(nonceHex));
       const wrongEth = eth > 0.1 ? Number((eth * (i % 4 === 0 ? 0.88 : 1.12)).toFixed(6)) : Number((eth + 0.045).toFixed(6));
-      const wrongGwei = Number((wrongEth * 1e9).toFixed(4));
+      const gweiHasDecimals = Math.abs(gwei - Math.round(gwei)) > 1e-6;
+      const subMicroOffset = gweiHasDecimals ? ((i * 173 + 418) % 450) + Number((((i * 37 + 29) % 89) + 10) / 100) + Number((((i * 13 + 17) % 89) + 10) / 10000) : 0;
+      const wrongGwei = gweiHasDecimals
+        ? Number((wrongEth * 1e9 + subMicroOffset).toFixed(4))
+        : Number((wrongEth * 1e9).toFixed(4));
       const wrongNonce = Math.max(0, nonce + (nonce > 10 ? -7 : 3));
       walletRows.push(
         makeRow(
