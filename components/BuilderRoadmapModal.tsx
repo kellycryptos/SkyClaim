@@ -121,7 +121,7 @@ export function BuilderRoadmapModal({ isOpen, onClose }: BuilderRoadmapModalProp
               <div className="p-4 rounded-xl bg-[#0D1527] border border-blue-500/20 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-white">16 Telegraph Miners (#6764–#6779)</span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300">15 Active · 26 Dec</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300">15 Active · 27 Dec</span>
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed">
                   20 deterministic /api/miner/* routes on Vercel across 28 canonical intents (FAA/METAR, Open-Meteo, NVD/OSV, TLS, GLEIF, EuropePMC, Frankfurter FX, DeFiLlama, EVM RPC, DoH/IP, OpenPhish, World Bank).
@@ -130,11 +130,11 @@ export function BuilderRoadmapModal({ isOpen, onClose }: BuilderRoadmapModalProp
 
               <div className="p-4 rounded-xl bg-[#0D1527] border border-blue-500/20 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-white">556 Eval Rows &amp; 3 LoRA Adapters</span>
+                  <span className="text-xs font-semibold text-white">561 Eval Rows &amp; 3 LoRA Adapters</span>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/10 text-blue-300">Tracks 2 &amp; 3</span>
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  556 qualifying eval rows (949 uploaded across 34 intents as of 27 Dec) plus 3 MiniCheck-DeBERTa-v3-Large LoRA adapters (#2181–#2183, live on InstaBox HTTPS).
+                  561 qualifying eval rows (556 eligible + 5 admitted) out of 974 uploaded across 34 intents as of 2026-12-27, plus 3 MiniCheck-DeBERTa-v3-Large LoRA adapters (#2181–#2183, live on InstaBox HTTPS).
                 </p>
               </div>
             </div>

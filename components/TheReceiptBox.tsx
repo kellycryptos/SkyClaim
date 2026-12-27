@@ -77,7 +77,7 @@ export function TheReceiptBox({ isOpen, onClose }: TheReceiptBoxProps) {
                 Telegraph Season II · Part 2 (Miners #6764–#6779, Adapters #2181–#2183 &amp; Eval Pool)
               </span>
               <span className="text-[10px] text-emerald-400 font-mono px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 font-bold">
-                16 MINERS (15 ACTIVE) · 556 EVAL ROWS · 3 ADAPTERS · 53 ANJOMAN
+                16 MINERS (15 ACTIVE) · 561 QUALIFYING EVAL · 3 ADAPTERS · 53 ANJOMAN
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono text-[#CBD5E1]">
@@ -87,11 +87,11 @@ export function TheReceiptBox({ isOpen, onClose }: TheReceiptBoxProps) {
               </div>
               <div>
                 <span className="text-[#94A3B8]">Coverage: </span>
-                <span>556 qualifying eval rows (949 uploaded) as of 27 Dec · 34 intents · 3 WASM adapters</span>
+                <span>561 qualifying (556 eligible + 5 admitted) of 974 uploaded (2026-12-27) · 34 intents · 3 WASM adapters</span>
               </div>
             </div>
             <p className="text-[11px] font-mono text-[#94A3B8]">
-              As of 26 Dec — Active Routable Miners (15): #6764–#6769, #6771–#6779 · Pending (1): #6770 · Rejected: 0. Flight Shield demo uses PREFLIGHT (20260828).
+              As of 2026-12-27 — Miners (16): 15 active, 1 pending (#6770) · Intents (28): 22 approved, 1 rejected (#6764 AQI 1/4, routable), 2 inconclusive, 3 queued. Flight Shield demo uses PREFLIGHT (20260828).
             </p>
             <p className="text-[11px] font-mono text-[#94A3B8]">
               Track 2 Adapters (#2181–#2183, live on InstaBox HTTPS): TRAVEL_DISRUPTION, ENTITY_EXTRACTION, CONTRACT_OBLIGATION_AUDIT.

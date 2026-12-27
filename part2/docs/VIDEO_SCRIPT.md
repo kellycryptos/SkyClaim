@@ -4,7 +4,7 @@
 
 ## 0:00 – 0:15 · Hook & Live Health Summary
 Open https://skyclaimpro.vercel.app/api/health in the browser.
-- **Say:** *"SkyClaim delivers across all three Telegraph Season II Part 2 tracks under wallet `0x5392fa...575c`: 16 registered miners (`15` active, `#6770` queued with fixes shipped), `556+` qualifying eval rows across `34` intents, `3` live MiniCheck LoRA adapters (`#2181`–`#2183`), and `53` SIWE-signed Anjoman submissions."*
+- **Say:** *"SkyClaim delivers across all three Telegraph Season II Part 2 tracks under wallet `0x5392fa...575c`: 16 registered miners (`15` active, `#6770` queued with fixes shipped), `561` qualifying eval rows (`556` eligible + `5` admitted) out of `974` uploaded across `34` intents (27 Dec 2026), `3` live MiniCheck LoRA adapters (`#2181`–`#2183`), and `53` SIWE-signed Anjoman submissions."*
 
 ## 0:15 – 0:40 · Track 1 — Live Miner APIs (`#6764`–`#6779`)
 Run in terminal (zero API keys):
