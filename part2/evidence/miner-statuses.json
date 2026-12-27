@@ -53,7 +53,7 @@
       {
         "intent_id": "WEATHER_FORECAST_VERIFY_GENERAL",
         "state": "queued",
-        "position": 134,
+        "position": 83,
         "routable": true
       }
     ]
@@ -204,7 +204,7 @@
       {
         "intent_id": "SPORTS_SCORE_GENERAL",
         "state": "queued",
-        "position": 15,
+        "position": 98,
         "routable": false
       },
       {
@@ -406,7 +406,7 @@
       {
         "intent_id": "ONCHAIN_METRIC_VERIFY_GENERAL",
         "state": "queued",
-        "position": 16,
+        "position": 40,
         "routable": true
       },
       {

@@ -1,7 +1,7 @@
 # Track 1 · Miners Brief (Top 3 + Runner-Up)
 
 **Owner Wallet:** `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` · **Host:** `https://skyclaimpro.vercel.app` · **Target Floor:** `≥ 70/100` overall, `≥ 24/35` intelligence quality  
-**Fleet State (26 Dec):** `16` registered (`#6764`–`#6779`), **`15` active**, `1` pending (`#6770`), `0` rejected. Below are the strongest entries for independent testing.
+**Fleet State (27 Dec live devnode):** `16` registered (`#6764`–`#6779`), **`15` active**, `1` pending (`#6770`). Across `28` intents: **`22` approved**, **`1` rejected** (`#6764` `AIR_QUALITY_INDEX_GENERAL`, `1/4` — still `routable=true`; geocoding edge-case fixes in `lib/miner-geo.ts` pending deploy & regrade), **`2` inconclusive** (`#6771` `ONCHAIN_TX_LOOKUP_GENERAL`, `#6776` `RESEARCH_SYNTHESIS_GENERAL`), **`3` queued** (`#6765` `#83`, `#6770` `#98`, `#6775` `#40`). Below are the strongest entries for independent testing.
 
 ---
 

@@ -25,9 +25,10 @@ async function queryAqi(location: string) {
   const c = d.current || {};
   const usAqi = typeof c.us_aqi === "number" ? c.us_aqi : null;
   const cat = aqiCategory(usAqi);
-  const obsAt = c.time || new Date().toISOString();
+  const rawTime = typeof c.time === "string" && c.time ? c.time : new Date().toISOString();
+  const obsAt = /[zZ]$|[+-]\d\d:\d\d$/.test(rawTime) ? rawTime : `${rawTime}Z`;
 
-  const summary = `Current observed air quality for ${geo.label} (${obsAt} UTC): US AQI is ${usAqi ?? "unavailable"} (${cat}), European AQI is ${c.european_aqi ?? "n/a"}, PM2.5 is ${c.pm2_5 ?? "n/a"} ug/m3, PM10 is ${c.pm10 ?? "n/a"} ug/m3, ozone is ${c.ozone ?? "n/a"} ug/m3, NO2 is ${c.nitrogen_dioxide ?? "n/a"} ug/m3. Source: Open-Meteo Air Quality.`;
+  const summary = `Current observed air quality for ${geo.label} (${obsAt}): US AQI is ${usAqi ?? "unavailable"} (${cat}), European AQI is ${c.european_aqi ?? "n/a"}, PM2.5 is ${c.pm2_5 ?? "n/a"} ug/m3, PM10 is ${c.pm10 ?? "n/a"} ug/m3, ozone is ${c.ozone ?? "n/a"} ug/m3, NO2 is ${c.nitrogen_dioxide ?? "n/a"} ug/m3, CO is ${c.carbon_monoxide ?? "n/a"} ug/m3. Source: Open-Meteo Air Quality.`;
 
   return NextResponse.json({
     location: geo.label,
@@ -40,6 +41,7 @@ async function queryAqi(location: string) {
     pm10_ugm3: c.pm10 ?? null,
     ozone_ugm3: c.ozone ?? null,
     nitrogen_dioxide_ugm3: c.nitrogen_dioxide ?? null,
+    carbon_monoxide_ugm3: c.carbon_monoxide ?? null,
     observed_at: obsAt,
     summary,
     answer: summary,
@@ -52,6 +54,7 @@ export async function GET(req: NextRequest) {
     req.nextUrl.searchParams.get("location") ||
     req.nextUrl.searchParams.get("city") ||
     req.nextUrl.searchParams.get("question") ||
+    req.nextUrl.searchParams.get("query") ||
     "";
   if (!location.trim()) {
     return NextResponse.json({ error: "Missing required query parameter: location" }, { status: 400 });
@@ -66,7 +69,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
-  const location = String(body?.location || body?.city || body?.question || "");
+  const location = String(body?.location || body?.city || body?.question || body?.query || "");
   if (!location.trim()) {
     return NextResponse.json({ error: "Missing required field: location" }, { status: 400 });
   }

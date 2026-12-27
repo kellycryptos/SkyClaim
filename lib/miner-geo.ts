@@ -28,9 +28,22 @@ export const CITY_COORDS: Record<string, { lat: number; lon: number; label: stri
   boston: { lat: 42.3601, lon: -71.0589, label: "Boston, US" },
   zurich: { lat: 47.3769, lon: 8.5417, label: "Zurich, CH" },
   beijing: { lat: 39.9042, lon: 116.4074, label: "Beijing, CN" },
+  peking: { lat: 39.9042, lon: 116.4074, label: "Beijing, CN" },
   seoul: { lat: 37.5665, lon: 126.978, label: "Seoul, KR" },
   "new delhi": { lat: 28.6139, lon: 77.209, label: "New Delhi, IN" },
   delhi: { lat: 28.6139, lon: 77.209, label: "New Delhi, IN" },
+  bangalore: { lat: 12.9716, lon: 77.5946, label: "Bengaluru, IN" },
+  bengaluru: { lat: 12.9716, lon: 77.5946, label: "Bengaluru, IN" },
+  bombay: { lat: 19.076, lon: 72.8777, label: "Mumbai, IN" },
+  kolkata: { lat: 22.5726, lon: 88.3639, label: "Kolkata, IN" },
+  calcutta: { lat: 22.5726, lon: 88.3639, label: "Kolkata, IN" },
+  chennai: { lat: 13.0827, lon: 80.2707, label: "Chennai, IN" },
+  madras: { lat: 13.0827, lon: 80.2707, label: "Chennai, IN" },
+  washington: { lat: 38.9072, lon: -77.0369, label: "Washington, US" },
+  "washington dc": { lat: 38.9072, lon: -77.0369, label: "Washington, US" },
+  "washington d.c.": { lat: 38.9072, lon: -77.0369, label: "Washington, US" },
+  sf: { lat: 37.7749, lon: -122.4194, label: "San Francisco, US" },
+  la: { lat: 34.0522, lon: -118.2437, label: "Los Angeles, US" },
   lisbon: { lat: 38.7223, lon: -9.1393, label: "Lisbon, PT" },
   madrid: { lat: 40.4168, lon: -3.7038, label: "Madrid, ES" },
   rome: { lat: 41.9028, lon: 12.4964, label: "Rome, IT" },
@@ -65,36 +78,119 @@ const US_STATE_NAMES: Record<string, string> = {
   wv: "west virginia", wi: "wisconsin", wy: "wyoming", dc: "district of columbia",
 };
 
+const COUNTRY_ALIASES: Record<string, string> = {
+  uk: "gb", "united kingdom": "gb", england: "gb", scotland: "gb", wales: "gb", "great britain": "gb",
+  usa: "us", "united states": "us", "united states of america": "us",
+  uae: "ae", "united arab emirates": "ae",
+  india: "in", china: "cn", japan: "jp", france: "fr", germany: "de", sweden: "se",
+  australia: "au", canada: "ca", brazil: "br", brasil: "br", mexico: "mx",
+  spain: "es", italy: "it", portugal: "pt", ireland: "ie", belgium: "be",
+  austria: "at", poland: "pl", norway: "no", denmark: "dk", netherlands: "nl",
+  holland: "nl", switzerland: "ch", singapore: "sg", indonesia: "id", thailand: "th",
+  egypt: "eg", nigeria: "ng", pakistan: "pk", argentina: "ar", "south korea": "kr",
+  korea: "kr", greece: "gr",
+};
+
+const KNOWN_TRAILING_QUALIFIERS = new Set<string>([
+  ...Object.keys(US_STATE_NAMES),
+  ...Object.keys(COUNTRY_ALIASES).filter((k) => k.length <= 3),
+  "us", "gb", "uk", "in", "cn", "jp", "fr", "de", "se", "au", "br", "mx", "es", "it",
+  "pt", "ie", "be", "at", "pl", "no", "dk", "nl", "ch", "sg", "id", "th", "eg", "ng", "pk", "ar", "kr", "gr",
+]);
+
+function normalizeQualifier(q?: string): string {
+  const low = (q || "").trim().toLowerCase().replace(/\.+$/g, "");
+  return COUNTRY_ALIASES[low] || low;
+}
+
+function cityEntryMatchesQualifier(entry: { lat: number; lon: number; label: string }, qualifier?: string): boolean {
+  if (!qualifier) return true;
+  const cityCountry = entry.label.split(",")[1]?.trim().toLowerCase() || "";
+  const norm = normalizeQualifier(qualifier);
+  if (!cityCountry) return true;
+  if (norm === cityCountry) return true;
+  // US state abbreviation or full name matches "US" city labels only when state belongs to that city
+  if (cityCountry === "us") {
+    const cityName = entry.label.split(",")[0].trim().toLowerCase();
+    const stateFull = US_STATE_NAMES[norm] || norm;
+    const cityToState: Record<string, string> = {
+      "new york": "new york", chicago: "illinois", "san francisco": "california",
+      "los angeles": "california", miami: "florida", houston: "texas",
+      denver: "colorado", seattle: "washington", boston: "massachusetts",
+      atlanta: "georgia", dallas: "texas", phoenix: "arizona",
+      washington: "district of columbia",
+    };
+    return cityToState[cityName] === stateFull;
+  }
+  return false;
+}
+
+function stripDomainSuffix(raw: string): string {
+  return raw
+    .trim()
+    .replace(/[?,.;!]+$/g, "")
+    .replace(/\s+(?:right\s+now|currently|today|tonight|tomorrow|yesterday|at\s+the\s+moment|this\s+(?:morning|afternoon|evening|week|hour)|air\s+quality(?:\s+index)?|aqi|pm2\.?5|pm10|ozone|pollution|weather(?:\s+forecast)?|forecast|temperature|storm(?:\s+alerts?)?|alerts?|conditions?|levels?)\s*$/i, "")
+    .trim()
+    .replace(/[?,.;!]+$/g, "");
+}
+
+function splitCityAndQualifier(raw: string): { primaryName: string; qualifier?: string } {
+  let trimmed = raw.trim().replace(/[?,.;!]+$/, "");
+  // Strip repeated trailing filler words like "Beijing, China air quality right now?"
+  for (let k = 0; k < 3; k++) {
+    const next = stripDomainSuffix(trimmed);
+    if (next === trimmed) break;
+    trimmed = next;
+  }
+  const parts = trimmed.split(",").map((s) => s.trim()).filter(Boolean);
+  if (parts.length > 1) {
+    return { primaryName: parts[0], qualifier: parts.slice(1).join(" ") };
+  }
+  // Handle space-separated state/country suffix like "San Francisco CA" or "London UK"
+  const m = trimmed.match(/^(.+?)\s+([A-Za-z]{2,3}|D\.C\.)$/i);
+  if (m) {
+    const candidateQual = m[2].toLowerCase().replace(/\./g, "");
+    if (KNOWN_TRAILING_QUALIFIERS.has(candidateQual)) {
+      return { primaryName: m[1].trim(), qualifier: candidateQual };
+    }
+  }
+  return { primaryName: trimmed, qualifier: undefined };
+}
+
 async function openMeteoGeocode(name: string, qualifier?: string): Promise<{ lat: number; lon: number; label: string } | null> {
   try {
     const geoRes = await fetch(
-      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=8&language=en&format=json`,
+      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=10&language=en&format=json`,
       { headers: { "User-Agent": "SkyClaim-Telegraph-Miner/1.0" }, signal: AbortSignal.timeout(4500) }
     );
     if (geoRes.ok) {
       const g = await geoRes.json().catch(() => ({}));
       const results: any[] = Array.isArray(g?.results) ? g.results : [];
       if (results.length > 0) {
-        const q = (qualifier || "").trim().toLowerCase();
+        const q = (qualifier || "").trim().toLowerCase().replace(/\.+$/g, "");
         const expandedState = US_STATE_NAMES[q];
-        const normCountry = q === "uk" ? "gb" : q === "usa" || q === "united states" ? "us" : q;
+        const normCountry = normalizeQualifier(q);
         const filtered = normCountry
           ? results.filter((r) => {
               const cc = String(r.country_code || "").toLowerCase();
               const cn = String(r.country || "").toLowerCase();
               const adm = String(r.admin1 || "").toLowerCase();
+              if (expandedState) {
+                return cc === "us" && (adm === expandedState || adm.includes(expandedState));
+              }
               return (
                 cc === normCountry ||
                 cn === normCountry ||
-                cn.includes(normCountry) ||
-                adm === normCountry ||
-                adm.startsWith(normCountry) ||
-                (expandedState ? adm === expandedState || cc === "us" && adm.includes(expandedState) : false)
+                cn === q ||
+                cn.includes(q) ||
+                adm === q ||
+                adm.startsWith(q)
               );
             })
-          : [];
-        const pool = filtered.length > 0 ? filtered : results;
-        const hit = pool.sort((a, b) => Number(b.population || 0) - Number(a.population || 0))[0];
+          : results;
+        // Do NOT silently fall back to a wrong country when the caller gave an explicit qualifier.
+        if (normCountry && filtered.length === 0) return null;
+        const hit = filtered.sort((a, b) => Number(b.population || 0) - Number(a.population || 0))[0];
         if (hit && typeof hit.latitude === "number" && typeof hit.longitude === "number") {
           return {
             lat: hit.latitude,
@@ -115,46 +211,53 @@ export async function geocodeLocation(location: string): Promise<{ lat: number; 
   }
 
   const trimmed = location.trim();
-  const parts = trimmed.split(",").map((s) => s.trim()).filter(Boolean);
-  const primaryName = parts[0] || trimmed;
-  const qualifier = parts.length > 1 ? parts.slice(1).join(" ") : undefined;
+  const { primaryName, qualifier } = splitCityAndQualifier(trimmed);
   const key = primaryName.toLowerCase();
 
-  if (CITY_COORDS[key]) {
-    if (!qualifier) return CITY_COORDS[key];
-    const cityCountry = CITY_COORDS[key].label.split(",")[1]?.trim().toLowerCase() || "";
-    const qLower = qualifier.toLowerCase();
-    const mapped = qLower === "uk" ? "gb" : qLower === "usa" || qLower === "united states" ? "us" : qLower;
-    if (!cityCountry || mapped === cityCountry || cityCountry.includes(mapped) || qLower.length === 2) {
-      // Only trust hardcoded shortcut when country matches (or let Open-Meteo resolve disambiguated qualifiers)
-      if (mapped === cityCountry || mapped === "united kingdom" && cityCountry === "gb" || mapped === "france" && cityCountry === "fr" || mapped === "japan" && cityCountry === "jp" || mapped === "sweden" && cityCountry === "se" || mapped === "australia" && cityCountry === "au" || mapped === "canada" && cityCountry === "ca" || mapped === "uae" && cityCountry === "ae") {
-        return CITY_COORDS[key];
+  if (CITY_COORDS[key] && cityEntryMatchesQualifier(CITY_COORDS[key], qualifier)) {
+    return CITY_COORDS[key];
+  }
+
+  // Only try direct geocoding on short location-like strings (not full natural-language questions).
+  const isQuestionLike = trimmed.includes("?") || trimmed.split(/\s+/).length > 5;
+  if (!isQuestionLike) {
+    const hit =
+      (await openMeteoGeocode(primaryName, qualifier)) ||
+      (trimmed.includes(",") ? await openMeteoGeocode(trimmed) : null);
+    if (hit) return hit;
+  }
+
+  // Extract city from natural-language questions by splitting on prepositions and scanning right-to-left
+  // so "Is the air quality good for running in Seattle right now?" tries "Seattle" before "running".
+  const segments = trimmed.split(/\b(?:in|at|near|for)\s+/i);
+  if (segments.length > 1) {
+    for (let i = segments.length - 1; i >= 1; i--) {
+      const { primaryName: eCity, qualifier: eQual } = splitCityAndQualifier(segments[i]);
+      if (!eCity || eCity.length < 2) continue;
+      const eKey = eCity.toLowerCase();
+      if (CITY_COORDS[eKey] && cityEntryMatchesQualifier(CITY_COORDS[eKey], eQual)) {
+        return CITY_COORDS[eKey];
+      }
+      if (eCity.split(/\s+/).length <= 4) {
+        const exHit = await openMeteoGeocode(eCity, eQual);
+        if (exHit) return exHit;
+        if (eQual) {
+          const nomCandidate = await nominatimGeocode(`${eCity}, ${eQual}`);
+          if (nomCandidate) return nomCandidate;
+        }
       }
     }
   }
 
-  const hit = (await openMeteoGeocode(primaryName, qualifier)) || (parts.length > 1 ? await openMeteoGeocode(trimmed) : null);
-  if (hit) return hit;
+  if (CITY_COORDS[key] && !qualifier) return CITY_COORDS[key];
 
-  if (CITY_COORDS[key]) return CITY_COORDS[key];
+  return nominatimGeocode(trimmed);
+}
 
-  // Try extracting city from natural-language question (e.g. "What is the AQI in Paris, France right now?")
-  const inMatch = trimmed.match(/\b(?:in|at|for|near)\s+([A-Z][a-zA-Z\s,-]{2,40}?)(?:\s+(?:today|now|currently|right now|yesterday|on\s+\d)|\?|$)/i);
-  if (inMatch) {
-    const extracted = inMatch[1].trim().replace(/[,.]+$/, "");
-    const eParts = extracted.split(",").map((s) => s.trim()).filter(Boolean);
-    const eCity = eParts[0] || extracted;
-    const eQual = eParts.length > 1 ? eParts.slice(1).join(" ") : undefined;
-    const exHit =
-      (!eQual && CITY_COORDS[eCity.toLowerCase()]) ||
-      (await openMeteoGeocode(eCity, eQual)) ||
-      CITY_COORDS[eCity.toLowerCase()];
-    if (exHit) return exHit;
-  }
-
+async function nominatimGeocode(query: string): Promise<{ lat: number; lon: number; label: string } | null> {
   try {
     const nomRes = await fetch(
-      `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(trimmed)}&format=json&limit=1`,
+      `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=1`,
       { headers: { "User-Agent": "SkyClaim-Telegraph-Miner/1.0 (contact@skyclaim.dev)" }, signal: AbortSignal.timeout(4500) }
     );
     if (nomRes.ok) {
@@ -163,11 +266,10 @@ export async function geocodeLocation(location: string): Promise<{ lat: number; 
         return {
           lat: Number(arr[0].lat),
           lon: Number(arr[0].lon),
-          label: String(arr[0].display_name || trimmed).split(",").slice(0, 2).join(","),
+          label: String(arr[0].display_name || query).split(",").slice(0, 2).join(","),
         };
       }
     }
   } catch {}
-
   return null;
 }
