@@ -16,11 +16,11 @@ RUN git clone https://github.com/telegraphprotocol/telegraph-wasm-baseline.git .
  && bash scripts/download-foundation.sh foundation \
  && mkdir -p /opt/telegraph/adapters \
  && curl -fsSL -o /opt/telegraph/adapters/TRAVEL_DISRUPTION.safetensors \
-      "https://raw.githubusercontent.com/kellycryptos/SkyClaim/f339b84/part2/adapters/TRAVEL_DISRUPTION.safetensors" \
+      "https://raw.githubusercontent.com/kellycryptos/SkyClaim/dbe8c3b/part2/adapters-live/TRAVEL_DISRUPTION.safetensors" \
  && curl -fsSL -o /opt/telegraph/adapters/ENTITY_EXTRACTION.safetensors \
-      "https://raw.githubusercontent.com/kellycryptos/SkyClaim/f339b84/part2/adapters/ENTITY_EXTRACTION.safetensors" \
+      "https://raw.githubusercontent.com/kellycryptos/SkyClaim/dbe8c3b/part2/adapters-live/ENTITY_EXTRACTION.safetensors" \
  && curl -fsSL -o /opt/telegraph/adapters/CONTRACT_OBLIGATION_AUDIT.safetensors \
-      "https://raw.githubusercontent.com/kellycryptos/SkyClaim/f339b84/part2/adapters/CONTRACT_OBLIGATION_AUDIT.safetensors"
+      "https://raw.githubusercontent.com/kellycryptos/SkyClaim/dbe8c3b/part2/adapters-live/CONTRACT_OBLIGATION_AUDIT.safetensors"
 
 COPY serve_proxy.py /opt/telegraph/serve_proxy.py
 RUN chown -R user:user /opt/telegraph && chmod -R a+rX /opt/telegraph

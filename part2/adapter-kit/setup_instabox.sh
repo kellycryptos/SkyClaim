@@ -38,13 +38,13 @@ fi
 
 mkdir -p /opt/telegraph/adapters
 curl -fsSL -o /opt/telegraph/adapters/TRAVEL_DISRUPTION.safetensors \
-  "https://raw.githubusercontent.com/kellycryptos/SkyClaim/f339b84/part2/adapters/TRAVEL_DISRUPTION.safetensors"
+  "https://raw.githubusercontent.com/kellycryptos/SkyClaim/dbe8c3b/part2/adapters-live/TRAVEL_DISRUPTION.safetensors"
 curl -fsSL -o /opt/telegraph/adapters/ENTITY_EXTRACTION.safetensors \
-  "https://raw.githubusercontent.com/kellycryptos/SkyClaim/f339b84/part2/adapters/ENTITY_EXTRACTION.safetensors"
+  "https://raw.githubusercontent.com/kellycryptos/SkyClaim/dbe8c3b/part2/adapters-live/ENTITY_EXTRACTION.safetensors"
 curl -fsSL -o /opt/telegraph/adapters/CONTRACT_OBLIGATION_AUDIT.safetensors \
-  "https://raw.githubusercontent.com/kellycryptos/SkyClaim/f339b84/part2/adapters/CONTRACT_OBLIGATION_AUDIT.safetensors"
+  "https://raw.githubusercontent.com/kellycryptos/SkyClaim/dbe8c3b/part2/adapters-live/CONTRACT_OBLIGATION_AUDIT.safetensors"
 curl -fsSL -o /opt/telegraph/serve_proxy.py \
-  "https://raw.githubusercontent.com/kellycryptos/SkyClaim/main/part2/adapter-kit/serve_proxy.py"
+  "https://raw.githubusercontent.com/kellycryptos/SkyClaim/225cccb/part2/adapter-kit/serve_proxy.py"
 
 # Start proxy detached with LAZY_SWAP=1 (safe ~2.7 GiB RSS inside 8 GiB box)
 pkill -f /opt/telegraph/serve_proxy.py || true

@@ -4,7 +4,7 @@
 
 ## Live Summary (Verified on Sepolia & Devnode)
 
-### Track 1 — Miners / Providers (`6 × $250`)
+### Track 1 — Miners / Providers (`3 × $500`)
 **16 distinct, real-data Miners (covering 28 canonical Intents across Missions 01–18)** deployed on `https://skyclaimpro.vercel.app` and registered on Ethereum Sepolia Diamond (`0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b`):
 
 | Reg ID | Slug | Canonical Intents | Live YAML URL | Sepolia TX |
@@ -26,11 +26,11 @@
 | `6778` | `skyclaim-url-phish-v1` | `URL_SCAN_VERDICT`, `URL_SAFE_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-url-phish-v1.yaml) | `0x625288a5a049c25f3fa0715d2c11dbfd8430e7e0769791a3dfedda020390adcc` |
 | `6779` | `skyclaim-worldbank-macro-v1` | `MACRO_ECONOMIC_INDICATOR_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-worldbank-macro-v1.yaml) | `0xf3b800824cd473cb62883f6830f7030c979ab00c5adb0ca1b25eef5e5954b3fc` |
 
-### Track 3 — Evaluation Pool Material (`3 × $200`)
+### Track 3 — Evaluation Pool Material (`2 × $300`)
 - Local repository evaluation corpus (`part2/eval/*.jsonl`): **`600` preference pairs** (explicitly labeled `provenance.source_kind: "synthetic"`, including hardened immutable batches across 7 intents uploaded live on 26 Dec with `0` `material_check` rejections: `WEATHER_FORECAST_VERIFY_GENERAL`, `CVE_LOOKUP_CVSS`, `ONCHAIN_TX_LOOKUP_GENERAL`, `CROSS_CHAIN_STATE_VERIFY_GENERAL`, `REGULATORY_FILING_MONITOR_GENERAL`, `THREAT_INTELLIGENCE_INDICATOR`, and `SSL_VERIFICATION_CERT`) plus **`15` public zero-key `truth_source` files**.
-- Devnode state under `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` (verified `2026-12-26T17:30Z`): **`949` uploaded rows — `533` qualifying eval rows as of 26 Dec** (`516` eligible, `17` admitted, `311` quarantine, `83` rejected) across `34` canonical Intents; our new rare uploads immediately opened the first admitted rows on `REGULATORY_FILING_MONITOR_GENERAL` (`13`), `THREAT_INTELLIGENCE_INDICATOR` (`3` ours / `6` network), and `CROSS_CHAIN_STATE_VERIFY_GENERAL` (`1`). *(Earlier `2026-12-26T17:04Z` snapshot had `830` uploaded: `446` eligible, `68` admitted before rotation back to `eligible`.)*
+- Devnode state under `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` (verified `2026-12-27T06:08Z`): **`949` uploaded rows — `556` qualifying eval rows as of 27 Dec** across `34` canonical Intents (summed across all 34 entries in `part2/evidence/hackathon-submissions.json`). *(Earlier `2026-12-26T17:30Z` snapshot had `533` qualifying: `516` eligible + `17` admitted.)*
 
-### Track 2 — Evaluator Adapters (`3 × $250`)
+### Track 2 — Evaluator Adapters (`2 × $375`)
 - Trained & exported MiniCheck-DeBERTa-v3-Large LoRA (`lora-v2`, rank=8, alpha=16, max_tokens=512) evaluator adapters on Linux `x86_64` using `float_runtime.train_adapter` + `tools/minicheck/export_adapter.py`, verified bit-exact scoring with compiled Go `adapterexec` and `adapterbuild lora` (`stage1=true`).
 - Upgraded non-leaky training (`120` pairs/family) and held-out unseen evaluation splits (`32` pairs/family) in [`part2/adapter-kit/data/`](adapter-kit/data/), with baseline benchmark tooling in [`part2/scripts/benchmark-adapter-baseline.py`](scripts/benchmark-adapter-baseline.py) and persistent hosting configs (`part2/adapter-kit/setup_instabox.sh`, `part2/Dockerfile`, `part2/cloudbuild.yaml`, `part2/hf-space/`).
 - **Live Registered Adapter Set (`#2181`–`#2183`, serving live on InstaBox `https://8080-agrlm2lwzgbjvr4obpcc6gidkq.instabox.tech` — `3/3` routes verified `HTTP 200`, `LAZY_SWAP=1` serialized under `SWAP_LOCK`, bit-exact tensor payloads in `part2/adapters-live/` with spec-compliant `x-deployment` / `x-runnable-url` metadata):**
@@ -46,7 +46,7 @@
 - **Submitted & Saved on Telegraph Backend (`POST /hackathon/signed/submissions/list` -> `53` entries, zero duplicates):**
   - **Track 1 (`MINER`):** `16/16` (`6764`–`6779`) — all `HTTP 201` (saved in `part2/evidence/hackathon-submissions.json`; as of `2026-12-26`: `15` active & routable [`6764`–`6769`, `6771`–`6779`], `1` pending [`6770`], `0` rejected)
   - **Track 2 (`WASM`):** `3/3` (`2181` `TRAVEL_DISRUPTION`, `2182` `ENTITY_EXTRACTION`, `2183` `CONTRACT_OBLIGATION_AUDIT`) — all **`HTTP 201`** on Anjoman and live on InstaBox `https://8080-agrlm2lwzgbjvr4obpcc6gidkq.instabox.tech` (`3/3` routes `HTTP 200`); old `#2128`–`#2130` withdrawn (`HTTP 204` × 3) and deregistered
-  - **Track 3 (`EVAL`):** `34/34` unique representative intent batches covering **533 qualifying eval rows as of 26 Dec** (`516` eligible + `17` admitted, `949` uploaded) across `34` canonical Intents — all `HTTP 201` (no hash collisions)
+  - **Track 3 (`EVAL`):** `34/34` unique representative intent batches covering **556 qualifying eval rows as of 27 Dec** (`949` uploaded) across `34` canonical Intents — all `HTTP 201` (no hash collisions)
   - **GitHub Mission Issues (`telegraphprotocol/bounties`):** Starred `bounties` + `telegraph-mcp`; `/claim` and `/submit` confirmed by bounty-bot on all `18/18` Mission Issues (`#189`–`#203`, `#266`–`#268`).
   - Duplicate check cleanup: deregistered accidental `6789` (`tx 0xa78055f382b2ba07e4900ce7a2b617659c1495b8333d9b68cbbfd6e526a5edaf`) plus old WASMs `#2125`–`#2130`.
 

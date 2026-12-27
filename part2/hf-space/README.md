@@ -14,9 +14,9 @@ license: mit
 Deterministic MiniCheck-DeBERTa-v3-Large LoRA (`lora-v2`, rank=8, alpha=16) evaluator adapters served via compiled Go `adapterexec` for Telegraph Protocol:
 
 - `GET  /healthz` — health & active adapter families
-- `POST /travel/runnable` — `TRAVEL_DISRUPTION` (Sepolia adapter `#2128`)
-- `POST /entity/runnable` — `ENTITY_EXTRACTION` (Sepolia adapter `#2129`)
-- `POST /contract/runnable` — `CONTRACT_OBLIGATION_AUDIT` (Sepolia adapter `#2130`)
+- `POST /travel/runnable` — `TRAVEL_DISRUPTION` (Sepolia adapter `#2181`)
+- `POST /entity/runnable` — `ENTITY_EXTRACTION` (Sepolia adapter `#2182`)
+- `POST /contract/runnable` — `CONTRACT_OBLIGATION_AUDIT` (Sepolia adapter `#2183`)
 
 Runs on free Hugging Face Spaces CPU Basic (**16 GB RAM / 2 vCPU**) with `LAZY_SWAP=0` so all 3 adapters remain warm simultaneously.
 

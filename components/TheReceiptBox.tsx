@@ -74,10 +74,10 @@ export function TheReceiptBox({ isOpen, onClose }: TheReceiptBoxProps) {
           <div className="rounded-xl border border-emerald-500/20 bg-emerald-950/15 p-3.5 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold text-white font-mono">
-                Telegraph Season II · Part 2 (Miners #6764–#6779, Adapters #2128–#2130 &amp; Eval Pool)
+                Telegraph Season II · Part 2 (Miners #6764–#6779, Adapters #2181–#2183 &amp; Eval Pool)
               </span>
               <span className="text-[10px] text-emerald-400 font-mono px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 font-bold">
-                16 MINERS (15 ACTIVE) · 514 EVAL ROWS · 3 ADAPTERS · 50 ANJOMAN
+                16 MINERS (15 ACTIVE) · 556 EVAL ROWS · 3 ADAPTERS · 53 ANJOMAN
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono text-[#CBD5E1]">
@@ -87,14 +87,14 @@ export function TheReceiptBox({ isOpen, onClose }: TheReceiptBoxProps) {
               </div>
               <div>
                 <span className="text-[#94A3B8]">Coverage: </span>
-                <span>514 qualifying eval rows as of 26 Dec · 31 intents · 3 WASM adapters</span>
+                <span>556 qualifying eval rows (949 uploaded) as of 27 Dec · 34 intents · 3 WASM adapters</span>
               </div>
             </div>
             <p className="text-[11px] font-mono text-[#94A3B8]">
               As of 26 Dec — Active Routable Miners (15): #6764–#6769, #6771–#6779 · Pending (1): #6770 · Rejected: 0. Flight Shield demo uses PREFLIGHT (20260828).
             </p>
             <p className="text-[11px] font-mono text-[#94A3B8]">
-              Track 2 Adapters (#2128–#2130, awaiting next epoch): TRAVEL_DISRUPTION, ENTITY_EXTRACTION, CONTRACT_OBLIGATION_AUDIT.
+              Track 2 Adapters (#2181–#2183, live on InstaBox HTTPS): TRAVEL_DISRUPTION, ENTITY_EXTRACTION, CONTRACT_OBLIGATION_AUDIT.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] font-mono">
               <a

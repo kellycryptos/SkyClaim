@@ -21,7 +21,7 @@ ENV ADAPTERS_DIR=/opt/telegraph/adapters
 ENV ADAPTEREXEC_BIN=/opt/telegraph/adapterexec
 ENV PORT=8080
 
-COPY adapters /opt/telegraph/adapters
+COPY adapters-live /opt/telegraph/adapters
 COPY adapter-kit/serve_proxy.py /opt/telegraph/serve_proxy.py
 
 EXPOSE 8080
