@@ -51,7 +51,7 @@
   - Duplicate check cleanup: deregistered accidental `6789` (`tx 0xa78055f382b2ba07e4900ce7a2b617659c1495b8333d9b68cbbfd6e526a5edaf`) plus old WASMs `#2125`–`#2130`.
 
 ### Remaining Manual / Operational Actions (Before `2027-01-01T23:59:00Z`)
-1. **Monitor Track 2 ABI 4 Evaluation (`#2471`–`#2474`):** Watch devnode status move from `pending` once evaluation completes (~36–48h). Note: InstaBox host (`8080-agrlm2lwzgbjvr4obpcc6gidkq.instabox.tech`) entered `machine_cooldown` until `2026-12-29T17:24:10Z` (`HTTP 409`); verify `/healthz` returns `200` after cooldown ends (and confirm proxy process auto-restarts or re-run `setup_instabox.sh`).
+1. **Monitor Track 2 ABI 4 Evaluation (`#2471`–`#2474`):** Watch devnode status move from `pending` once evaluation completes (~36–48h). InstaBox proxy (`8080-agrlm2lwzgbjvr4obpcc6gidkq.instabox.tech/healthz`) is verified back `HTTP 200 OK` (routes: `/codegen`, `/urlscan`, `/vulntriage`, `/plagiarism`) with a 20-minute UptimeRobot ping interval.
 2. **Drive External Miner Consumption:** All 16 miners are now `active` (`routable=true`). Invite independent external users to call your strongest active miners (`#6772`, `#6768`, `#6767`, `#6773`, `#6764`).
 3. **Track 4 (Optional Smart Contract Security):** Separate `$150` private GitHub advisory channel per Section 10 of the Part 2 rules (audit workspace is local/gitignored and not part of this repository).
 4. **View Everything in `anjoman.ai` UI:** Connect MetaMask (`0x5392fa51f3A62A10Eba58f11a477d457fc81575c`) and click **Sign in with wallet** on `https://anjoman.ai` — **My registrations** and **My submissions** display all `16` Miners, `4` ABI 4 WASM Adapters (`#2471`–`#2474`), and `54` Hackathon entries.
