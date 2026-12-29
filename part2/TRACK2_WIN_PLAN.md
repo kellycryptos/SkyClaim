@@ -24,7 +24,7 @@ All 4 datasets pass every upstream `train_adapter.py` quality gate (`unique_reje
 ## 3-Step Execution (Do Today — Evaluation Takes ~36–48h)
 
 ### Step 1 — Train & ABI-4 Verify on Free Google Colab T4 GPU (~15 min)
-1. Open [`part2/adapter-kit/retrain_adapters_colab.ipynb`](adapter-kit/retrain_adapters_colab.ipynb) in Google Colab (**Runtime → T4 GPU → Run all**).
+1. **1-click launch:** [Open `retrain_adapters_colab.ipynb` in Google Colab](https://colab.research.google.com/github/kellycryptos/SkyClaim/blob/main/part2/adapter-kit/retrain_adapters_colab.ipynb) (**Runtime → T4 GPU → Run all**).
 2. Download `skyclaim_winning_adapters_abi4.zip`.
 3. Copy the `.safetensors` files into `part2/adapters-live/`, commit, and push to `main`.
 

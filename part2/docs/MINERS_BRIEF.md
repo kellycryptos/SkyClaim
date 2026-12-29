@@ -1,7 +1,7 @@
 # Track 1 · Miners Brief (Top 3 + Runner-Up)
 
 **Owner Wallet:** `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` · **Host:** `https://skyclaimpro.vercel.app` · **Target Floor:** `≥ 70/100` overall, `≥ 24/35` intelligence quality  
-**Fleet State (27 Dec live devnode):** `16` registered (`#6764`–`#6779`), **`15` active**, `1` pending (`#6770`). Across `28` intents: **`22` approved**, **`1` rejected** (`#6764` `AIR_QUALITY_INDEX_GENERAL`, `1/4` — still `routable=true`; geocoding edge-case fixes in `lib/miner-geo.ts` pending deploy & regrade), **`2` inconclusive** (`#6771` `ONCHAIN_TX_LOOKUP_GENERAL`, `#6776` `RESEARCH_SYNTHESIS_GENERAL`), **`3` queued** (`#6765` `#83`, `#6770` `#98`, `#6775` `#40`). Below are the strongest entries for independent testing.
+**Fleet State (29 Dec live devnode):** `16` registered (`#6764`–`#6779`), **`16/16` active & HTTP 200 verified live** (`routable=true`). Across `28` intents: **`23` approved**, **`1` rejected** (`#6764` `AIR_QUALITY_INDEX_GENERAL`, `1/4` from `2026-12-26` — geocoding fix verified live on Vercel for London/Tokyo/Delhi/São Paulo/Lagos/LA, awaiting regrade), **`4` inconclusive** (`#6770` `SPORTS_SCORE_GENERAL`, `#6771` `ONCHAIN_TX_LOOKUP_GENERAL`, `#6775` `ONCHAIN_METRIC_VERIFY_GENERAL`, `#6776` `RESEARCH_SYNTHESIS_GENERAL`). Below are the strongest entries for independent testing.
 
 ---
 
@@ -62,4 +62,4 @@ npx tsx part2/scripts/validate-yamls.ts
 - **No typo correction on `disruption` or `crypto`:** `Atlatna` returns `400` and `bitcion` returns `404` (fail-closed rather than guessing silently).
 - **FAA NAS scope:** Real-time disruption advisories cover **US airports only** (`K`/`P`/`T` ICAO prefixes); international hubs rely on METAR when available or return `422`.
 - **External consumption:** Still needs independent third-party users calling `#6768`, `#6767`, and `#6772` via Telegraph/Anjoman before `2027-01-01T23:59Z`.
-- **Pending miner:** `#6770` (`skyclaim-espn-sports-v1`) remains queued/pending and non-routable.
+- **All 16 miners active (`2026-12-29`):** `#6770` (`skyclaim-espn-sports-v1`) cleared pending status and is now `active` / `routable=true`.
