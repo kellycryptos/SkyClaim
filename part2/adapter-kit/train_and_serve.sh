@@ -36,14 +36,14 @@ python tools/minicheck/export_adapter.py \
   --max-tokens 512 \
   --out "${PKG}"
 
-echo "[4/4] Validating and smoke-scoring twice against pinned WASM engine..."
+echo "[4/4] Validating and smoke-scoring twice against pinned ABI 4 WASM engine..."
 ./adapterbuild lora \
   --intent "${FAMILY}" \
   --package "${PKG}" \
   --foundation foundation/foundation.json \
   --score \
   --engine foundation/foundation_engine.wasm \
-  --engine-hash 7927d9c857e575ac21b3f2a7b6d5b2fa0d1af8f2c8dd68ef75078ff56ef9a5e8 | tee "${OUT_DIR}/manifest.json"
+  --engine-hash 95436331aebd81ba5db9c21aa77fdf338cafbe270d574dd1299ab98a82f369bf | tee "${OUT_DIR}/manifest.json"
 
 echo "Starting ./adapterexec on 0.0.0.0:8080 (deploy via Dockerfile.serve on Fly.io / Render for persistent HTTPS)..."
 exec ./adapterexec --package "${PKG}" --listen 0.0.0.0:8080

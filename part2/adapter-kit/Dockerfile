@@ -10,13 +10,15 @@ RUN git clone https://github.com/telegraphprotocol/telegraph-wasm-baseline.git .
  && .venv/bin/pip install --no-cache-dir -r requirements.txt \
  && go build -o adapterbuild ./cmd/adapterbuild \
  && go build -o adapterexec ./cmd/adapterexec \
- && bash scripts/download-foundation.sh foundation --training-base
+ && bash scripts/download-foundation.sh foundation --training-base \
+ && curl -fsSL -o foundation/foundation_engine.wasm "https://github.com/telegraphprotocol/telegraph-foundation/releases/download/minicheck-deberta-v3-large-512-with-ref-v1-abi4/foundation_engine.wasm" \
+ && echo "95436331aebd81ba5db9c21aa77fdf338cafbe270d574dd1299ab98a82f369bf  foundation/foundation_engine.wasm" | sha256sum -c -
 
 ENV FOUNDATION_MODEL_PATH=/opt/telegraph/foundation/foundation.json
 ENV FOUNDATION_MODEL_HASH=ec915083f2861de46875bfafee1a9c93070d81d71a91cb22689a4adb4705b726
 ENV FOUNDATION_MODEL_VERSION=minicheck-deberta-v3-large
 ENV FOUNDATION_ENGINE_WASM_PATH=/opt/telegraph/foundation/foundation_engine.wasm
-ENV FOUNDATION_ENGINE_WASM_HASH=7927d9c857e575ac21b3f2a7b6d5b2fa0d1af8f2c8dd68ef75078ff56ef9a5e8
+ENV FOUNDATION_ENGINE_WASM_HASH=95436331aebd81ba5db9c21aa77fdf338cafbe270d574dd1299ab98a82f369bf
 
 COPY data /opt/telegraph/data
 COPY train_and_serve.sh /opt/telegraph/train_and_serve.sh

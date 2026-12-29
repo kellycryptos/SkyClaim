@@ -25,6 +25,8 @@ sudo chown -R "$(id -u):$(id -g)" /opt/telegraph
 
 if [ ! -d /opt/telegraph/.git ]; then
   git clone --depth 1 https://github.com/telegraphprotocol/telegraph-wasm-baseline.git /opt/telegraph
+else
+  git -C /opt/telegraph pull --ff-only origin main
 fi
 
 cd /opt/telegraph
@@ -35,16 +37,28 @@ go build -o adapterexec ./cmd/adapterexec
 if [ ! -f foundation/foundation.json ]; then
   bash scripts/download-foundation.sh foundation
 fi
+# Upgrade foundation_engine.wasm to ABI 4 / memory64 (required by live devnode since 2026-12-28)
+ABI4_HASH="95436331aebd81ba5db9c21aa77fdf338cafbe270d574dd1299ab98a82f369bf"
+ABI4_URL="https://github.com/telegraphprotocol/telegraph-foundation/releases/download/minicheck-deberta-v3-large-512-with-ref-v1-abi4/foundation_engine.wasm"
+if [ "$(sha256sum foundation/foundation_engine.wasm 2>/dev/null | cut -d' ' -f1)" != "${ABI4_HASH}" ]; then
+  echo "[setup] Downloading ABI 4 foundation_engine.wasm (${ABI4_HASH})..."
+  curl -fsSL -o foundation/foundation_engine.wasm "${ABI4_URL}"
+  echo "${ABI4_HASH}  foundation/foundation_engine.wasm" | sha256sum -c -
+fi
 
 mkdir -p /opt/telegraph/adapters
-curl -fsSL -o /opt/telegraph/adapters/TRAVEL_DISRUPTION.safetensors \
-  "https://raw.githubusercontent.com/kellycryptos/SkyClaim/dbe8c3b/part2/adapters-live/TRAVEL_DISRUPTION.safetensors"
-curl -fsSL -o /opt/telegraph/adapters/ENTITY_EXTRACTION.safetensors \
-  "https://raw.githubusercontent.com/kellycryptos/SkyClaim/dbe8c3b/part2/adapters-live/ENTITY_EXTRACTION.safetensors"
-curl -fsSL -o /opt/telegraph/adapters/CONTRACT_OBLIGATION_AUDIT.safetensors \
-  "https://raw.githubusercontent.com/kellycryptos/SkyClaim/dbe8c3b/part2/adapters-live/CONTRACT_OBLIGATION_AUDIT.safetensors"
+# Fetch any locally uploaded or repo-tracked winning adapters into /opt/telegraph/adapters
+BRANCH_RAW="${ADAPTERS_RAW_BASE:-https://raw.githubusercontent.com/kellycryptos/SkyClaim/main/part2/adapters-live}"
+for fam in CODE_GENERATION URL_SCAN VULNERABILITY_TRIAGE PLAGIARISM_DETECTION TRAVEL_DISRUPTION ENTITY_EXTRACTION CONTRACT_OBLIGATION_AUDIT; do
+  if curl -fsSL -o "/opt/telegraph/adapters/${fam}.safetensors.tmp" "${BRANCH_RAW}/${fam}.safetensors"; then
+    mv "/opt/telegraph/adapters/${fam}.safetensors.tmp" "/opt/telegraph/adapters/${fam}.safetensors"
+    echo "[setup] loaded ${fam}.safetensors"
+  else
+    rm -f "/opt/telegraph/adapters/${fam}.safetensors.tmp"
+  fi
+done
 curl -fsSL -o /opt/telegraph/serve_proxy.py \
-  "https://raw.githubusercontent.com/kellycryptos/SkyClaim/225cccb/part2/adapter-kit/serve_proxy.py"
+  "https://raw.githubusercontent.com/kellycryptos/SkyClaim/main/part2/adapter-kit/serve_proxy.py"
 
 # Start proxy detached with LAZY_SWAP=1 (safe ~2.7 GiB RSS inside 8 GiB box)
 pkill -f /opt/telegraph/serve_proxy.py || true
@@ -54,7 +68,7 @@ export FOUNDATION_MODEL_PATH=/opt/telegraph/foundation/foundation.json
 export FOUNDATION_MODEL_HASH=ec915083f2861de46875bfafee1a9c93070d81d71a91cb22689a4adb4705b726
 export FOUNDATION_MODEL_VERSION=minicheck-deberta-v3-large
 export FOUNDATION_ENGINE_WASM_PATH=/opt/telegraph/foundation/foundation_engine.wasm
-export FOUNDATION_ENGINE_WASM_HASH=7927d9c857e575ac21b3f2a7b6d5b2fa0d1af8f2c8dd68ef75078ff56ef9a5e8
+export FOUNDATION_ENGINE_WASM_HASH="${ABI4_HASH}"
 export ADAPTERS_DIR=/opt/telegraph/adapters
 export ADAPTEREXEC_BIN=/opt/telegraph/adapterexec
 export PORT=8080

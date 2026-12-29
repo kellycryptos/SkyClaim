@@ -34,6 +34,10 @@ ROUTES = {
     "/entity": ("ENTITY_EXTRACTION", "127.0.0.1", 8082),
     "/contract": ("CONTRACT_OBLIGATION_AUDIT", "127.0.0.1", 8083),
     "/weather": ("WEATHER_FORECAST_VERIFY", "127.0.0.1", 8084),
+    "/codegen": ("CODE_GENERATION", "127.0.0.1", 8085),
+    "/urlscan": ("URL_SCAN", "127.0.0.1", 8086),
+    "/vulntriage": ("VULNERABILITY_TRIAGE", "127.0.0.1", 8087),
+    "/plagiarism": ("PLAGIARISM_DETECTION", "127.0.0.1", 8088),
 }
 
 PROCS: dict[str, subprocess.Popen] = {}
