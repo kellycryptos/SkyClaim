@@ -25,7 +25,7 @@
     "wasmHash": "0xd3ef11ee74650216aeffc9f284a050d1bce04d5ff4f33f28af55896f28a11c51",
     "txHash": "0x1baed33d3349464c30b1d34fafaad4049500fc8b21994ad28a0f41a343e27c3e",
     "valAcc": "ABI 4 det=OK (0x4065e628), held-out 40/40 (100.0%) vs foundation 40/40 (100.0%), delta=0 (incumbent #2122 at 18/27)",
-    "missions": ["cybersecurity", "consumer-automation"]
+    "missions": ["consumer-platform", "consumer-automation"]
   },
   {
     "registrationId": "2473",
@@ -53,7 +53,7 @@
     "wasmHash": "0xe2c58b30560982ce1d01c1b328c78d0b833033d9dc0327c1b16ee885a9291628",
     "txHash": "0x357d0e6c5ecec3664da00fef26b4eaf1c8f6cef69fb80c0af804c6ab078ef88f",
     "valAcc": "ABI 4 det=OK (0x4058612b), held-out 32/32 (100.0%) vs foundation 32/32 (100.0%), delta=0 (incumbent #2169 at 20/28)",
-    "missions": ["research-science"]
+    "missions": ["science-engineering", "legal"]
   },
   {
     "registrationId": "2181",
