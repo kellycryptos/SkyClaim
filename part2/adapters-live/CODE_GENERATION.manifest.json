@@ -1,0 +1,17 @@
+{
+  "intent": "CODE_GENERATION",
+  "class": "judgment",
+  "sha256": "6895bfe8741a6fa5c1f37c8a79753902069dceeafb02a309c949782251f256c6",
+  "engine_hash": "95436331aebd81ba5db9c21aa77fdf338cafbe270d574dd1299ab98a82f369bf",
+  "adapterbuild_note": "adapterbuild lora: FAILED: adapterbuild: CODE_GENERATION is not a judgment or hybrid intent in the compiled-in catalog (a deterministic, fact-checkable intent is scored by the node's built-in checker and gets no adapter; otherwise the catalog does not know the name) \u2014 refusing to guess a class",
+  "verified_by": "cell4_abi4_adapterexec_double_score",
+  "keccak256": "0x31abdb2ebe1e6b1ba2212ccfb336a3ca764716852b1e531864c9ec34ad6998cd",
+  "abi4_deterministic": true,
+  "smoke_score_hex": "0x40a50918",
+  "heldout": {
+    "n": 40,
+    "adapter_wins": 40,
+    "foundation_wins": 34,
+    "delta_pairs": 6
+  }
+}

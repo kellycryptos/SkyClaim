@@ -1,0 +1,17 @@
+{
+  "intent": "URL_SCAN",
+  "class": "hybrid",
+  "sha256": "5b5b2fa9e59769372dd9dfa8921ff289594f9e5d0ea1dddddf67b01962368b7f",
+  "engine_hash": "95436331aebd81ba5db9c21aa77fdf338cafbe270d574dd1299ab98a82f369bf",
+  "adapterbuild_note": "adapterbuild lora: FAILED: adapterbuild: URL_SCAN is not a judgment or hybrid intent in the compiled-in catalog (a deterministic, fact-checkable intent is scored by the node's built-in checker and gets no adapter; otherwise the catalog does not know the name) \u2014 refusing to guess a class",
+  "verified_by": "cell4_abi4_adapterexec_double_score",
+  "keccak256": "0xd3ef11ee74650216aeffc9f284a050d1bce04d5ff4f33f28af55896f28a11c51",
+  "abi4_deterministic": true,
+  "smoke_score_hex": "0x4065e628",
+  "heldout": {
+    "n": 40,
+    "adapter_wins": 40,
+    "foundation_wins": 40,
+    "delta_pairs": 0
+  }
+}
