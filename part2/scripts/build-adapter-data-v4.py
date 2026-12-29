@@ -527,8 +527,12 @@ def build_vulnerability_triage(rng: random.Random) -> tuple[list[dict], list[dic
 
     def make_split(target_n: int, seed_offset: int, use_real: bool) -> list[dict]:
         rows: list[dict] = []
+        seen_sig: set[tuple[str, str]] = set()
         lr = random.Random(3000 + seed_offset)
-        for i in range(target_n):
+        attempt = 0
+        while len(rows) < target_n:
+            i = len(rows)
+            attempt += 1
             if use_real and i < 40:
                 triple = lr.sample(cves, 3)
             else:
@@ -539,15 +543,15 @@ def build_vulnerability_triage(rng: random.Random) -> tuple[list[dict], list[dic
                 # Deliberately create hard counterfactuals where KEV/exposure overrides raw CVSS
                 if i % 3 == 0:
                     triple = [
-                        synth_cve(prefix, i * 3 + 1, min(a_cvss, 8.5), True, "internet-facing"),
-                        synth_cve(prefix, i * 3 + 2, max(b_cvss, 9.4), False, "air-gapped-lab"),
-                        synth_cve(prefix, i * 3 + 3, min(c_cvss, 6.5), False, "internal-dev"),
+                        synth_cve(prefix, attempt * 3 + 1, min(a_cvss, 8.5), True, "internet-facing"),
+                        synth_cve(prefix, attempt * 3 + 2, max(b_cvss, 9.4), False, "air-gapped-lab"),
+                        synth_cve(prefix, attempt * 3 + 3, min(c_cvss, 6.5), False, "internal-dev"),
                     ]
                 else:
                     triple = [
-                        synth_cve(prefix, i * 3 + 1, a_cvss, lr.choice([True, False]), lr.choice(["internet-facing", "internal-lan"])),
-                        synth_cve(prefix, i * 3 + 2, b_cvss, lr.choice([True, False]), lr.choice(["internet-facing", "air-gapped-lab"])),
-                        synth_cve(prefix, i * 3 + 3, c_cvss, lr.choice([True, False]), lr.choice(["internal-dev", "internet-facing"])),
+                        synth_cve(prefix, attempt * 3 + 1, a_cvss, lr.choice([True, False]), lr.choice(["internet-facing", "internal-lan"])),
+                        synth_cve(prefix, attempt * 3 + 2, b_cvss, lr.choice([True, False]), lr.choice(["internet-facing", "air-gapped-lab"])),
+                        synth_cve(prefix, attempt * 3 + 3, c_cvss, lr.choice([True, False]), lr.choice(["internal-dev", "internet-facing"])),
                     ]
             # Sort strictly by (KEV, internet/domain exposure, CVSS)
             ordered = sorted(triple, key=rank_key, reverse=True)
@@ -575,6 +579,11 @@ def build_vulnerability_triage(rng: random.Random) -> tuple[list[dict], list[dic
             )
             chosen = render_order(ordered, i)
             rejected = render_order(wrong, i)
+            sig = (tuple(sorted(c[0] for c in triple)), rejected)
+            if sig in seen_sig or (tuple(sorted(c[0] for c in triple)), "") in seen_sig:
+                continue
+            seen_sig.add(sig)
+            seen_sig.add((tuple(sorted(c[0] for c in triple)), ""))
             rows.append(make_pair(prompt, truth, chosen, rejected, "https://services.nvd.nist.gov/rest/json/cves/2.0"))
         return rows
 
