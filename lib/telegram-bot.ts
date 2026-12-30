@@ -305,7 +305,7 @@ export function configureBot(bot: Bot) {
   bot.command("start", async (ctx) => {
     const welcome = `
 ✈️ *SkyClaim · Telegraph Season II Part 2*
-_16 Miners (#6764–#6779: 16 active; 28 intents: 23 approved, 1 rejected, 4 inconclusive) · 561 Qualifying Eval (974 uploaded) · 4 ABI 4 Adapters (#2471–#2474) (as of 2026-12-29)_
+_26 Miners (#6764–#6779, #7808–#7817: 23 active, 2 pending, 1 rejected; 38 intents: 29 approved) · 561 Qualifying Eval · 4 ABI 4 Adapters (#2471–#2474) (as of 2026-12-30)_
 
 Core Part 2 value lives on-chain and in the Eval Pool under external wallet \`0x5392fa51f3A62A10Eba58f11a477d457fc81575c\`. This bot demonstrates the consumer flight-claim UI (\`TRAVEL_DISRUPTION_GENERAL\` + \`WEATHER_CHECK_TEMPERATURE\`).
 
@@ -376,10 +376,10 @@ Core Part 2 value lives on-chain and in the Eval Pool under external wallet \`0x
     const text = `
 🏆 *Telegraph Protocol Season II · Part 2 Evidence Matrix*
 • *Part 2 Sepolia Registration Wallet:* \`0x5392fa51f3A62A10Eba58f11a477d457fc81575c\`
-• *Part 2 Miners (as of 2026-12-29):* 16 registered on Ethereum Sepolia (\`#6764–#6779\`, \`/api/miner/*\` — 16 active; 28 intents: 23 approved, 1 rejected [\`#6764\` AQI 1/4, fix live], 4 inconclusive, all routable)
+• *Part 2 Miners (as of 2026-12-30):* 26 registered on Ethereum Sepolia (\`#6764–#6779\`, \`#7808–#7817\` — 23 active, 2 pending [\`#7813\`, \`#7815\`], 1 rejected [\`#7817\`]; 38 intents: 29 approved, 4 queued, 4 inconclusive, 1 rejected). SkyClaim uses \`#6772\`, \`#6765\`, \`#7811\`, \`#7812\`.
 • *Track 2 Adapters:* 4 ABI 4 adapters registered on Sepolia (\`#2471–#2474\`, pending eval)
 • *Eval Pool:* 561 qualifying (556 eligible + 5 admitted) of 974 uploaded across 34 intents (as of 2026-12-27)
-• *Anjoman SIWE:* 54 HTTP 201 hackathon entries submitted (\`16 MINER + 4 WASM + 34 EVAL\`)
+• *Anjoman SIWE:* 64 HTTP 201 hackathon entries submitted
 • *Consumer Demo Settlement:* Base Sepolia x402 USDC (\`${SKYCLAIM_CONFIG.usdcAddress}\`) & Diamond (\`${SKYCLAIM_CONFIG.diamondAddress}\`)
 • *Audit Status:* Active & Verified
 `.trim();
@@ -396,7 +396,8 @@ Core Part 2 value lives on-chain and in the Eval Pool under external wallet \`0x
     const text = `
 ⛏️ *SkyClaim Part 2 · Telegraph Miners, Adapters & Eval Pool*
 • *Owner Wallet (Sepolia):* \`0x5392fa51f3A62A10Eba58f11a477d457fc81575c\`
-• *Active Miners (16, as of 2026-12-29):* \`#6764\`–\`#6779\` (28 intents: 23 approved, 1 rejected [\`#6764\` AQI 1/4, fix live], 4 inconclusive, all routable)
+• *Active Miners (23 of 26, as of 2026-12-30):* \`#6764\`–\`#6779\` + \`#7808\`–\`#7812\`, \`#7814\`, \`#7816\` (38 intents: 29 approved, 4 queued, 4 inconclusive, 1 rejected)
+• *Integrated in SkyClaim:* \`#6772\` (live disruption), \`#6765\` (archive weather), \`#7811\` (notice extractor), \`#7812\` (letter proofreader)
 • *Track 2 ABI 4 Adapters:* \`#2471\`–\`#2474\` (CODE_GENERATION, URL_SCAN, VULNERABILITY_TRIAGE, PLAGIARISM_DETECTION — pending eval)
 • *Eval Pool:* 561 qualifying (556 eligible + 5 admitted) of 974 uploaded across 34 intents (as of 2026-12-27)
 • *Live Endpoints:* https://skyclaimpro.vercel.app/api/miner/disruption

@@ -20,6 +20,7 @@ interface BoardingPassCardProps {
   claim: SkyClaimResult;
   onCopyLetter: () => void;
   onDownloadPackage: () => void;
+  onUpdateLetter?: (nextLetter: string) => void;
   letterCopied: boolean;
 }
 
@@ -27,10 +28,97 @@ export function BoardingPassCard({
   claim,
   onCopyLetter,
   onDownloadPackage,
+  onUpdateLetter,
   letterCopied,
 }: BoardingPassCardProps) {
   const [showRawJson, setShowRawJson] = useState(false);
   const [jsonCopied, setJsonCopied] = useState(false);
+  const [proofLoading, setProofLoading] = useState(false);
+  const [proofResult, setProofResult] = useState<{
+    errorCount: number;
+    correctedText: string;
+    summary: string;
+    applied?: boolean;
+  } | null>(null);
+  const [proofError, setProofError] = useState<string | null>(null);
+  const [archiveLoading, setArchiveLoading] = useState(false);
+  const [archiveResult, setArchiveResult] = useState<{
+    location: string;
+    date: string;
+    condition: string;
+    summary: string;
+  } | null>(null);
+  const [archiveError, setArchiveError] = useState<string | null>(null);
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const isHistoricalHold =
+    claim.verdict === "INSUFFICIENT_EVIDENCE" &&
+    Boolean(claim.flight.flightDate && /^\d{4}-\d{2}-\d{2}$/.test(claim.flight.flightDate) && claim.flight.flightDate < todayIso);
+
+  const runProofread = async () => {
+    const letter = claim.draftClaimLetter || claim.caseCopy;
+    if (!letter) return;
+    setProofLoading(true);
+    setProofError(null);
+    setProofResult(null);
+    try {
+      const res = await fetch("/api/claim/assist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "proofread", text: letter }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.ok) {
+        setProofError(data?.error || "Proofreader unavailable.");
+        return;
+      }
+      setProofResult({
+        errorCount: Number(data.errorCount || 0),
+        correctedText: String(data.correctedText || letter),
+        summary: String(data.summary || ""),
+      });
+    } catch {
+      setProofError("Proofreader unavailable.");
+    } finally {
+      setProofLoading(false);
+    }
+  };
+
+  const applyProofFixes = () => {
+    if (!proofResult || !onUpdateLetter) return;
+    onUpdateLetter(proofResult.correctedText);
+    setProofResult({ ...proofResult, errorCount: 0, applied: true });
+  };
+
+  const runArchiveWeather = async () => {
+    const airport = claim.flight.origin;
+    const date = claim.flight.flightDate;
+    if (!airport || !date) return;
+    setArchiveLoading(true);
+    setArchiveError(null);
+    try {
+      const res = await fetch("/api/claim/assist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "archive-weather", location: airport, date }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.ok) {
+        setArchiveError(data?.error || "Archive unavailable.");
+        return;
+      }
+      setArchiveResult({
+        location: String(data.location || airport),
+        date: String(data.date || date),
+        condition: String(data.condition || ""),
+        summary: String(data.summary || ""),
+      });
+    } catch {
+      setArchiveError("Archive unavailable.");
+    } finally {
+      setArchiveLoading(false);
+    }
+  };
 
   const isAirportCheck =
     claim.verdict === "AIRPORT_EVIDENCE" ||
@@ -635,7 +723,34 @@ export function BoardingPassCard({
               </p>
             </div>
 
-            <div className="flex items-center gap-2.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                onClick={runProofread}
+                disabled={proofLoading}
+                className="flex items-center gap-1.5 py-2 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] text-xs font-mono text-slate-300 transition cursor-pointer disabled:opacity-50"
+              >
+                <span>
+                  {proofLoading
+                    ? "Checking..."
+                    : proofResult?.applied
+                    ? "Fixed (#7812)"
+                    : proofResult
+                    ? proofResult.errorCount === 0
+                      ? "Clean (#7812)"
+                      : `${proofResult.errorCount} fix${proofResult.errorCount === 1 ? "" : "es"}`
+                    : "Proofread"}
+                </span>
+              </button>
+
+              {proofResult && proofResult.errorCount > 0 && onUpdateLetter && (
+                <button
+                  onClick={applyProofFixes}
+                  className="py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs font-mono font-semibold text-emerald-300 transition cursor-pointer"
+                >
+                  Apply
+                </button>
+              )}
+
               <button
                 onClick={onCopyLetter}
                 className="flex items-center gap-1.5 py-2 px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.1] text-xs font-semibold text-white transition cursor-pointer"
@@ -662,6 +777,10 @@ export function BoardingPassCard({
               </button>
             </div>
           </div>
+
+          {proofError && (
+            <div className="text-[11px] font-mono text-amber-300">{proofError}</div>
+          )}
 
           {/* Letter preview */}
           <div className="rounded-xl bg-[#070B14] border border-white/[0.06] p-4 text-xs font-mono text-slate-300 max-h-56 overflow-y-auto whitespace-pre-wrap leading-relaxed">
@@ -721,7 +840,34 @@ export function BoardingPassCard({
                 </h4>
 
                 {isContested && claim.draftClaimLetter && (
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      onClick={runProofread}
+                      disabled={proofLoading}
+                      className="flex items-center gap-1.5 py-1.5 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] text-xs font-mono text-slate-300 transition cursor-pointer disabled:opacity-50"
+                    >
+                      <span>
+                        {proofLoading
+                          ? "Checking..."
+                          : proofResult?.applied
+                          ? "Fixed (#7812)"
+                          : proofResult
+                          ? proofResult.errorCount === 0
+                            ? "Clean (#7812)"
+                            : `${proofResult.errorCount} fix${proofResult.errorCount === 1 ? "" : "es"}`
+                          : "Proofread"}
+                      </span>
+                    </button>
+
+                    {proofResult && proofResult.errorCount > 0 && onUpdateLetter && (
+                      <button
+                        onClick={applyProofFixes}
+                        className="py-1.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs font-mono font-semibold text-emerald-300 transition cursor-pointer"
+                      >
+                        Apply
+                      </button>
+                    )}
+
                     <button
                       onClick={onCopyLetter}
                       className="flex items-center gap-1.5 py-1.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.1] text-xs font-semibold text-white transition cursor-pointer"
@@ -749,6 +895,34 @@ export function BoardingPassCard({
                   </div>
                 )}
               </div>
+
+              {proofError && isContested && (
+                <div className="text-[11px] font-mono text-amber-300">{proofError}</div>
+              )}
+
+              {isHistoricalHold && (
+                <div className="pt-2 flex flex-wrap items-center gap-2">
+                  <button
+                    onClick={runArchiveWeather}
+                    disabled={archiveLoading}
+                    className="py-1.5 px-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-xs font-mono font-semibold text-cyan-300 transition cursor-pointer disabled:opacity-50"
+                  >
+                    {archiveLoading ? "Checking archive..." : `Archive weather (#6765) · ${claim.flight.origin}`}
+                  </button>
+                  {archiveError && (
+                    <span className="text-[11px] font-mono text-amber-300">{archiveError}</span>
+                  )}
+                </div>
+              )}
+
+              {archiveResult && (
+                <div className="mt-2 rounded-xl bg-[#070B14] border border-cyan-500/25 p-3 text-xs font-mono text-slate-200 leading-relaxed">
+                  <span className="text-cyan-400 font-semibold">
+                    #6765 Archive ({archiveResult.location} · {archiveResult.date}):{" "}
+                  </span>
+                  <span>{archiveResult.summary}</span>
+                </div>
+              )}
 
               <p className="text-xs text-slate-300 leading-relaxed font-sans">
                 {claim.verdict === "INSUFFICIENT_EVIDENCE"

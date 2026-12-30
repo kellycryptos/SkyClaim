@@ -86,10 +86,10 @@ export function TheReceiptBox({ isOpen, onClose }: TheReceiptBoxProps) {
           <div className="rounded-xl border border-emerald-500/20 bg-emerald-950/15 p-3.5 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold text-white font-mono">
-                Telegraph Season II · Part 2 (Miners #6764–#6779, Adapters #2471–#2474 &amp; Eval Pool)
+                Telegraph Season II · Part 2 (Miners #6764–#6779 &amp; #7808–#7817, Adapters #2471–#2474 &amp; Eval Pool)
               </span>
               <span className="text-[10px] text-emerald-400 font-mono px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 font-bold">
-                16 MINERS (16 ACTIVE) · 561 QUALIFYING EVAL · 4 ADAPTERS · 54 ANJOMAN
+                26 MINERS (23 ACTIVE) · 561 QUALIFYING EVAL · 4 ADAPTERS · 64 ANJOMAN
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono text-[#CBD5E1]">
@@ -103,7 +103,7 @@ export function TheReceiptBox({ isOpen, onClose }: TheReceiptBoxProps) {
               </div>
             </div>
             <p className="text-[11px] font-mono text-[#94A3B8]">
-              As of 2026-12-29 — Miners (16): 16 active · Intents (28): 23 approved, 1 rejected (#6764 AQI 1/4, fix live), 4 inconclusive (all routable). Flight Shield demo uses PREFLIGHT (20260828).
+              As of 2026-12-30 — Miners (26): 23 active, 2 pending (#7813, #7815), 1 rejected (#7817) · Intents (38): 29 approved, 4 queued, 4 inconclusive, 1 rejected. SkyClaim integrates #6772, #6765, #7811 &amp; #7812.
             </p>
             <p className="text-[11px] font-mono text-[#94A3B8]">
               Track 2 ABI 4 Adapters (#2471–#2474, pending eval): CODE_GENERATION, URL_SCAN, VULNERABILITY_TRIAGE, PLAGIARISM_DETECTION.

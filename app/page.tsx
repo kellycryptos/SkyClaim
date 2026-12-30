@@ -483,6 +483,10 @@ export default function SkyClaimHome() {
   const [showRawJson, setShowRawJson] = useState(false);
   const [jsonCopied, setJsonCopied] = useState(false);
   const [ledgerFilter, setLedgerFilter] = useState<"ALL" | "ELIGIBLE" | "CONTESTED" | "INELIGIBLE">("ALL");
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState("");
+  const [parsingPaste, setParsingPaste] = useState(false);
+  const [pasteStatus, setPasteStatus] = useState<string | null>(null);
 
   const runVerification = async (target?: string, rail = settlementRail, usePresetFastPath: boolean = false) => {
     const flightCode = (target ?? queryInput).trim().toUpperCase();
@@ -678,6 +682,54 @@ export default function SkyClaimHome() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleUpdateDraftLetter = (nextLetter: string) => {
+    setClaim((prev) => ({ ...prev, draftClaimLetter: nextLetter }));
+  };
+
+  const handleParseNotice = async () => {
+    if (!pasteText.trim()) return;
+    setParsingPaste(true);
+    setPasteStatus(null);
+    setErrorMsg(null);
+    try {
+      const res = await fetch("/api/claim/assist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "parse", text: pasteText }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.ok) {
+        setPasteStatus(data?.error || "Could not parse notice.");
+        return;
+      }
+      const found: string[] = [];
+      if (data.flightNumber) {
+        setQueryInput(data.flightNumber);
+        found.push(data.flightNumber);
+      }
+      if (data.flightDate) {
+        setFlightDateInput(data.flightDate);
+        found.push(data.flightDate);
+      }
+      if (typeof data.delayMinutes === "number" && data.delayMinutes > 0) {
+        setDelayMinutesInput(String(data.delayMinutes));
+        found.push(`${data.delayMinutes} min`);
+      }
+      setPasteStatus(
+        found.length > 0
+          ? `Extracted via #7811: ${found.join(" · ")}`
+          : "No flight number, date, or delay found in text."
+      );
+      if (data.flightNumber) {
+        setPasteOpen(false);
+      }
+    } catch {
+      setPasteStatus("Parse failed. Enter details manually.");
+    } finally {
+      setParsingPaste(false);
+    }
+  };
+
   const copyRawReceiptJson = () => {
     if (!claim.receipt) return;
     const jsonStr = claim.receipt.rawReceiptJson || JSON.stringify(claim.receipt, null, 2);
@@ -848,7 +900,55 @@ export default function SkyClaimHome() {
                       />
                       <span className="text-slate-500">min</span>
                     </label>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPasteOpen((v) => !v);
+                        setPasteStatus(null);
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 transition cursor-pointer ${
+                        pasteOpen
+                          ? "bg-cyan-500/15 border-cyan-500/40 text-cyan-300"
+                          : "bg-[#0A0F1F] border-white/[0.08] text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      <FileText className="h-3.5 w-3.5" />
+                      <span>Paste email</span>
+                    </button>
                   </div>
+
+                  {pasteOpen && (
+                    <div className="rounded-2xl bg-[#0A0F1F] border border-white/[0.1] p-3 text-left space-y-2">
+                      <textarea
+                        rows={3}
+                        value={pasteText}
+                        onChange={(e) => setPasteText(e.target.value)}
+                        placeholder="Flight BA178 on 2026-11-22 delayed 3h 42m..."
+                        aria-label="Airline disruption email or receipt"
+                        className="w-full rounded-xl bg-[#070B14] border border-white/[0.08] px-3 py-2 text-xs font-mono text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500/50 resize-none"
+                      />
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                        <span className="text-slate-500 truncate">
+                          {pasteStatus || "Extractor #7811"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleParseNotice}
+                          disabled={parsingPaste || !pasteText.trim()}
+                          className="rounded-lg bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 px-3 py-1 text-black font-semibold cursor-pointer shrink-0"
+                        >
+                          {parsingPaste ? "Extracting..." : "Extract"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {!pasteOpen && pasteStatus && (
+                    <div className="text-[11px] font-mono text-cyan-300 text-center">
+                      {pasteStatus}
+                    </div>
+                  )}
                 </form>
 
                 {errorMsg && (
@@ -916,6 +1016,7 @@ export default function SkyClaimHome() {
                 claim={claim}
                 onCopyLetter={copyDraftLetter}
                 onDownloadPackage={downloadClaimsPackage}
+                onUpdateLetter={handleUpdateDraftLetter}
                 letterCopied={copied}
               />
 

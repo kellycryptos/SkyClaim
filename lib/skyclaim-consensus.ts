@@ -24,12 +24,22 @@ export const SKYCLAIM_CONFIG = {
   solanaDevnetUsdc: "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
   solanaNodePayTo: "G53EbeTZSNsAn7bj6iMFUQnq3zpDdEbHhKkPRywo8bix",
   solscan: "https://solscan.io",
-  supportedIntents: ["TRAVEL_DISRUPTION_GENERAL", "TRAVEL_TRANSIT_LOCK_GENERAL", "STORM_ALERT_GENERAL"],
+  supportedIntents: [
+    "TRAVEL_DISRUPTION_GENERAL",
+    "TRAVEL_TRANSIT_LOCK_GENERAL",
+    "STORM_ALERT_GENERAL",
+    "WEATHER_FORECAST_VERIFY_GENERAL",
+    "CONTENT_EXTRACTION_GENERAL",
+    "GRAMMAR_SPELL_CHECK_GENERAL",
+  ],
   activeMiners: [
     { id: "6772", name: "SkyClaim FAA NAS & METAR Signal", rank: 1 },
-    { id: "20260828", name: "PREFLIGHT Infrastructure Signals", rank: 2 },
-    { id: "302", name: "ChainSight — Universal Intelligence & Data Oracle", rank: 3 },
-    { id: "9002", name: "TxLens (Transaction & Flight Intelligence Router)", rank: 4 },
+    { id: "6765", name: "SkyClaim Historical Archive Weather", rank: 2 },
+    { id: "7811", name: "SkyClaim Structured Content Extractor", rank: 3 },
+    { id: "7812", name: "SkyClaim Grammar & Orthography Checker", rank: 4 },
+    { id: "20260828", name: "PREFLIGHT Infrastructure Signals", rank: 5 },
+    { id: "302", name: "ChainSight — Universal Intelligence & Data Oracle", rank: 6 },
+    { id: "9002", name: "TxLens (Transaction & Flight Intelligence Router)", rank: 7 },
   ],
 };
 
