@@ -191,7 +191,7 @@ class ProxyHandler(http.server.BaseHTTPRequestHandler):
                 method="POST",
             )
             try:
-                with urllib.request.urlopen(req, timeout=180) as resp:
+                with urllib.request.urlopen(req, timeout=600) as resp:
                     resp_bytes = resp.read()
                     self.send_response(resp.status)
                     self.send_header("Content-Type", resp.headers.get("Content-Type", "application/json"))
