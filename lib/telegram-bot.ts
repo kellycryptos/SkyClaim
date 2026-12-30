@@ -5,6 +5,11 @@ import {
   SKYCLAIM_CONFIG,
   SKYCLAIM_PUBLIC_LEDGER,
 } from "./skyclaim-consensus";
+import {
+  lookupArchiveWeatherWithMiner,
+  parseFlightNoticeWithMiner,
+  proofreadLetterWithMiner,
+} from "./skyclaim-assist";
 import { SkyClaimResult } from "./skyclaim-types";
 
 /**
@@ -195,10 +200,17 @@ ${receiptBlock}
 /**
  * Builds action buttons for a flight verification result.
  */
-function buildClaimActionKeyboard(flightNumber: string, isEligibleOrContested: boolean): InlineKeyboard {
+function buildClaimActionKeyboard(
+  flightNumber: string,
+  isEligibleOrContested: boolean,
+  archiveTarget?: { airport: string; date: string }
+): InlineKeyboard {
   const kb = new InlineKeyboard();
   if (isEligibleOrContested) {
     kb.text("📄 View Statutory Claim Letter", `letter:${flightNumber}`).row();
+  }
+  if (archiveTarget) {
+    kb.text(`🌤 Archive Weather (#6765) · ${archiveTarget.airport}`, `archive:${archiveTarget.airport}:${archiveTarget.date}`).row();
   }
   kb.text("🔄 Check Another", "menu:start")
     .text("⚖️ Legal Rules", "cmd:rights")
@@ -212,7 +224,8 @@ function buildClaimActionKeyboard(flightNumber: string, isEligibleOrContested: b
 export async function handleClaimExecution(
   ctx: any,
   flightNumber: string,
-  flightDate: string = new Date().toISOString().split("T")[0]
+  flightDate: string = new Date().toISOString().split("T")[0],
+  arrivalDelayMinutes?: number
 ) {
   const cleanFlight = flightNumber.trim().toUpperCase().replace(/\s+/g, "");
   const isFlightNumber = /^[A-Z0-9]{2,3}[0-9]{1,4}[A-Z]?$/.test(cleanFlight);
@@ -222,7 +235,7 @@ export async function handleClaimExecution(
   if (!isFlightNumber && !isAirportCode && !isSpecialTest) {
     await replyMarkdownSafe(
       ctx,
-      `⚠️ Invalid flight or airport code: \`${cleanFlight.replace(/`/g, "")}\`.\n\nTry a flight code (e.g. \`BA178\`, \`DL401\`, \`AF112\`) or a US airport code (e.g. \`JFK\`, \`ORD\`, \`ATL\`).`,
+      `⚠️ Invalid flight or airport code: \`${cleanFlight.replace(/`/g, "")}\`.\n\nTry a flight code (e.g. \`BA178\`, \`DL401\`, \`AF112\`), a US airport code (e.g. \`JFK\`, \`ORD\`, \`ATL\`), or paste an airline delay message.`,
       { reply_markup: getPresetKeyboard() }
     );
     return;
@@ -233,14 +246,35 @@ export async function handleClaimExecution(
     await ctx.replyWithChatAction("typing").catch(() => {});
 
     // Fast-path evaluation (Telegraph Protocol only)
-    const res = await verifyFlightDisruption(cleanFlight, flightDate, false, 15, false, "base", undefined, undefined, true);
+    const res = await verifyFlightDisruption(
+      cleanFlight,
+      flightDate,
+      false,
+      15,
+      false,
+      "base",
+      undefined,
+      undefined,
+      true,
+      arrivalDelayMinutes
+    );
     const reportText = formatClaimReport(res);
     const isAirportCheck = res.verdict === "AIRPORT_EVIDENCE" || res.flight.delayCategory === "AIRPORT_CHECK";
     const isEligibleOrContested =
       !isAirportCheck &&
       (res.verdict === "ELIGIBLE_FOR_CLAIM" || res.verdict === "FAIL_CLOSED_WEATHER");
 
-    const keyboard = buildClaimActionKeyboard(cleanFlight, isEligibleOrContested);
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const archiveTarget =
+      res.verdict === "INSUFFICIENT_EVIDENCE" &&
+      res.flight.origin &&
+      /^[A-Z]{3,4}$/.test(res.flight.origin) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(res.flight.flightDate) &&
+      res.flight.flightDate < todayIso
+        ? { airport: res.flight.origin, date: res.flight.flightDate }
+        : undefined;
+
+    const keyboard = buildClaimActionKeyboard(cleanFlight, isEligibleOrContested, archiveTarget);
 
     await replyMarkdownSafe(ctx, reportText, {
       disable_web_page_preview: true,
@@ -253,6 +287,87 @@ export async function handleClaimExecution(
       `⚠️ *Unable to evaluate flight \`${cleanFlight.replace(/`/g, "")}\`.* Please verify the flight code (e.g. \`BA178\`, \`AF112\`) and try again.`,
       { reply_markup: getPresetKeyboard() }
     );
+  }
+}
+
+/**
+ * Fetches historical ERA5/Open-Meteo weather record via Miner #6765.
+ */
+async function handleArchiveWeatherLookup(ctx: any, airport: string, date: string) {
+  try {
+    await ctx.replyWithChatAction("typing").catch(() => {});
+    const res = await lookupArchiveWeatherWithMiner(airport, date);
+    if (!res.ok) {
+      await replyMarkdownSafe(
+        ctx,
+        `⚠️ Archive weather unavailable for \`${airport}\` on \`${date}\`.`,
+        { reply_markup: getPresetKeyboard() }
+      );
+      return;
+    }
+    const safeSummary = escapeTelegramMarkdown(res.summary || "");
+    await replyMarkdownSafe(
+      ctx,
+      `🌤 *Historical Weather Archive (#6765 · \`skyclaim-archive-wx-v1\`)*\n*Airport:* \`${airport}\` (${escapeTelegramMarkdown(res.location || airport)})\n*Date:* \`${res.date}\`\n\n${safeSummary}`,
+      {
+        disable_web_page_preview: true,
+        reply_markup: new InlineKeyboard().text("⬅️ Main Menu", "menu:start"),
+      }
+    );
+  } catch (err: any) {
+    console.error("Archive weather lookup error:", err?.message || err);
+    await ctx.reply("Archive weather lookup unavailable right now.", {
+      reply_markup: getPresetKeyboard(),
+    });
+  }
+}
+
+/**
+ * Proofreads a statutory claim letter via Miner #7812 (LanguageTool).
+ */
+async function handleProofreadClaimLetter(ctx: any, flightNumber: string) {
+  const cleanFlight = flightNumber.trim().toUpperCase().replace(/\s+/g, "");
+  try {
+    await ctx.replyWithChatAction("typing").catch(() => {});
+    const claim = await verifyFlightDisruption(cleanFlight, "2026-11-22", true, 15, false, "base", undefined, undefined, true);
+    if (!claim.draftClaimLetter) {
+      await ctx.reply("No claim letter to proofread for this flight.", {
+        reply_markup: getPresetKeyboard(),
+      });
+      return;
+    }
+    const res = await proofreadLetterWithMiner(claim.draftClaimLetter);
+    if (!res.ok) {
+      await ctx.reply("Proofreader (#7812) unavailable right now.", {
+        reply_markup: getPresetKeyboard(),
+      });
+      return;
+    }
+    const count = res.errorCount || 0;
+    const kb = new InlineKeyboard()
+      .text("⬅️ Main Menu", "menu:start")
+      .url("🌐 Open Web App", "https://skyclaimpro.vercel.app");
+
+    if (count === 0) {
+      await replyMarkdownSafe(
+        ctx,
+        `✅ *Proofread Clean (#7812 · \`skyclaim-grammar-lt-v1\`)*\nNo grammar or spelling issues found in the \`${cleanFlight}\` notice.`,
+        { reply_markup: kb }
+      );
+      return;
+    }
+
+    const fixed = cleanTelegramText(res.correctedText || "").replace(/```/g, "'''");
+    await replyMarkdownSafe(
+      ctx,
+      `✏️ *Proofread Complete (#7812)* — ${count} issue(s) fixed:\n\n\`\`\`text\n${fixed}\n\`\`\``,
+      { reply_markup: kb }
+    );
+  } catch (err: any) {
+    console.error("Letter proofread error:", err?.message || err);
+    await ctx.reply("Proofreader unavailable right now.", {
+      reply_markup: getPresetKeyboard(),
+    });
   }
 }
 
@@ -286,6 +401,8 @@ ${cleanLetter}
 `.trim();
 
     const kb = new InlineKeyboard()
+      .text("✅ Proofread (#7812)", `proof:${cleanFlight}`)
+      .row()
       .text("⬅️ Back to Menu", "menu:start")
       .url("🌐 Open Web App", "https://skyclaimpro.vercel.app");
 
@@ -311,7 +428,7 @@ Core Part 2 value lives on-chain and in the Eval Pool under external wallet \`0x
 
 *Quick Actions:*
 • Tap an example flight corridor below
-• Or reply with any flight number (e.g. \`BA178\`, \`AF112\`, \`DL401\`)
+• Send any flight number (e.g. \`BA178\`) or *paste an airline delay email* (\`#7811\`)
 • Type \`/miners\` for Part 2 Miner IDs & Eval Pool · \`/receipts\` for on-chain proofs · \`/rights\` for EU261/UK261 rules
 `.trim();
 
@@ -423,6 +540,16 @@ Core Part 2 value lives on-chain and in the Eval Pool under external wallet \`0x
       const flight = data.split(":")[1];
       await ctx.answerCallbackQuery({ text: "Generating statutory notice..." }).catch(() => {});
       await handleSendClaimLetter(ctx, flight);
+    } else if (data.startsWith("proof:")) {
+      const flight = data.split(":")[1];
+      await ctx.answerCallbackQuery({ text: "Proofreading via #7812..." }).catch(() => {});
+      await handleProofreadClaimLetter(ctx, flight);
+    } else if (data.startsWith("archive:")) {
+      const [, airport, date] = data.split(":");
+      await ctx.answerCallbackQuery({ text: `Checking #6765 archive for ${airport}...` }).catch(() => {});
+      if (airport && date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        await handleArchiveWeatherLookup(ctx, airport, date);
+      }
     } else if (data === "menu:start") {
       await ctx.answerCallbackQuery().catch(() => {});
       const welcome = `
@@ -458,26 +585,52 @@ Select a flight corridor below or send any flight number (e.g. \`BA178\`, \`AF11
     }
   });
 
-  // Free-form text parser: user can just type "JFK", "BA178", "LHR 2026-11-20"
+  // Free-form text parser: single flight/airport, "LHR 2026-11-20", or pasted airline delay email (#7811)
   bot.on("message:text", async (ctx) => {
     const text = ctx.message.text.trim();
     if (text.startsWith("/")) return; // Handled by command handlers
 
     const parts = text.split(/\s+/);
-    const flight = parts[0].toUpperCase();
-    const flightDate = parts[1] && /^\d{4}-\d{2}-\d{2}$/.test(parts[1]) ? parts[1] : new Date().toISOString().split("T")[0];
+    const first = parts[0].toUpperCase();
+    const isDirectCode =
+      /^[A-Z0-9]{2,3}[0-9]{1,4}[A-Z]?$/.test(first) ||
+      /^[A-Z]{3,4}$/.test(first) ||
+      ["DISCREPANCY", "ABSTAIN", "INCONCLUSIVE"].includes(first);
 
-    if (flight.length >= 3) {
-      await handleClaimExecution(ctx, flight, flightDate);
-    } else {
-      await ctx.reply(
-        `✈️ Send any transatlantic flight or airport (e.g. \`JFK\`, \`BA178\`, \`LHR 2026-11-20\`) or tap an example below:`,
-        {
-          parse_mode: "Markdown",
-          reply_markup: getPresetKeyboard(),
-        }
-      );
+    // If user sends a short direct flight/airport input ("BA178", "LHR 2026-11-20")
+    if (isDirectCode && parts.length <= 2) {
+      const flightDate =
+        parts[1] && /^\d{4}-\d{2}-\d{2}$/.test(parts[1])
+          ? parts[1]
+          : new Date().toISOString().split("T")[0];
+      await handleClaimExecution(ctx, first, flightDate);
+      return;
     }
+
+    // Otherwise try structured extraction via Miner #7811 (forwarded/pasted delay emails)
+    if (parts.length > 1 || text.length > 12) {
+      const parsed = await parseFlightNoticeWithMiner(text).catch(() => null);
+      if (parsed?.flightNumber) {
+        const flightDate = parsed.flightDate || new Date().toISOString().split("T")[0];
+        const summaryBits = [parsed.flightNumber, flightDate];
+        if (parsed.delayMinutes) summaryBits.push(`${parsed.delayMinutes} min`);
+        await replyMarkdownSafe(
+          ctx,
+          `🔎 *Extracted via #7811:* \`${summaryBits.join(" · ")}\``,
+          { disable_web_page_preview: true }
+        );
+        await handleClaimExecution(ctx, parsed.flightNumber, flightDate, parsed.delayMinutes ?? undefined);
+        return;
+      }
+    }
+
+    await ctx.reply(
+      `✈️ Send a flight/airport (\`JFK\`, \`BA178\`, \`LHR 2026-11-20\`), paste an airline delay email (\`#7811\`), or tap an example below:`,
+      {
+        parse_mode: "Markdown",
+        reply_markup: getPresetKeyboard(),
+      }
+    );
   });
 
   return bot;
