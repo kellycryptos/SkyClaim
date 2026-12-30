@@ -130,6 +130,34 @@ Let's build the verifiable intelligence economy! 🌐✨
 
 ---
 
+### 📅 Public Update 4: Season II Part 2 — 16 Live Miners & Open-Source `multiexec` 4×–7× ABI 4 Speedup
+- **Target Channels:** Telegraph Discord (`#ai-builders` / tester channel), X / Twitter
+- **Focus:** Invite independent testers to hit our 4 highest-performing miners (`#6768`, `#6774`, `#6777`, `#6767`) and highlight our open-source `multiexec` batched ABI 4 server (`lanes=4`, `ScoreTokensBatch`, 0-ULP bit-exact).
+
+#### Post Copy (Discord / X Ready):
+```text
+Quick update on SkyClaim for Telegraph Season II Part 2 (@Telegraphprotoc):
+
+✅ 16/16 Miners active & scored on devnode (19/19 live HTTP 200 endpoints, 108 requests served, #20/155 active wallets)
+✅ 561 qualifying Eval Pool rows across 34 intents (556 eligible + 5 admitted)
+✅ 4 new ABI 4 Evaluator Adapters registered & queued (#2471 CODE_GENERATION, #2472 URL_SCAN, #2473 VULNERABILITY_TRIAGE, #2474 PLAGIARISM_DETECTION)
+
+🛠️ Engineering bonus — stock adapterexec hardcodes cfg.Lanes=1 and scores one item at a time. We wrote a drop-in Go server (multiexec) using one shared ABI 4 Foundation + FOUNDATION_LANES=4 + ScoreTokensBatch (0-ULP bit-exact, zero swaps):
+• 30×128-token batch in 34.3s (4/4 double-score EXACT)
+• 4×–7× faster per-route latency with $0 extra hardware
+Code: https://github.com/kellycryptos/SkyClaim/blob/main/part2/adapter-kit/multiexec/main.go
+
+Would love independent testers to try our top 4 miners (no API keys needed):
+• #6768 Crypto Price: https://skyclaimpro.vercel.app/api/miner/crypto-price?asset=ETH
+• #6774 GLEIF Corp:   https://skyclaimpro.vercel.app/api/miner/corporate?company=Apple
+• #6777 SSL/TLS:      https://skyclaimpro.vercel.app/api/miner/ssl?host=github.com
+• #6767 CVE / NVD:    https://skyclaimpro.vercel.app/api/miner/cve?cve_id=CVE-2024-3094
+
+Disclosure: Built for Telegraph Season II Part 2. Repo: https://github.com/kellycryptos/SkyClaim
+```
+
+---
+
 ## 🔗 Permalinks & Verification
 - **GitHub Repository:** `https://github.com/kellycryptos/SkyClaim`
 - **Official Telegraph Tag:** `@Telegraphprotoc`

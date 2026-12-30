@@ -1,0 +1,66 @@
+{
+  "verified_at": "2026-12-30T07:03:00Z",
+  "wallet": "0x5392fa51f3A62A10Eba58f11a477d457fc81575c",
+  "local_checks": {
+    "tsc_no_emit": "PASS (exit 0)",
+    "npm_test_skyclaim": "19/19 PASS",
+    "npm_test_solana": "5/5 PASS",
+    "validate_yamls": "16/16 PASS",
+    "tracked_env_files": 0,
+    "hardcoded_private_keys": 0
+  },
+  "track1_miners": {
+    "registered": 16,
+    "active": 16,
+    "scored": 16,
+    "unique_intents": 28,
+    "live_endpoint_checks": "19/19 HTTP 200",
+    "total_requests_served": 108,
+    "devnode_rank_active_miners": "20/155",
+    "devnode_rank_intent_coverage": "27/155",
+    "devnode_rank_requests": "50/155",
+    "top_miners_by_requests": [
+      { "id": 6768, "slug": "skyclaim-defillama-crypto-v1", "requests": 23 },
+      { "id": 6774, "slug": "skyclaim-gleif-corp-v1", "requests": 20 },
+      { "id": 6777, "slug": "skyclaim-tls-cert-v1", "requests": 11 },
+      { "id": 6773, "slug": "skyclaim-frankfurter-fx-v1", "requests": 10 },
+      { "id": 6769, "slug": "skyclaim-dns-ip-v1", "requests": 8 },
+      { "id": 6778, "slug": "skyclaim-url-phish-v1", "requests": 8 },
+      { "id": 6767, "slug": "skyclaim-cve-nvd-osv-v1", "requests": 7 }
+    ]
+  },
+  "track2_adapters": {
+    "engine_hash": "95436331aebd81ba5db9c21aa77fdf338cafbe270d574dd1299ab98a82f369bf",
+    "foundation_hash": "ec915083f2861de46875bfafee1a9c93070d81d71a91cb22689a4adb4705b726",
+    "server": "multiexec (part2/adapter-kit/multiexec/main.go)",
+    "lanes": 4,
+    "batch_scoring": true,
+    "lazy_swap": false,
+    "stress_30x128tok": {
+      "codegen_seconds": 34.3,
+      "vulntriage_seconds": 34.4,
+      "scored": "30/30",
+      "identity_echo": true,
+      "input_root": "b32e514388e5ea59..."
+    },
+    "determinism_double_score": {
+      "/codegen": "0xbffee23e EXACT",
+      "/urlscan": "0xc00891ee EXACT",
+      "/vulntriage": "0xbffef060 EXACT",
+      "/plagiarism": "0xbffdca35 EXACT"
+    },
+    "registered_ids": [2471, 2472, 2473, 2474],
+    "devnode_status": "pending / registered_eligible",
+    "champions_worldwide_wallets": 8,
+    "anjoman_status": "4/4 HTTP 201 (prior #2181-#2183 withdrawn HTTP 204)"
+  },
+  "track3_eval_pool": {
+    "qualifying_rows": 561,
+    "eligible": 556,
+    "admitted": 5,
+    "uploaded": 974,
+    "intents": 34,
+    "snapshot_date": "2026-12-27"
+  },
+  "anjoman_active_entries": 54
+}
