@@ -3,7 +3,7 @@ kind: miner
 slug: skyclaim-xchain-state-v1
 protocol: generic
 name: Dual-Chain EVM State Root & Header Verifier
-description: Reads live block headers, stateRoot, receiptsRoot, and transactionsRoot across two EVM chains simultaneously and optionally checks expected state roots and eth_getProof Merkle-Patricia account proofs.
+description: Reads live or historical block headers, stateRoot, receiptsRoot, and transactionsRoot across two EVM chains simultaneously, verifies per-chain expected state roots, checks transactions across both chains, and compares eth_getProof / account balances on both chains using fallback public RPCs.
 base_url: https://skyclaimpro.vercel.app
 auth:
   type: none
@@ -13,35 +13,59 @@ input_schema:
   type: object
   additionalProperties: true
   properties:
+    question: { type: string }
+    query: { type: string }
+    prompt: { type: string }
+    reference: { type: string }
+    chains: { type: string }
     source_chain: { type: string }
     target_chain: { type: string }
     block: { type: string }
     state_root: { type: string }
     address: { type: string }
-    query: { type: string }
 output_schema:
   type: object
   additionalProperties: true
+  required: [status, consistent, summary]
   properties:
     verified: { type: boolean }
+    consistent: { type: boolean }
+    status: { type: string }
     verdict: { type: string }
+    chains: { type: array }
+    address: { type: string }
     source_chain: { type: string }
     target_chain: { type: string }
     source_block: { type: object }
     target_block: { type: object }
-    state_root_match: { type: boolean }
-    account_proof: { type: object }
+    state_root_match: { type: [boolean, "null"] }
+    account_comparison: { type: [object, "null"] }
+    account_proof: { type: [object, "null"] }
+    summary: { type: string }
     answer: { type: string }
+    as_of: { type: string }
 endpoints:
   - path: /cross-chain-verify
     external_path: /api/miner/cross-chain-verify
     method: GET
-    description: Verifies live block headers, state roots, and optional Merkle-Patricia account proofs across two EVM chains. Use for CROSS_CHAIN_STATE_VERIFY_GENERAL.
+    description: Verifies live or historical block headers, per-chain state roots, cross-chain tx status, and dual-chain account state/proofs across EVM networks. Use for CROSS_CHAIN_STATE_VERIFY_GENERAL.
     intents:
       - CROSS_CHAIN_STATE_VERIFY_GENERAL
     params:
       query:
         optional:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "Complete cross-chain state verification request, copied verbatim."
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Alias of question verbatim."
+          - name: prompt
+            type: string
+            intents: ["*"]
+            description: "Alias of question verbatim."
           - name: reference
             type: string
             intents: ["*"]
@@ -57,7 +81,7 @@ endpoints:
           - name: target_chain
             type: string
             intents: ["*"]
-            description: "Target EVM chain for head/state comparison."
+            description: "Target EVM chain."
           - name: block
             type: string
             intents: ["*"]
@@ -69,11 +93,7 @@ endpoints:
           - name: address
             type: string
             intents: ["*"]
-            description: "Optional 0x address for eth_getProof verification."
-          - name: query
-            type: string
-            intents: ["*"]
-            description: "Verbatim cross-chain state proof question."
+            description: "Optional 0x address for dual-chain balance/code/proof comparison."
 semantics:
   supported_intents:
     - CROSS_CHAIN_STATE_VERIFY_GENERAL
@@ -85,14 +105,23 @@ intent_mapping:
   CROSS_CHAIN_STATE_VERIFY_GENERAL:
     endpoint: /cross-chain-verify
     input:
+      question: { from: question, how: "Complete cross-chain verification request verbatim." }
+      query: { from: query, how: "Alias of question verbatim." }
+      prompt: { from: prompt, how: "Alias of question verbatim." }
       reference: { from: reference, how: "Block number, state root, or proof reference." }
       chains: { from: chains, how: "Two chains to compare." }
       source_chain: { from: source_chain, how: "Source chain name." }
       target_chain: { from: target_chain, how: "Target chain name." }
-      query: { from: query, how: "Verbatim cross-chain verification query." }
+      block: { from: block, how: "Optional source block number." }
+      state_root: { from: state_root, how: "Optional expected stateRoot." }
+      address: { from: address, how: "Optional address to compare across both chains." }
     output:
       address: { path: address }
       status: { path: status }
+      verdict: { path: verdict }
       chains: { path: chains }
       consistent: { path: consistent }
+      verified: { path: verified }
       summary: { path: summary }
+      answer: { path: answer }
+      as_of: { path: as_of }

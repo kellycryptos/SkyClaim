@@ -2,8 +2,8 @@ version: "1"
 kind: miner
 slug: skyclaim-tx-verify-v1
 protocol: generic
-name: Multi-Chain EVM Transfer & Fee Verifier
-description: Verifies live on-chain transaction status, block confirmations, sender/recipient addresses, native value, EIP-1559 fee burn, and decoded ERC-20 Transfer logs across Ethereum, Base, Arbitrum, Optimism, Polygon, BSC, and Avalanche.
+name: Multi-Chain Crypto Transfer & Fee Verifier (EVM, Bitcoin, Solana)
+description: Verifies live on-chain transaction status, block confirmations, sender/recipient addresses, native value, EIP-1559 fee burn, and decoded ERC-20 Transfer logs across 9 EVM networks (Ethereum, Base, Arbitrum, Optimism, Polygon, BSC, Avalanche, Sepolia, Base Sepolia), Bitcoin mainnet (mempool.space), and Solana mainnet-beta.
 base_url: https://skyclaimpro.vercel.app
 auth:
   type: none
@@ -15,46 +15,77 @@ input_schema:
   properties:
     tx_hash: { type: string }
     chain: { type: string }
+    from: { type: string }
+    to: { type: string }
+    amount: { type: string }
+    question: { type: string }
     query: { type: string }
+    prompt: { type: string }
 output_schema:
   type: object
   additionalProperties: true
+  required: [status, verified, answer]
   properties:
     verified: { type: boolean }
+    found: { type: boolean }
     status: { type: string }
+    verdict: { type: string }
     chain: { type: string }
     tx_hash: { type: string }
-    from: { type: string }
-    to: { type: string }
-    block: { type: number }
+    from: { type: [string, "null"] }
+    to: { type: [string, "null"] }
+    block: { type: [number, "null"] }
     confirmations: { type: number }
     amount: { type: string }
+    currency: { type: string }
     fee_native: { type: string }
-    fee_burned: { type: string }
+    fee_burned: { type: [string, "null"] }
     erc20_transfers: { type: array }
     answer: { type: string }
+    summary: { type: string }
+    as_of: { type: string }
 endpoints:
   - path: /tx-verify
     external_path: /api/miner/tx-verify
     method: GET
-    description: Verifies on-chain transaction status, confirmations, gas fee burn, sender/recipient, and ERC-20 Transfer events. Use for CRYPTO_TRANSFER_VERIFY_GENERAL.
+    description: Verifies on-chain transaction status, confirmations, gas fee burn, sender/recipient, and ERC-20 Transfer events across EVM, Bitcoin, and Solana. Use for CRYPTO_TRANSFER_VERIFY_GENERAL.
     intents:
       - CRYPTO_TRANSFER_VERIFY_GENERAL
     params:
       query:
         optional:
-          - name: tx_hash
+          - name: question
             type: string
             intents: ["*"]
-            description: "0x-prefixed 64-hex transaction hash."
-          - name: chain
-            type: string
-            intents: ["*"]
-            description: "Chain name (ethereum, base, arbitrum, optimism, polygon, bsc, avalanche)."
+            description: "Complete natural-language verification request, copied verbatim."
           - name: query
             type: string
             intents: ["*"]
-            description: "Natural-language question referencing a transaction hash and chain."
+            description: "Alias of question verbatim."
+          - name: prompt
+            type: string
+            intents: ["*"]
+            description: "Alias of question verbatim."
+          - name: tx_hash
+            type: string
+            intents: ["*"]
+            description: "0x EVM tx hash, 64-hex Bitcoin txid, or base58 Solana signature."
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Chain name (ethereum, base, arbitrum, optimism, polygon, bsc, avalanche, sepolia, base-sepolia, bitcoin, solana)."
+          - name: from
+            type: string
+            intents: ["*"]
+            description: "Optional claimed sender address."
+          - name: to
+            type: string
+            intents: ["*"]
+            description: "Optional claimed recipient address."
+          - name: amount
+            type: string
+            intents: ["*"]
+            description: "Optional claimed transfer amount in whole units."
 semantics:
   supported_intents:
     - CRYPTO_TRANSFER_VERIFY_GENERAL
@@ -66,12 +97,27 @@ intent_mapping:
   CRYPTO_TRANSFER_VERIFY_GENERAL:
     endpoint: /tx-verify
     input:
-      tx_hash: { from: tx_hash, how: "64-hex transaction hash." }
-      chain: { from: chain, how: "EVM chain name." }
-      query: { from: query, how: "Verbatim transfer verification prompt." }
+      question: { from: question, how: "Complete transfer verification request verbatim." }
+      query: { from: query, how: "Alias of question verbatim." }
+      prompt: { from: prompt, how: "Alias of question verbatim." }
+      tx_hash: { from: tx_hash, how: "0x EVM hash, 64-hex Bitcoin txid, or Solana signature." }
+      chain: { from: chain, how: "Blockchain network name." }
+      from: { from: from, how: "Optional claimed sender." }
+      to: { from: to, how: "Optional claimed recipient." }
+      amount: { from: amount, how: "Optional claimed amount." }
     output:
       status: { path: status }
+      verdict: { path: verdict }
       verified: { path: verified }
+      found: { path: found }
+      chain: { path: chain }
+      tx_hash: { path: tx_hash }
+      from: { path: from }
+      to: { path: to }
+      block: { path: block }
       confirmations: { path: confirmations }
+      amount: { path: amount }
       fee_burned: { path: fee_burned }
       answer: { path: answer }
+      summary: { path: summary }
+      as_of: { path: as_of }

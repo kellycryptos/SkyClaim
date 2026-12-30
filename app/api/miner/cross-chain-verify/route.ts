@@ -1,26 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
+import { CHAIN_RPCS, evmRpcCallWithFallback } from "@/lib/miner-rpc";
 
 export const dynamic = "force-dynamic";
 
-const CHAIN_RPCS: Record<string, string> = {
-  ethereum: "https://ethereum-rpc.publicnode.com",
-  base: "https://base-rpc.publicnode.com",
-  arbitrum: "https://arbitrum-one-rpc.publicnode.com",
-  optimism: "https://optimism-rpc.publicnode.com",
-  polygon: "https://polygon-bor-rpc.publicnode.com",
-  bsc: "https://bsc-rpc.publicnode.com",
-  avalanche: "https://avalanche-c-chain-rpc.publicnode.com",
-};
+const SUPPORTED = ["ethereum", "base", "arbitrum", "optimism", "polygon", "bsc", "avalanche", "sepolia", "base-sepolia"] as const;
 
 const ALIASES: Record<string, string> = {
   eth: "ethereum",
   mainnet: "ethereum",
   arb: "arbitrum",
+  "arbitrum one": "arbitrum",
   op: "optimism",
+  "op mainnet": "optimism",
   matic: "polygon",
   pol: "polygon",
   avax: "avalanche",
   bnb: "bsc",
+  "binance smart chain": "bsc",
+  "base sepolia": "base-sepolia",
 };
 
 function normChain(raw?: string | null): string | null {
@@ -31,137 +28,283 @@ function normChain(raw?: string | null): string | null {
   return null;
 }
 
-function detectChains(raw: string): string[] {
+function detectChainsInOrder(raw: string): string[] {
   const low = raw.toLowerCase();
-  const hits: string[] = [];
-  for (const name of [...Object.keys(CHAIN_RPCS), ...Object.keys(ALIASES)]) {
-    if (new RegExp(`\\b${name}\\b`).test(low)) {
+  const matches: Array<{ idx: number; chain: string }> = [];
+  const allNames = [...SUPPORTED, ...Object.keys(ALIASES)].sort((a, b) => b.length - a.length);
+  for (const name of allNames) {
+    const escaped = name.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
+    const re = new RegExp(`\\b${escaped}\\b`, "g");
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(low)) !== null) {
       const canon = ALIASES[name] || name;
-      if (!hits.includes(canon)) hits.push(canon);
+      matches.push({ idx: m.index, chain: canon });
     }
   }
-  return hits;
-}
-
-async function rpc(url: string, method: string, params: any[]) {
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-    signal: AbortSignal.timeout(5500),
-    cache: "no-store",
-  });
-  if (!res.ok) throw new Error(`RPC HTTP ${res.status}`);
-  const j = await res.json();
-  if (j.error) throw new Error(j.error.message || "RPC error");
-  return j.result;
+  matches.sort((a, b) => a.idx - b.idx);
+  const uniq: string[] = [];
+  for (const hit of matches) {
+    // Guard against matching "base" inside "base-sepolia"
+    if (hit.chain === "base" && uniq.includes("base-sepolia") && matches.some((m) => m.chain === "base-sepolia" && Math.abs(m.idx - hit.idx) < 2)) continue;
+    if (!uniq.includes(hit.chain)) uniq.push(hit.chain);
+  }
+  return uniq;
 }
 
 function parseBlockTag(raw?: string | null): string {
   if (!raw) return "latest";
-  const s = raw.trim();
+  const s = raw.trim().replace(/^#/, "");
   if (/^\d+$/.test(s)) return "0x" + BigInt(s).toString(16);
   if (/^0x[0-9a-fA-F]+$/.test(s)) return s;
   return "latest";
 }
 
-async function handle(sourceChain: string, targetChain: string, blockParam: string | null, expectedStateRoot: string | null, address: string | null) {
-  const srcRpc = CHAIN_RPCS[sourceChain];
-  const tgtRpc = CHAIN_RPCS[targetChain];
-  if (!srcRpc || !tgtRpc) {
-    return NextResponse.json({ error: `Unsupported chain pair: ${sourceChain} -> ${targetChain}` }, { status: 400 });
-  }
-  const blockTag = parseBlockTag(blockParam);
-  const [srcBlock, tgtBlock] = await Promise.all([
-    rpc(srcRpc, "eth_getBlockByNumber", [blockTag, false]),
-    rpc(tgtRpc, "eth_getBlockByNumber", ["latest", false]),
-  ]);
+function formatUnits(val: bigint, decimals = 18): string {
+  const base = BigInt(10) ** BigInt(decimals);
+  const whole = val / base;
+  const frac = (val % base).toString().padStart(decimals, "0").slice(0, 6).replace(/0+$/, "");
+  return `${whole}${frac ? "." + frac : ""}`;
+}
 
-  if (!srcBlock || !tgtBlock) {
-    return NextResponse.json({ error: "Could not read live block headers from one or both chains." }, { status: 404 });
+interface ChainExpectation {
+  chain: string;
+  block: string | null;
+  expectedStateRoot: string | null;
+}
+
+/**
+ * Parse per-chain block numbers and expected stateRoots from natural-language prompts like:
+ * "does Ethereum block #26715897 commit stateRoot 0x3b94..., and does Base block #75570359 commit stateRoot 0xe44b...?"
+ * Avoids mistaking transaction hashes for stateRoots.
+ */
+function parseChainExpectations(raw: string, src: string, tgt: string, explicitBlock: string | null, explicitRoot: string | null): [ChainExpectation, ChainExpectation] {
+  const exp: Record<string, ChainExpectation> = {
+    [src]: { chain: src, block: explicitBlock, expectedStateRoot: explicitRoot },
+    [tgt]: { chain: tgt, block: null, expectedStateRoot: null },
+  };
+
+  for (const chain of [src, tgt]) {
+    const names = [chain, ...Object.entries(ALIASES).filter(([, v]) => v === chain).map(([k]) => k)];
+    const nameGroup = names.map((n) => n.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&")).join("|");
+    // Match chain ... block #12345678
+    if (!exp[chain].block) {
+      const blkRe = new RegExp(`\\b(?:${nameGroup})\\b[^.;?]{0,36}?\\bblock\\s*#?(\\d{4,12})\\b`, "i");
+      const bm = raw.match(blkRe);
+      if (bm) exp[chain].block = bm[1];
+    }
+    // Match chain ... stateRoot 0x<64hex> (strictly requires stateRoot/state root/root context!)
+    if (!exp[chain].expectedStateRoot) {
+      const rootRe = new RegExp(`\\b(?:${nameGroup})\\b[^.;?]{0,90}?\\b(?:state\\s*_?root|stateroot|merkle\\s+root)\\b[^0-9a-fA-Fx]{0,20}(0x[0-9a-fA-F]{64})`, "i");
+      const rm = raw.match(rootRe);
+      if (rm) exp[chain].expectedStateRoot = rm[1].toLowerCase();
+    }
   }
 
-  let proofMatch: boolean | null = null;
-  let actualStateRoot = String(srcBlock.stateRoot || "");
-  if (expectedStateRoot) {
-    proofMatch = actualStateRoot.toLowerCase() === expectedStateRoot.toLowerCase();
+  return [exp[src], exp[tgt]];
+}
+
+async function readChainAccount(net: (typeof CHAIN_RPCS)[string], address: string, blockTag: string) {
+  try {
+    const [balRes, nonceRes, codeRes] = await Promise.all([
+      evmRpcCallWithFallback(net, "eth_getBalance", [address, blockTag]).catch(() => null),
+      evmRpcCallWithFallback(net, "eth_getTransactionCount", [address, blockTag]).catch(() => null),
+      evmRpcCallWithFallback(net, "eth_getCode", [address, blockTag]).catch(() => null),
+    ]);
+    const balWei = balRes?.result ? BigInt(balRes.result) : null;
+    const nonce = nonceRes?.result ? Number(BigInt(nonceRes.result)) : null;
+    const code = typeof codeRes?.result === "string" ? codeRes.result : null;
+    return {
+      address,
+      balance_wei: balWei !== null ? balWei.toString() : null,
+      balance_native: balWei !== null ? `${formatUnits(balWei, 18)} ${net.nativeSymbol}` : null,
+      nonce,
+      is_contract: code !== null ? code !== "0x" : null,
+      code_bytes: code !== null && code !== "0x" ? Math.max(0, (code.length - 2) / 2) : 0,
+    };
+  } catch {
+    return null;
   }
+}
+
+async function inspectChain(exp: ChainExpectation, address: string | null) {
+  const net = CHAIN_RPCS[exp.chain];
+  const blockTag = parseBlockTag(exp.block);
+  const blockRes = await evmRpcCallWithFallback(net, "eth_getBlockByNumber", [blockTag, false]);
+  const blk = blockRes.result;
+  if (!blk) return null;
+
+  const actualRoot = String(blk.stateRoot || "").toLowerCase();
+  const rootMatch = exp.expectedStateRoot ? actualRoot === exp.expectedStateRoot.toLowerCase() : null;
+  const blockNum = Number(BigInt(blk.number));
 
   let accountProof: any = null;
+  let account: any = null;
   if (address && /^0x[0-9a-fA-F]{40}$/.test(address)) {
-    try {
-      const p = await rpc(srcRpc, "eth_getProof", [address, [], srcBlock.number]);
+    const [acc, proofRes] = await Promise.all([
+      readChainAccount(net, address, blk.number),
+      evmRpcCallWithFallback(net, "eth_getProof", [address, [], blk.number]).catch(() => null),
+    ]);
+    account = acc;
+    if (proofRes?.result) {
       accountProof = {
         address,
-        balance_wei: p?.balance ? BigInt(p.balance).toString() : null,
-        nonce: p?.nonce ? Number(BigInt(p.nonce)) : null,
-        storage_hash: p?.storageHash || null,
-        proof_nodes: Array.isArray(p?.accountProof) ? p.accountProof.length : 0,
+        balance_wei: proofRes.result.balance ? BigInt(proofRes.result.balance).toString() : null,
+        nonce: proofRes.result.nonce ? Number(BigInt(proofRes.result.nonce)) : null,
+        storage_hash: proofRes.result.storageHash || null,
+        proof_nodes: Array.isArray(proofRes.result.accountProof) ? proofRes.result.accountProof.length : 0,
       };
-    } catch {}
+    }
   }
 
-  const srcNum = Number(BigInt(srcBlock.number));
-  const tgtNum = Number(BigInt(tgtBlock.number));
-  const verdict = expectedStateRoot
-    ? (proofMatch ? "STATE_ROOT_VERIFIED" : "STATE_ROOT_MISMATCH")
-    : "HEADERS_READ_LIVE";
-  const verified = expectedStateRoot ? Boolean(proofMatch) : true;
+  return {
+    chain: exp.chain,
+    rpc: blockRes.rpcUsed,
+    number: blockNum,
+    hash: blk.hash,
+    parent_hash: blk.parentHash,
+    state_root: blk.stateRoot,
+    receipts_root: blk.receiptsRoot,
+    transactions_root: blk.transactionsRoot,
+    timestamp: blk.timestamp ? new Date(Number(BigInt(blk.timestamp)) * 1000).toISOString() : null,
+    expected_state_root: exp.expectedStateRoot,
+    state_root_match: rootMatch,
+    account,
+    account_proof: accountProof,
+  };
+}
 
-  const answer = expectedStateRoot
-    ? `${sourceChain} block ${srcNum} stateRoot ${proofMatch ? "MATCHES" : "DOES NOT MATCH"} claimed root (${actualStateRoot}); ${targetChain} live head=${tgtNum}.`
-    : `${sourceChain} head=${srcNum} (stateRoot=${actualStateRoot.slice(0, 14)}...) vs ${targetChain} head=${tgtNum} (stateRoot=${String(tgtBlock.stateRoot || "").slice(0, 14)}...).`;
+async function handleCrossChain(raw: string, explicitSrc: string | null, explicitTgt: string | null, explicitBlock: string | null, explicitRoot: string | null, address: string | null) {
+  const detected = detectChainsInOrder(raw);
+  const src = explicitSrc || detected[0] || "ethereum";
+  const tgt = explicitTgt || detected.find((c) => c !== src) || (src === "ethereum" ? "base" : "ethereum");
+  if (!CHAIN_RPCS[src] || !CHAIN_RPCS[tgt]) {
+    const msg = `Unsupported chain pair: ${src}, ${tgt}. Supported: ${SUPPORTED.join(", ")}.`;
+    return NextResponse.json({
+      status: "unsupported_chain",
+      verdict: "unsupported_chain",
+      verified: false,
+      consistent: false,
+      answer: msg,
+      summary: msg,
+      as_of: new Date().toISOString(),
+    });
+  }
 
-  const consistent = expectedStateRoot ? Boolean(proofMatch) : true;
-  const statusStr = expectedStateRoot ? (proofMatch ? "consistent" : "mismatch") : "consistent";
-  const chainsStr = `${sourceChain},${targetChain}`;
+  const [srcExp, tgtExp] = parseChainExpectations(raw, src, tgt, explicitBlock, explicitRoot);
+  const [srcInfo, tgtInfo] = await Promise.all([
+    inspectChain(srcExp, address),
+    inspectChain(tgtExp, address),
+  ]);
+
+  if (!srcInfo || !tgtInfo) {
+    const msg = `Could not retrieve block headers for ${!srcInfo ? src : tgt}${!srcInfo && !tgtInfo ? ` and ${tgt}` : ""}.`;
+    return NextResponse.json({
+      status: "not_found",
+      verdict: "not_found",
+      verified: false,
+      consistent: false,
+      source_chain: src,
+      target_chain: tgt,
+      answer: msg,
+      summary: msg,
+      as_of: new Date().toISOString(),
+    });
+  }
+
+  // Also check if prompt included a 0x64hex NOT tagged as a stateRoot (e.g. a tx hash or block hash)
+  const genericHash = !srcExp.expectedStateRoot && !tgtExp.expectedStateRoot ? raw.match(/\b(0x[0-9a-fA-F]{64})\b/)?.[1]?.toLowerCase() || null : null;
+  let txCheck: Record<string, any> | null = null;
+  if (genericHash) {
+    const [srcTx, tgtTx] = await Promise.all([
+      evmRpcCallWithFallback(CHAIN_RPCS[src], "eth_getTransactionReceipt", [genericHash]).catch(() => null),
+      evmRpcCallWithFallback(CHAIN_RPCS[tgt], "eth_getTransactionReceipt", [genericHash]).catch(() => null),
+    ]);
+    if (srcTx?.result || tgtTx?.result) {
+      txCheck = {
+        tx_hash: genericHash,
+        [src]: srcTx?.result ? { found: true, status: srcTx.result.status === "0x1" ? "confirmed" : "reverted", block: Number(BigInt(srcTx.result.blockNumber)) } : { found: false },
+        [tgt]: tgtTx?.result ? { found: true, status: tgtTx.result.status === "0x1" ? "confirmed" : "reverted", block: Number(BigInt(tgtTx.result.blockNumber)) } : { found: false },
+      };
+    }
+  }
+
+  const rootChecks = [srcInfo.state_root_match, tgtInfo.state_root_match].filter((v) => v !== null) as boolean[];
+  const hasRootCheck = rootChecks.length > 0;
+  const allRootsMatch = hasRootCheck ? rootChecks.every(Boolean) : null;
+
+  const consistent = hasRootCheck ? Boolean(allRootsMatch) : true;
+  const status = hasRootCheck ? (allRootsMatch ? "verified" : "mismatch") : "verified";
+  const verdict = hasRootCheck
+    ? (allRootsMatch ? "STATE_ROOT_VERIFIED" : "STATE_ROOT_MISMATCH")
+    : txCheck
+      ? "CROSS_CHAIN_TX_CHECKED"
+      : address
+        ? "CROSS_CHAIN_ACCOUNT_READ"
+        : "HEADERS_READ_LIVE";
+
+  const chains = [`${srcInfo.chain}:${srcInfo.number}`, `${tgtInfo.chain}:${tgtInfo.number}`];
+  const parts: string[] = [];
+  if (hasRootCheck) {
+    if (srcInfo.state_root_match !== null) {
+      parts.push(`${srcInfo.chain} block #${srcInfo.number} stateRoot ${srcInfo.state_root_match ? "MATCHES" : "MISMATCHES"} claimed root (actual ${srcInfo.state_root})`);
+    } else {
+      parts.push(`${srcInfo.chain} block #${srcInfo.number} stateRoot=${srcInfo.state_root}`);
+    }
+    if (tgtInfo.state_root_match !== null) {
+      parts.push(`${tgtInfo.chain} block #${tgtInfo.number} stateRoot ${tgtInfo.state_root_match ? "MATCHES" : "MISMATCHES"} claimed root (actual ${tgtInfo.state_root})`);
+    } else {
+      parts.push(`${tgtInfo.chain} block #${tgtInfo.number} stateRoot=${tgtInfo.state_root}`);
+    }
+  } else {
+    parts.push(`${srcInfo.chain} block #${srcInfo.number} (stateRoot=${srcInfo.state_root})`);
+    parts.push(`${tgtInfo.chain} block #${tgtInfo.number} (stateRoot=${tgtInfo.state_root})`);
+  }
+
+  if (srcInfo.account && tgtInfo.account) {
+    parts.push(`address ${address}: ${srcInfo.chain} balance=${srcInfo.account.balance_native ?? "n/a"} nonce=${srcInfo.account.nonce ?? "n/a"} contract=${srcInfo.account.is_contract}, ${tgtInfo.chain} balance=${tgtInfo.account.balance_native ?? "n/a"} nonce=${tgtInfo.account.nonce ?? "n/a"} contract=${tgtInfo.account.is_contract}`);
+  }
+  if (txCheck) {
+    parts.push(`tx ${genericHash?.slice(0, 12)}...: ${src}=${JSON.stringify(txCheck[src])}, ${tgt}=${JSON.stringify(txCheck[tgt])}`);
+  }
+  const summary = parts.join("; ") + ".";
 
   return NextResponse.json({
     consistent,
-    status: statusStr,
-    chains: chainsStr,
-    address: accountProof?.address || address || "",
-    summary: answer,
-    verified,
+    verified: consistent,
+    status,
     verdict,
-    source_chain: sourceChain,
-    target_chain: targetChain,
-    source_block: {
-      number: srcNum,
-      hash: srcBlock.hash,
-      parent_hash: srcBlock.parentHash,
-      state_root: srcBlock.stateRoot,
-      receipts_root: srcBlock.receiptsRoot,
-      transactions_root: srcBlock.transactionsRoot,
-      timestamp: srcBlock.timestamp ? new Date(Number(BigInt(srcBlock.timestamp)) * 1000).toISOString() : null,
-    },
-    target_block: {
-      number: tgtNum,
-      hash: tgtBlock.hash,
-      state_root: tgtBlock.stateRoot,
-      timestamp: tgtBlock.timestamp ? new Date(Number(BigInt(tgtBlock.timestamp)) * 1000).toISOString() : null,
-    },
-    state_root_match: proofMatch,
-    account_proof: accountProof,
-    answer,
-    reason: answer,
-    confidence: expectedStateRoot ? 0.99 : 0.94,
+    chains,
+    chains_csv: `${srcInfo.chain},${tgtInfo.chain}`,
+    address: address || srcInfo.account_proof?.address || srcInfo.state_root,
+    summary,
+    answer: summary,
+    reason: summary,
+    source_chain: srcInfo.chain,
+    target_chain: tgtInfo.chain,
+    source_block: srcInfo,
+    target_block: tgtInfo,
+    state_root_match: allRootsMatch,
+    source_state_root_match: srcInfo.state_root_match,
+    target_state_root_match: tgtInfo.state_root_match,
+    account_comparison: srcInfo.account && tgtInfo.account ? { [srcInfo.chain]: srcInfo.account, [tgtInfo.chain]: tgtInfo.account } : null,
+    account_proof: srcInfo.account_proof,
+    tx_check: txCheck,
+    confidence: hasRootCheck ? 0.99 : 0.95,
     as_of: new Date().toISOString(),
-    source: `${srcRpc}+${tgtRpc}`,
+    source: `${srcInfo.rpc}+${tgtInfo.rpc}`,
   });
 }
 
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const raw = [sp.get("reference"), sp.get("chains"), sp.get("query"), sp.get("question"), sp.get("prompt")].filter(Boolean).join(" ");
-  const detected = detectChains(raw);
-  const src = normChain(sp.get("source_chain") || sp.get("chain_a")) || detected[0] || "ethereum";
-  const tgt = normChain(sp.get("target_chain") || sp.get("chain_b")) || detected[1] || (src === "ethereum" ? "base" : "ethereum");
-  const blk = sp.get("block") || sp.get("block_number") || raw.match(/\bblock\s+#?(\d{4,10})\b/i)?.[1] || null;
-  const root = sp.get("state_root") || sp.get("expected_root") || raw.match(/0x[0-9a-fA-F]{64}/)?.[0] || null;
-  const addr = sp.get("address") || raw.match(/0x[0-9a-fA-F]{40}/)?.[0] || null;
+  const src = normChain(sp.get("source_chain") || sp.get("chain_a"));
+  const tgt = normChain(sp.get("target_chain") || sp.get("chain_b"));
+  const blk = sp.get("block") || sp.get("block_number") || null;
+  const root = sp.get("state_root") || sp.get("expected_root") || null;
+  const addr = sp.get("address") || raw.match(/\b(0x[0-9a-fA-F]{40})\b/)?.[1] || null;
   try {
-    return await handle(src, tgt, blk, root, addr);
+    return await handleCrossChain(raw, src, tgt, blk, root, addr);
   } catch (err: any) {
     console.error("[app/api/miner/cross-chain-verify/route.ts] failed:", err?.message || err);
     return NextResponse.json({ error: "Cross-chain state verification failed" }, { status: 502 });
@@ -171,14 +314,13 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const raw = [body?.reference, body?.chains, body?.query, body?.question, body?.prompt].filter(Boolean).join(" ");
-  const detected = detectChains(raw);
-  const src = normChain(body?.source_chain || body?.chain_a) || detected[0] || "ethereum";
-  const tgt = normChain(body?.target_chain || body?.chain_b) || detected[1] || (src === "ethereum" ? "base" : "ethereum");
-  const blk = body?.block || body?.block_number || raw.match(/\bblock\s+#?(\d{4,10})\b/i)?.[1] || null;
-  const root = body?.state_root || body?.expected_root || raw.match(/0x[0-9a-fA-F]{64}/)?.[0] || null;
-  const addr = body?.address || raw.match(/0x[0-9a-fA-F]{40}/)?.[0] || null;
+  const src = normChain(body?.source_chain || body?.chain_a);
+  const tgt = normChain(body?.target_chain || body?.chain_b);
+  const blk = body?.block || body?.block_number ? String(body.block || body.block_number) : null;
+  const root = body?.state_root || body?.expected_root ? String(body.state_root || body.expected_root) : null;
+  const addr = body?.address ? String(body.address) : raw.match(/\b(0x[0-9a-fA-F]{40})\b/)?.[1] || null;
   try {
-    return await handle(src, tgt, blk ? String(blk) : null, root ? String(root) : null, addr ? String(addr) : null);
+    return await handleCrossChain(raw, src, tgt, blk, root, addr);
   } catch (err: any) {
     console.error("[app/api/miner/cross-chain-verify/route.ts] failed:", err?.message || err);
     return NextResponse.json({ error: "Cross-chain state verification failed" }, { status: 502 });

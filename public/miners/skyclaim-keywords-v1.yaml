@@ -2,8 +2,8 @@ version: "1"
 kind: miner
 slug: skyclaim-keywords-v1
 protocol: generic
-name: RAKE Topical Keyword & Phrase Extractor
-description: Extracts ranked single- and multi-word topical keywords and keyphrases from supplied body text using deterministic RAKE co-occurrence degree/frequency scoring.
+name: Verbatim Keyphrase & Topical Keyword Extractor
+description: Extracts ranked single- and multi-word keywords and keyphrases verbatim from supplied body text with exact occurrence counts and character offsets using deterministic RAKE co-occurrence scoring.
 base_url: https://skyclaimpro.vercel.app
 auth:
   type: none
@@ -13,23 +13,40 @@ input_schema:
   type: object
   additionalProperties: true
   properties:
-    text: { type: string }
-    n: { type: number }
-    query: { type: string }
+    text:
+      type: string
+      description: "The complete text, word for word, including requested keyword count if stated."
+    n:
+      type: number
+      description: "Optional maximum number of keywords to return."
+    question:
+      type: string
+      description: "Complete natural-language keyword extraction request, copied verbatim."
+    query:
+      type: string
+      description: "Alias of question, copied verbatim."
+    prompt:
+      type: string
+      description: "Alias of question, copied verbatim."
 output_schema:
   type: object
   additionalProperties: true
+  required: [status, answer]
   properties:
+    status: { type: string }
     keywords: { type: array }
+    details: { type: array }
     ranked_keywords: { type: array }
+    topic: { type: string }
     count: { type: number }
     answer: { type: string }
     source: { type: string }
+    as_of: { type: string }
 endpoints:
   - path: /keywords
     external_path: /api/miner/keywords
     method: GET
-    description: Extracts top N representative topical keywords and keyphrases from text. Use for KEYWORD_EXTRACTION_GENERAL.
+    description: Extracts top N representative topical keywords and keyphrases verbatim from text with occurrence counts. Use for KEYWORD_EXTRACTION_GENERAL.
     intents:
       - KEYWORD_EXTRACTION_GENERAL
     params:
@@ -38,28 +55,45 @@ endpoints:
           - name: text
             type: string
             intents: ["*"]
-            description: "Body text to extract keywords from."
+            description: "The complete text, word for word, with the number of keywords if the question names one."
           - name: n
             type: number
             intents: ["*"]
-            description: "Maximum number of keywords to return (default 10)."
-          - name: query
+            description: "Maximum number of keywords to return (default 8)."
+          - name: question
             type: string
             intents: ["*"]
             description: "Verbatim keyword extraction prompt."
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Alias of question verbatim."
+          - name: prompt
+            type: string
+            intents: ["*"]
+            description: "Alias of question verbatim."
 semantics:
   supported_intents:
     - KEYWORD_EXTRACTION_GENERAL
   signal_mapping:
-    label_field: answer
-    reason_field: reason
+    label_field: status
+    reason_field: answer
     confidence_field: confidence
 intent_mapping:
   KEYWORD_EXTRACTION_GENERAL:
     endpoint: /keywords
     input:
-      text: { from: text, how: "Source text for keyword extraction." }
-      n: { from: n, how: "Number of keywords (default 10)." }
+      text: { from: text, how: "Complete source text for verbatim keyword extraction." }
+      n: { from: n, how: "Optional keyword limit." }
+      question: { from: question, how: "Verbatim request if text is embedded in a prompt." }
+      query: { from: query, how: "Alias of question verbatim." }
+      prompt: { from: prompt, how: "Alias of question verbatim." }
     output:
+      status: { path: status }
       keywords: { path: keywords }
+      details: { path: details }
+      topic: { path: topic }
+      count: { path: count }
       answer: { path: answer }
+      source: { path: source }
+      as_of: { path: as_of }
