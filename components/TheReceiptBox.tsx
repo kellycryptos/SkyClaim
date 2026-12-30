@@ -103,7 +103,7 @@ export function TheReceiptBox({ isOpen, onClose }: TheReceiptBoxProps) {
               </div>
             </div>
             <p className="text-[11px] font-mono text-[#94A3B8]">
-              As of 2026-12-30 — Miners (26): 23 active, 2 pending (#7813, #7815), 1 rejected (#7817) · Intents (38): 29 approved, 4 queued, 4 inconclusive, 1 rejected. SkyClaim integrates #6772, #6765, #7811 &amp; #7812.
+              As of 2026-12-30 — Miners (26): 23 active, 1 pending (#7815), 2 rejected (#7813, #7817 — fixes staged) · Intents (38): 31 approved, 1 queued, 4 inconclusive, 2 rejected. SkyClaim integrates #6772, #6765, #7811 &amp; #7812.
             </p>
             <p className="text-[11px] font-mono text-[#94A3B8]">
               Track 2 ABI 4 Adapters (#2471–#2474, pending eval): CODE_GENERATION, URL_SCAN, VULNERABILITY_TRIAGE, PLAGIARISM_DETECTION.

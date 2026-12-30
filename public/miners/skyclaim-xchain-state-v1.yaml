@@ -3,7 +3,7 @@ kind: miner
 slug: skyclaim-xchain-state-v1
 protocol: generic
 name: Dual-Chain EVM State Root & Header Verifier
-description: Reads live or historical block headers, stateRoot, receiptsRoot, and transactionsRoot across two EVM chains simultaneously, verifies per-chain expected state roots, checks transactions across both chains, and compares eth_getProof / account balances on both chains using fallback public RPCs.
+description: Reads live or historical block headers, stateRoot, receiptsRoot, and transactionsRoot across two EVM chains simultaneously, verifies per-chain expected state roots (detecting mismatches and cross-chain root swaps), checks transactions across both chains, and compares eth_getProof / account balances using fallback public RPCs.
 base_url: https://skyclaimpro.vercel.app
 auth:
   type: none
@@ -28,22 +28,11 @@ output_schema:
   additionalProperties: true
   required: [status, consistent, summary]
   properties:
-    verified: { type: boolean }
-    consistent: { type: boolean }
-    status: { type: string }
-    verdict: { type: string }
-    chains: { type: array }
     address: { type: string }
-    source_chain: { type: string }
-    target_chain: { type: string }
-    source_block: { type: object }
-    target_block: { type: object }
-    state_root_match: { type: [boolean, "null"] }
-    account_comparison: { type: [object, "null"] }
-    account_proof: { type: [object, "null"] }
+    status: { type: string }
+    chains: { type: array }
+    consistent: { type: boolean }
     summary: { type: string }
-    answer: { type: string }
-    as_of: { type: string }
 endpoints:
   - path: /cross-chain-verify
     external_path: /api/miner/cross-chain-verify
@@ -118,10 +107,6 @@ intent_mapping:
     output:
       address: { path: address }
       status: { path: status }
-      verdict: { path: verdict }
       chains: { path: chains }
       consistent: { path: consistent }
-      verified: { path: verified }
       summary: { path: summary }
-      answer: { path: answer }
-      as_of: { path: as_of }

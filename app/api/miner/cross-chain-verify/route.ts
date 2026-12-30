@@ -30,7 +30,7 @@ function normChain(raw?: string | null): string | null {
 
 function detectChainsInOrder(raw: string): string[] {
   const low = raw.toLowerCase();
-  const matches: Array<{ idx: number; chain: string }> = [];
+  const matches: Array<{ idx: number; len: number; chain: string }> = [];
   const allNames = [...SUPPORTED, ...Object.keys(ALIASES)].sort((a, b) => b.length - a.length);
   for (const name of allNames) {
     const escaped = name.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
@@ -38,14 +38,14 @@ function detectChainsInOrder(raw: string): string[] {
     let m: RegExpExecArray | null;
     while ((m = re.exec(low)) !== null) {
       const canon = ALIASES[name] || name;
-      matches.push({ idx: m.index, chain: canon });
+      // Avoid overlapping duplicate match like "base" inside "base-sepolia"
+      if (matches.some((prev) => m!.index >= prev.idx && m!.index < prev.idx + prev.len)) continue;
+      matches.push({ idx: m.index, len: name.length, chain: canon });
     }
   }
   matches.sort((a, b) => a.idx - b.idx);
   const uniq: string[] = [];
   for (const hit of matches) {
-    // Guard against matching "base" inside "base-sepolia"
-    if (hit.chain === "base" && uniq.includes("base-sepolia") && matches.some((m) => m.chain === "base-sepolia" && Math.abs(m.idx - hit.idx) < 2)) continue;
     if (!uniq.includes(hit.chain)) uniq.push(hit.chain);
   }
   return uniq;
@@ -73,30 +73,75 @@ interface ChainExpectation {
 }
 
 /**
- * Parse per-chain block numbers and expected stateRoots from natural-language prompts like:
- * "does Ethereum block #26715897 commit stateRoot 0x3b94..., and does Base block #75570359 commit stateRoot 0xe44b...?"
- * Avoids mistaking transaction hashes for stateRoots.
+ * Parses per-chain block numbers and expected stateRoots across all real prompt styles:
+ * - "Ethereum block #26715897 actually commit stateRoot 0x3b94..., Base block #75570359 commit stateRoot 0xe44b..."
+ * - "Base height 75570340 → 0x56fb...; Arbitrum height 536926341 → 0xb688..."
+ * - "Base block 75570333 (0x0ed3...) vs Optimism block 161352875 (0x40cb...)"
+ * - "Arbitrum #536926335: 0xc637... | Optimism #161352866: 0xefeb..."
+ * - "Ethereum (block 26715848) and Arbitrum (block 536926305): do 0x97e8... and 0x5095... match?"
+ * - "Ethereum (#26715890, stateRoot=0xf4c2...) alongside Arbitrum (#536926359, stateRoot=0x5316...)"
  */
-function parseChainExpectations(raw: string, src: string, tgt: string, explicitBlock: string | null, explicitRoot: string | null): [ChainExpectation, ChainExpectation] {
+function parseChainExpectations(
+  raw: string,
+  src: string,
+  tgt: string,
+  explicitBlock: string | null,
+  explicitRoot: string | null
+): [ChainExpectation, ChainExpectation] {
   const exp: Record<string, ChainExpectation> = {
-    [src]: { chain: src, block: explicitBlock, expectedStateRoot: explicitRoot },
+    [src]: { chain: src, block: explicitBlock, expectedStateRoot: explicitRoot?.toLowerCase() ?? null },
     [tgt]: { chain: tgt, block: null, expectedStateRoot: null },
   };
 
-  for (const chain of [src, tgt]) {
-    const names = [chain, ...Object.entries(ALIASES).filter(([, v]) => v === chain).map(([k]) => k)];
-    const nameGroup = names.map((n) => n.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&")).join("|");
-    // Match chain ... block #12345678
-    if (!exp[chain].block) {
-      const blkRe = new RegExp(`\\b(?:${nameGroup})\\b[^.;?]{0,36}?\\bblock\\s*#?(\\d{4,12})\\b`, "i");
-      const bm = raw.match(blkRe);
-      if (bm) exp[chain].block = bm[1];
+  const looksLikeRootPrompt = /\b(state\s*_?root|stateroot|merkle|header\s+root|state\s+commitment|finality|committed|commit)\b/i.test(raw);
+  const looksLikeTxHashOnly = /\b(tx|transaction|txhash|tx\s+hash|receipt)\b/i.test(raw) && !looksLikeRootPrompt;
+
+  // Detect joint phrasing like "across Ethereum and Optimism, confirm whether block A ... and block B ..."
+  // where a single shared clause lists both chains before both blocks/roots.
+  const jointPairRe = new RegExp(
+    `\\b(?:${[src, ...Object.entries(ALIASES).filter(([, v]) => v === src).map(([k]) => k)].join("|")})\\b\\s+(?:and|vs\\.?|with|&)\\s+\\b(?:${[tgt, ...Object.entries(ALIASES).filter(([, v]) => v === tgt).map(([k]) => k)].join("|")})\\b`,
+    "i"
+  );
+  const isJointPair = jointPairRe.test(raw);
+
+  if (!isJointPair) {
+    for (const chain of [src, tgt]) {
+      const names = [chain, ...Object.entries(ALIASES).filter(([, v]) => v === chain).map(([k]) => k)];
+      const nameGroup = names.map((n) => n.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&")).join("|");
+
+      // Match block/height/#number close to chain name
+      if (!exp[chain].block) {
+        const blkRe = new RegExp(`\\b(?:${nameGroup})\\b[^.;?|]{0,30}?(?:block|height|#)\\s*#?(\\d{4,12})\\b`, "i");
+        const bm = raw.match(blkRe);
+        if (bm) exp[chain].block = bm[1];
+      }
+
+      // Match expected 0x64hex root near chain name (when not purely a tx lookup)
+      if (!exp[chain].expectedStateRoot && !looksLikeTxHashOnly) {
+        const rootRe = new RegExp(
+          `\\b(?:${nameGroup})\\b[^.;?|]{0,95}?(?:state\\s*_?root|stateroot|merkle\\s+root|claimed|expects?|committed?|holds?|→|:|\\(|=)\\s*(?:state\\s*_?root|stateroot|root)?\\s*[=:]?\\s*(0x[0-9a-fA-F]{64})`,
+          "i"
+        );
+        const rm = raw.match(rootRe);
+        if (rm) exp[chain].expectedStateRoot = rm[1].toLowerCase();
+      }
     }
-    // Match chain ... stateRoot 0x<64hex> (strictly requires stateRoot/state root/root context!)
-    if (!exp[chain].expectedStateRoot) {
-      const rootRe = new RegExp(`\\b(?:${nameGroup})\\b[^.;?]{0,90}?\\b(?:state\\s*_?root|stateroot|merkle\\s+root)\\b[^0-9a-fA-Fx]{0,20}(0x[0-9a-fA-F]{64})`, "i");
-      const rm = raw.match(rootRe);
-      if (rm) exp[chain].expectedStateRoot = rm[1].toLowerCase();
+  }
+
+  // Fallback positional pairing when prompt lists both blocks/roots separately
+  // e.g. "across Ethereum and Optimism, confirm whether block 26715883 holds state root 0x... and block 161352893 holds 0x..."
+  // or   "on Ethereum (block 26715848) and Arbitrum (block 536926305): do 0x... and 0x... match?"
+  const allBlocks = [...raw.matchAll(/\b(?:block|height|#)\s*#?(\d{5,12})\b/gi)].map((m) => m[1]);
+  if (!exp[src].block && allBlocks[0]) exp[src].block = allBlocks[0];
+  if (!exp[tgt].block && allBlocks[1] && allBlocks[1] !== exp[src].block) exp[tgt].block = allBlocks[1];
+
+  if (!looksLikeTxHashOnly) {
+    const allHashes = [...raw.matchAll(/\b(0x[0-9a-fA-F]{64})\b/g)].map((m) => m[1].toLowerCase());
+    if (allHashes.length >= 2 && (!exp[src].expectedStateRoot || !exp[tgt].expectedStateRoot)) {
+      if (!exp[src].expectedStateRoot) exp[src].expectedStateRoot = allHashes[0];
+      if (!exp[tgt].expectedStateRoot) exp[tgt].expectedStateRoot = allHashes[1];
+    } else if (allHashes.length === 1 && !exp[src].expectedStateRoot && !exp[tgt].expectedStateRoot && looksLikeRootPrompt) {
+      exp[src].expectedStateRoot = allHashes[0];
     }
   }
 
@@ -162,7 +207,7 @@ async function inspectChain(exp: ChainExpectation, address: string | null) {
     number: blockNum,
     hash: blk.hash,
     parent_hash: blk.parentHash,
-    state_root: blk.stateRoot,
+    state_root: String(blk.stateRoot || "").toLowerCase(),
     receipts_root: blk.receiptsRoot,
     transactions_root: blk.transactionsRoot,
     timestamp: blk.timestamp ? new Date(Number(BigInt(blk.timestamp)) * 1000).toISOString() : null,
@@ -173,20 +218,25 @@ async function inspectChain(exp: ChainExpectation, address: string | null) {
   };
 }
 
-async function handleCrossChain(raw: string, explicitSrc: string | null, explicitTgt: string | null, explicitBlock: string | null, explicitRoot: string | null, address: string | null) {
+async function handleCrossChain(
+  raw: string,
+  explicitSrc: string | null,
+  explicitTgt: string | null,
+  explicitBlock: string | null,
+  explicitRoot: string | null,
+  address: string | null
+) {
   const detected = detectChainsInOrder(raw);
   const src = explicitSrc || detected[0] || "ethereum";
   const tgt = explicitTgt || detected.find((c) => c !== src) || (src === "ethereum" ? "base" : "ethereum");
   if (!CHAIN_RPCS[src] || !CHAIN_RPCS[tgt]) {
     const msg = `Unsupported chain pair: ${src}, ${tgt}. Supported: ${SUPPORTED.join(", ")}.`;
     return NextResponse.json({
+      address: address || "",
       status: "unsupported_chain",
-      verdict: "unsupported_chain",
-      verified: false,
+      chains: [src, tgt],
       consistent: false,
-      answer: msg,
       summary: msg,
-      as_of: new Date().toISOString(),
     });
   }
 
@@ -199,20 +249,19 @@ async function handleCrossChain(raw: string, explicitSrc: string | null, explici
   if (!srcInfo || !tgtInfo) {
     const msg = `Could not retrieve block headers for ${!srcInfo ? src : tgt}${!srcInfo && !tgtInfo ? ` and ${tgt}` : ""}.`;
     return NextResponse.json({
+      address: address || "",
       status: "not_found",
-      verdict: "not_found",
-      verified: false,
+      chains: [src, tgt],
       consistent: false,
-      source_chain: src,
-      target_chain: tgt,
-      answer: msg,
       summary: msg,
-      as_of: new Date().toISOString(),
     });
   }
 
-  // Also check if prompt included a 0x64hex NOT tagged as a stateRoot (e.g. a tx hash or block hash)
-  const genericHash = !srcExp.expectedStateRoot && !tgtExp.expectedStateRoot ? raw.match(/\b(0x[0-9a-fA-F]{64})\b/)?.[1]?.toLowerCase() || null : null;
+  // Check if prompt included a 0x64hex NOT tagged as a stateRoot (e.g. tx hash)
+  const genericHash =
+    !srcExp.expectedStateRoot && !tgtExp.expectedStateRoot
+      ? raw.match(/\b(0x[0-9a-fA-F]{64})\b/)?.[1]?.toLowerCase() || null
+      : null;
   let txCheck: Record<string, any> | null = null;
   if (genericHash) {
     const [srcTx, tgtTx] = await Promise.all([
@@ -222,8 +271,12 @@ async function handleCrossChain(raw: string, explicitSrc: string | null, explici
     if (srcTx?.result || tgtTx?.result) {
       txCheck = {
         tx_hash: genericHash,
-        [src]: srcTx?.result ? { found: true, status: srcTx.result.status === "0x1" ? "confirmed" : "reverted", block: Number(BigInt(srcTx.result.blockNumber)) } : { found: false },
-        [tgt]: tgtTx?.result ? { found: true, status: tgtTx.result.status === "0x1" ? "confirmed" : "reverted", block: Number(BigInt(tgtTx.result.blockNumber)) } : { found: false },
+        [src]: srcTx?.result
+          ? { found: true, status: srcTx.result.status === "0x1" ? "confirmed" : "reverted", block: Number(BigInt(srcTx.result.blockNumber)) }
+          : { found: false },
+        [tgt]: tgtTx?.result
+          ? { found: true, status: tgtTx.result.status === "0x1" ? "confirmed" : "reverted", block: Number(BigInt(tgtTx.result.blockNumber)) }
+          : { found: false },
       };
     }
   }
@@ -232,53 +285,58 @@ async function handleCrossChain(raw: string, explicitSrc: string | null, explici
   const hasRootCheck = rootChecks.length > 0;
   const allRootsMatch = hasRootCheck ? rootChecks.every(Boolean) : null;
 
+  // Detect cross-chain stateRoot swap when both expected roots were provided and failed
+  const isSwap =
+    srcInfo.state_root_match === false &&
+    tgtInfo.state_root_match === false &&
+    srcInfo.expected_state_root === tgtInfo.state_root &&
+    tgtInfo.expected_state_root === srcInfo.state_root;
+
   const consistent = hasRootCheck ? Boolean(allRootsMatch) : true;
   const status = hasRootCheck ? (allRootsMatch ? "verified" : "mismatch") : "verified";
-  const verdict = hasRootCheck
-    ? (allRootsMatch ? "STATE_ROOT_VERIFIED" : "STATE_ROOT_MISMATCH")
-    : txCheck
-      ? "CROSS_CHAIN_TX_CHECKED"
-      : address
-        ? "CROSS_CHAIN_ACCOUNT_READ"
-        : "HEADERS_READ_LIVE";
-
   const chains = [`${srcInfo.chain}:${srcInfo.number}`, `${tgtInfo.chain}:${tgtInfo.number}`];
-  const parts: string[] = [];
-  if (hasRootCheck) {
-    if (srcInfo.state_root_match !== null) {
-      parts.push(`${srcInfo.chain} block #${srcInfo.number} stateRoot ${srcInfo.state_root_match ? "MATCHES" : "MISMATCHES"} claimed root (actual ${srcInfo.state_root})`);
-    } else {
-      parts.push(`${srcInfo.chain} block #${srcInfo.number} stateRoot=${srcInfo.state_root}`);
-    }
-    if (tgtInfo.state_root_match !== null) {
-      parts.push(`${tgtInfo.chain} block #${tgtInfo.number} stateRoot ${tgtInfo.state_root_match ? "MATCHES" : "MISMATCHES"} claimed root (actual ${tgtInfo.state_root})`);
-    } else {
-      parts.push(`${tgtInfo.chain} block #${tgtInfo.number} stateRoot=${tgtInfo.state_root}`);
-    }
-  } else {
-    parts.push(`${srcInfo.chain} block #${srcInfo.number} (stateRoot=${srcInfo.state_root})`);
-    parts.push(`${tgtInfo.chain} block #${tgtInfo.number} (stateRoot=${tgtInfo.state_root})`);
-  }
 
-  if (srcInfo.account && tgtInfo.account) {
-    parts.push(`address ${address}: ${srcInfo.chain} balance=${srcInfo.account.balance_native ?? "n/a"} nonce=${srcInfo.account.nonce ?? "n/a"} contract=${srcInfo.account.is_contract}, ${tgtInfo.chain} balance=${tgtInfo.account.balance_native ?? "n/a"} nonce=${tgtInfo.account.nonce ?? "n/a"} contract=${tgtInfo.account.is_contract}`);
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  let summary = "";
+  if (hasRootCheck && allRootsMatch) {
+    summary = `CONSISTENT: ${cap(srcInfo.chain)} #${srcInfo.number} canonical stateRoot=${srcInfo.state_root}; ${cap(tgtInfo.chain)} #${tgtInfo.number} canonical stateRoot=${tgtInfo.state_root}. Both chain stateRoots match canonical finalized block headers.`;
+  } else if (isSwap) {
+    summary = `MISMATCH: Cross-chain stateRoot swap: ${cap(srcInfo.chain)} #${srcInfo.number} canonical root is ${srcInfo.state_root} and ${cap(tgtInfo.chain)} #${tgtInfo.number} canonical root is ${tgtInfo.state_root}.`;
+  } else if (hasRootCheck) {
+    const mismatchNotes: string[] = [];
+    if (srcInfo.state_root_match === false) {
+      mismatchNotes.push(`${cap(srcInfo.chain)} block #${srcInfo.number} stateRoot mismatch (claimed ${srcInfo.expected_state_root}, canonical ${srcInfo.state_root})`);
+    } else if (srcInfo.state_root_match === true) {
+      mismatchNotes.push(`${cap(srcInfo.chain)} matches (${srcInfo.state_root})`);
+    }
+    if (tgtInfo.state_root_match === false) {
+      mismatchNotes.push(`${cap(tgtInfo.chain)} block #${tgtInfo.number} stateRoot mismatch (claimed ${tgtInfo.expected_state_root}, canonical ${tgtInfo.state_root})`);
+    } else if (tgtInfo.state_root_match === true) {
+      mismatchNotes.push(`${cap(tgtInfo.chain)} matches (${tgtInfo.state_root})`);
+    }
+    summary = `MISMATCH: ${mismatchNotes.join("; ")}.`;
+  } else {
+    const parts = [
+      `${cap(srcInfo.chain)} block #${srcInfo.number} (stateRoot=${srcInfo.state_root})`,
+      `${cap(tgtInfo.chain)} block #${tgtInfo.number} (stateRoot=${tgtInfo.state_root})`,
+    ];
+    if (srcInfo.account && tgtInfo.account) {
+      parts.push(
+        `address ${address}: ${srcInfo.chain} balance=${srcInfo.account.balance_native ?? "n/a"} nonce=${srcInfo.account.nonce ?? "n/a"} contract=${srcInfo.account.is_contract}, ${tgtInfo.chain} balance=${tgtInfo.account.balance_native ?? "n/a"} nonce=${tgtInfo.account.nonce ?? "n/a"} contract=${tgtInfo.account.is_contract}`
+      );
+    }
+    if (txCheck) {
+      parts.push(`tx ${genericHash?.slice(0, 12)}...: ${src}=${JSON.stringify(txCheck[src])}, ${tgt}=${JSON.stringify(txCheck[tgt])}`);
+    }
+    summary = parts.join("; ") + ".";
   }
-  if (txCheck) {
-    parts.push(`tx ${genericHash?.slice(0, 12)}...: ${src}=${JSON.stringify(txCheck[src])}, ${tgt}=${JSON.stringify(txCheck[tgt])}`);
-  }
-  const summary = parts.join("; ") + ".";
 
   return NextResponse.json({
-    consistent,
-    verified: consistent,
+    address: address || "",
     status,
-    verdict,
     chains,
-    chains_csv: `${srcInfo.chain},${tgtInfo.chain}`,
-    address: address || srcInfo.account_proof?.address || srcInfo.state_root,
+    consistent,
     summary,
-    answer: summary,
-    reason: summary,
     source_chain: srcInfo.chain,
     target_chain: tgtInfo.chain,
     source_block: srcInfo,
@@ -286,18 +344,22 @@ async function handleCrossChain(raw: string, explicitSrc: string | null, explici
     state_root_match: allRootsMatch,
     source_state_root_match: srcInfo.state_root_match,
     target_state_root_match: tgtInfo.state_root_match,
-    account_comparison: srcInfo.account && tgtInfo.account ? { [srcInfo.chain]: srcInfo.account, [tgtInfo.chain]: tgtInfo.account } : null,
+    account_comparison:
+      srcInfo.account && tgtInfo.account
+        ? { [srcInfo.chain]: srcInfo.account, [tgtInfo.chain]: tgtInfo.account }
+        : null,
     account_proof: srcInfo.account_proof,
     tx_check: txCheck,
     confidence: hasRootCheck ? 0.99 : 0.95,
-    as_of: new Date().toISOString(),
     source: `${srcInfo.rpc}+${tgtInfo.rpc}`,
   });
 }
 
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
-  const raw = [sp.get("reference"), sp.get("chains"), sp.get("query"), sp.get("question"), sp.get("prompt")].filter(Boolean).join(" ");
+  const raw = [sp.get("reference"), sp.get("chains"), sp.get("query"), sp.get("question"), sp.get("prompt")]
+    .filter(Boolean)
+    .join(" ");
   const src = normChain(sp.get("source_chain") || sp.get("chain_a"));
   const tgt = normChain(sp.get("target_chain") || sp.get("chain_b"));
   const blk = sp.get("block") || sp.get("block_number") || null;
@@ -313,7 +375,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
-  const raw = [body?.reference, body?.chains, body?.query, body?.question, body?.prompt].filter(Boolean).join(" ");
+  const raw = [body?.reference, body?.chains, body?.query, body?.question, body?.prompt]
+    .filter(Boolean)
+    .join(" ");
   const src = normChain(body?.source_chain || body?.chain_a);
   const tgt = normChain(body?.target_chain || body?.chain_b);
   const blk = body?.block || body?.block_number ? String(body.block || body.block_number) : null;
