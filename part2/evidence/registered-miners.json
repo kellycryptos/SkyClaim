@@ -170,5 +170,105 @@
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-worldbank-macro-v1.yaml",
     "yamlHash": "0x00bbda11ed0349763a4fe6d02db76cf470796bec8458c36bfa10583babcf6aed",
     "txHash": "0xe7185d445bb04f84442bc8ab39662d65f742dcdc73405f70ecb497e3c6e73dc8"
+  },
+  {
+    "slug": "skyclaim-asx-equity-v1",
+    "registrationId": "7808",
+    "intents": [
+      "STOCK_PRICE_ASX_EQUITY"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-asx-equity-v1.yaml",
+    "yamlHash": "0x7279d2500b9bc239802062e1aeb5d22e6c23356f41e712cedcda10170590242f",
+    "txHash": "0x2c60aed8d0dcfeddbf3ca9833623901cee16c03185a298f9803ce4ed1fee9bda"
+  },
+  {
+    "slug": "skyclaim-classify-v1",
+    "registrationId": "7809",
+    "intents": [
+      "TEXT_CLASSIFICATION_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-classify-v1.yaml",
+    "yamlHash": "0x812c4fa6c2f04b571e98f5b6231ceaf87abbaeab2769275d3fd0da99ad73585a",
+    "txHash": "0x36f7761ac4d9e9ce429f4c8c2cff9fac3549d3bfb1d1c6d2d41cbe2d79804b40"
+  },
+  {
+    "slug": "skyclaim-email-sec-v1",
+    "registrationId": "7810",
+    "intents": [
+      "EMAIL_SECURITY_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-email-sec-v1.yaml",
+    "yamlHash": "0x1fc611b59fa3383cf1a81e955668fca61bd5ed17896731931c6dae241c0e34e1",
+    "txHash": "0xacb36d1f36fa8bbc9ad393bfdc0b1df78c3000c5e217a9a4c1ae7772f6c34aca"
+  },
+  {
+    "slug": "skyclaim-extract-v1",
+    "registrationId": "7811",
+    "intents": [
+      "CONTENT_EXTRACTION_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-extract-v1.yaml",
+    "yamlHash": "0xa99efd7c7a87ae073f13bbcc6ff7f46681d9da734f5da64d3714a54beb37bfc4",
+    "txHash": "0x590940a18a4e687a17ea203075c8830c45d874e633fc00a66146764f68b2e3e9"
+  },
+  {
+    "slug": "skyclaim-grammar-lt-v1",
+    "registrationId": "7812",
+    "intents": [
+      "GRAMMAR_SPELL_CHECK_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-grammar-lt-v1.yaml",
+    "yamlHash": "0xddc79007a762e6878b67b94fe810358f2f3aa9c9cf4f010b59406ec3cd3c06d1",
+    "txHash": "0xfac2f8a0297256cadc28749c32fa77b852fa32352b035268be2a1f949b810eac"
+  },
+  {
+    "slug": "skyclaim-keywords-v1",
+    "registrationId": "7813",
+    "intents": [
+      "KEYWORD_EXTRACTION_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-keywords-v1.yaml",
+    "yamlHash": "0xfcf0440de32606e50eb3f659c380696769b47b01344d64e82aaa87bea8ea754b",
+    "txHash": "0x8492adac48480e881ad13eac9349416fcaff4963913629f4c2f1891e52891c2a"
+  },
+  {
+    "slug": "skyclaim-sentiment-v1",
+    "registrationId": "7814",
+    "intents": [
+      "SENTIMENT_ANALYSIS_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-sentiment-v1.yaml",
+    "yamlHash": "0x34d1519844ee5f1f45b67fb667844da99e5ce36cbcd6b0305eea285f197caaf9",
+    "txHash": "0xd5fafd3f273e2e5863ae3a2e94d378b51d30b5773b04eb2acf3cd2cc4a8ba5e7"
+  },
+  {
+    "slug": "skyclaim-tx-verify-v1",
+    "registrationId": "7815",
+    "intents": [
+      "CRYPTO_TRANSFER_VERIFY_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-tx-verify-v1.yaml",
+    "yamlHash": "0x78917e1bc53f1d4084739734eb7a895e80fb94c2722ad9b1f85d775d39d89bb4",
+    "txHash": "0x68998ff41005a1a9f33b4d2c7db5745a33eb6ef00cdc5bffba0848ee1a9e1428"
+  },
+  {
+    "slug": "skyclaim-us-equity-v1",
+    "registrationId": "7816",
+    "intents": [
+      "STOCK_PRICE_US_EQUITY"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-us-equity-v1.yaml",
+    "yamlHash": "0x288ea9dab80a3974e6a694d4ac3fc9c599a1b48cd428407896694a31c9db516c",
+    "txHash": "0xfa628c093e2e7cffd025b3b8e726087ad86b8ceb9116c36aaeac1fc989518b08"
+  },
+  {
+    "slug": "skyclaim-xchain-state-v1",
+    "registrationId": "7817",
+    "intents": [
+      "CROSS_CHAIN_STATE_VERIFY_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-xchain-state-v1.yaml",
+    "yamlHash": "0xd410bbab82553822bfaf95e9fe4116d2bd59775f00c8ca19738664610323fd84",
+    "txHash": "0x04447f55253cd0a8739b6acd2b7cd87cd0af4c129bc3f3249673b63e8f53d4bf"
   }
 ]

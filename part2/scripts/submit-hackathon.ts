@@ -33,6 +33,16 @@ const SLUG_MISSIONS: Record<string, string[]> = {
   "skyclaim-air-storm-v1": ["resources-and-agriculture", "autonomous-systems", "consumer-automation"],
   "skyclaim-worldbank-macro-v1": ["institutional-markets", "conflict-intelligence", "commodities", "mining-and-power", "asset-management", "business-commerce"],
   "skyclaim-espn-sports-v1": ["consumer-automation", "personal-agent"],
+  "skyclaim-asx-equity-v1": ["exchange", "institutional-markets", "asset-management"],
+  "skyclaim-us-equity-v1": ["exchange", "institutional-markets", "asset-management"],
+  "skyclaim-email-sec-v1": ["consumer-platform", "business-commerce", "consumer-automation"],
+  "skyclaim-grammar-lt-v1": ["consumer-platform", "personal-agent", "model-economy"],
+  "skyclaim-sentiment-v1": ["consumer-platform", "exchange", "asset-management"],
+  "skyclaim-classify-v1": ["consumer-automation", "model-economy", "business-commerce"],
+  "skyclaim-keywords-v1": ["science-engineering", "legal", "model-economy"],
+  "skyclaim-extract-v1": ["business-commerce", "legal", "consumer-automation"],
+  "skyclaim-tx-verify-v1": ["web3-defi", "exchange", "stablecoin"],
+  "skyclaim-xchain-state-v1": ["web3-defi", "exchange", "stablecoin"],
 };
 
 async function signSubmitMessage(

@@ -4,8 +4,8 @@
 
 ## Live Summary (Verified on Sepolia & Devnode)
 
-### Track 1 — Miners / Providers (`3 × $500`)
-**16 distinct, real-data Miners (covering 28 canonical Intents across Missions 01–18)** deployed on `https://skyclaimpro.vercel.app` and registered on Ethereum Sepolia Diamond (`0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b`):
+### Track 1 — Miners / Providers (`6 × $250` live rules)
+**26 distinct, real-data Miners (covering 38 canonical Intents across Missions 01–18)** deployed on `https://skyclaimpro.vercel.app` and registered on Ethereum Sepolia Diamond (`0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b`):
 
 | Reg ID | Slug | Canonical Intents | Live YAML URL | Sepolia TX |
 |---:|---|---|---|---|
@@ -25,6 +25,16 @@
 | `6777` | `skyclaim-tls-cert-v1` | `SSL_VERIFICATION_CERT` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-tls-cert-v1.yaml) | [`0x624689ba...`](https://sepolia.etherscan.io/tx/0x624689ba8ba9d1f4b3d2db6984d3a1b4a0ad04c3ca043936ae094ff6dc7838d3) |
 | `6778` | `skyclaim-url-phish-v1` | `URL_SCAN_VERDICT`, `URL_SAFE_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-url-phish-v1.yaml) | [`0x625288a5...`](https://sepolia.etherscan.io/tx/0x625288a5a049c25f3fa0715d2c11dbfd8430e7e0769791a3dfedda020390adcc) |
 | `6779` | `skyclaim-worldbank-macro-v1` | `MACRO_ECONOMIC_INDICATOR_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-worldbank-macro-v1.yaml) | [`0xf3b80082...`](https://sepolia.etherscan.io/tx/0xf3b800824cd473cb62883f6830f7030c979ab00c5adb0ca1b25eef5e5954b3fc) |
+| `7808` | `skyclaim-asx-equity-v1` | `STOCK_PRICE_ASX_EQUITY` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-asx-equity-v1.yaml) | [`0x2c60aed8...`](https://sepolia.etherscan.io/tx/0x2c60aed8d0dcfeddbf3ca9833623901cee16c03185a298f9803ce4ed1fee9bda) |
+| `7809` | `skyclaim-classify-v1` | `TEXT_CLASSIFICATION_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-classify-v1.yaml) | [`0x36f7761a...`](https://sepolia.etherscan.io/tx/0x36f7761ac4d9e9ce429f4c8c2cff9fac3549d3bfb1d1c6d2d41cbe2d79804b40) |
+| `7810` | `skyclaim-email-sec-v1` | `EMAIL_SECURITY_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-email-sec-v1.yaml) | [`0xacb36d1f...`](https://sepolia.etherscan.io/tx/0xacb36d1f36fa8bbc9ad393bfdc0b1df78c3000c5e217a9a4c1ae7772f6c34aca) |
+| `7811` | `skyclaim-extract-v1` | `CONTENT_EXTRACTION_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-extract-v1.yaml) | [`0x590940a1...`](https://sepolia.etherscan.io/tx/0x590940a18a4e687a17ea203075c8830c45d874e633fc00a66146764f68b2e3e9) |
+| `7812` | `skyclaim-grammar-lt-v1` | `GRAMMAR_SPELL_CHECK_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-grammar-lt-v1.yaml) | [`0xfac2f8a0...`](https://sepolia.etherscan.io/tx/0xfac2f8a0297256cadc28749c32fa77b852fa32352b035268be2a1f949b810eac) |
+| `7813` | `skyclaim-keywords-v1` | `KEYWORD_EXTRACTION_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-keywords-v1.yaml) | [`0x8492adac...`](https://sepolia.etherscan.io/tx/0x8492adac48480e881ad13eac9349416fcaff4963913629f4c2f1891e52891c2a) |
+| `7814` | `skyclaim-sentiment-v1` | `SENTIMENT_ANALYSIS_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-sentiment-v1.yaml) | [`0xd5fafd3f...`](https://sepolia.etherscan.io/tx/0xd5fafd3f273e2e5863ae3a2e94d378b51d30b5773b04eb2acf3cd2cc4a8ba5e7) |
+| `7815` | `skyclaim-tx-verify-v1` | `CRYPTO_TRANSFER_VERIFY_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-tx-verify-v1.yaml) | [`0x68998ff4...`](https://sepolia.etherscan.io/tx/0x68998ff41005a1a9f33b4d2c7db5745a33eb6ef00cdc5bffba0848ee1a9e1428) |
+| `7816` | `skyclaim-us-equity-v1` | `STOCK_PRICE_US_EQUITY` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-us-equity-v1.yaml) | [`0xfa628c09...`](https://sepolia.etherscan.io/tx/0xfa628c093e2e7cffd025b3b8e726087ad86b8ceb9116c36aaeac1fc989518b08) |
+| `7817` | `skyclaim-xchain-state-v1` | `CROSS_CHAIN_STATE_VERIFY_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-xchain-state-v1.yaml) | [`0x04447f55...`](https://sepolia.etherscan.io/tx/0x04447f55253cd0a8739b6acd2b7cd87cd0af4c129bc3f3249673b63e8f53d4bf) |
 
 ### Track 3 — Evaluation Pool Material (`3 × $200`)
 - Local repository evaluation corpus (`part2/eval/*.jsonl`): **`600` preference pairs** (explicitly labeled `provenance.source_kind: "synthetic"`, including hardened immutable batches across 7 intents uploaded live on 26 Dec with `0` `material_check` rejections: `WEATHER_FORECAST_VERIFY_GENERAL`, `CVE_LOOKUP_CVSS`, `ONCHAIN_TX_LOOKUP_GENERAL`, `CROSS_CHAIN_STATE_VERIFY_GENERAL`, `REGULATORY_FILING_MONITOR_GENERAL`, `THREAT_INTELLIGENCE_INDICATOR`, and `SSL_VERIFICATION_CERT`) plus **`15` public zero-key `truth_source` files**.
