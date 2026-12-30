@@ -24,6 +24,9 @@ const STOPWORDS = new Set([
   "main","important","representative","relevant","following","below","passage","paragraph","article","snippet",
   "sentence","text","content","document","body","verbatim","comma","separated","bullet","json","number","count",
   "example","note","summarize","summary","highlight",
+  // Days and months (rarely topical keywords)
+  "monday","tuesday","wednesday","thursday","friday","saturday","sunday",
+  "january","february","march","april","june","july","august","september","october","november","december",
 ]);
 
 // Verbs and generic discourse modifiers stripped from phrase edges (and excluded as standalone 1-word keywords)
@@ -32,27 +35,27 @@ const EDGE_WORDS = new Set([
   "able","accelerating","accelerate","accelerates","achieve","achieves","achieving","add","adds","adding",
   "affect","affects","affecting","allow","allows","allowing","analyze","analyzes","analyzing","announce","announces",
   "announced","appear","appears","appearing","apply","applies","applying","avoid","avoids","avoiding","based",
-  "became","become","becomes","becoming","begin","begins","began","better","best","big","bring","brings","bringing",
+  "became","become","becomes","becoming","begin","begins","began","better","best","big","boost","boosts","boosted","boosting","bring","brings","bringing",
   "build","builds","building","built","call","calls","called","cause","causes","causing","change","changes","changed",
-  "changing","clear","combine","combines","combined","combining","come","comes","compare","compares","compared",
+  "changing","clear","climb","climbed","climbing","combine","combines","combined","combining","come","comes","compare","compares","compared",
   "comparing","complex","connect","connects","connected","connecting","consider","considers","considered","contain",
   "contains","containing","continue","continues","continuing","convert","converts","converting","create","creates",
   "created","creating","curb","curbs","curbed","cooled","cool","deliver","delivers","delivered","delivering","depend","depends","depending","describe",
   "describes","described","design","designed","designing","detect","detects","detecting","develop","develops",
-  "developing","developed","different","drive","drives","driven","driving","easy","enable","enables","enabled",
+  "developing","developed","different","dip","dipped","dipping","drag","dragging","drive","drives","driven","driving","drop","dropped","dropping","ease","eased","easing","easy","edge","edged","edging","enable","enables","enabled",
   "enabling","ensure","ensures","ensuring","evaluate","evaluates","evaluating","exist","exists","expand","expands",
   "expanding","expect","expects","expected","explain","explains","face","faces","facing","fall","falls","falling",
-  "fast","first","focus","focuses","focused","focusing","follow","follows","followed","following","form","forms",
-  "full","generate","generates","generated","generating","good","great","grow","grows","growing","grew","grown",
-  "handle","handles","handling","help","helps","helped","helping","high","higher","highlight","highlights","hold",
+  "fast","faster","first","focus","focuses","focused","focusing","follow","follows","followed","following","form","forms",
+  "full","gain","gained","gaining","generate","generates","generated","generating","good","great","grow","grows","growing","grew","grown",
+  "handle","handles","handling","help","helps","helped","helping","high","higher","highlight","highlights","hit","hits","hitting","hold",
   "holds","improve","improves","improved","improving","include","includes","included","including","increase",
   "increases","increased","increasing","indicate","indicates","introduce","introduces","introduced","involve",
-  "involves","involved","key","known","large","larger","lead","leads","leading","led","launch","launches","launched",
-  "launching","long","look","looks","looking","low","lower","maintain","maintains","major","manage","manages",
+  "involves","involved","jump","jumped","jumping","keep","keeping","key","known","large","larger","lead","leads","leading","led","launch","launches","launched",
+  "launching","lift","lifts","lifted","lifting","long","look","looks","looking","lose","losing","lost","low","lower","maintain","maintains","major","manage","manages",
   "managing","mean","means","measure","measures","measuring","meet","meets","minor","move","moves","moving","note",
   "notes","noted","occur","occurs","offer","offers","offered","offering","open","opens","operate","operates",
   "operating","operated","perform","performs","performing","plan","plans","planned","planning","play","plays",
-  "point","points","possible","power","powered","powering","predict","predicts","predicting","prevent","prevents",
+  "point","points","possible","post","posted","posting","power","powered","powering","predict","predicts","predicting","prevent","prevents",
   "preventing","produce","produces","produced","producing","project","projected","promote","promotes","promoting",
   "propose","proposes","proposed","protect","protects","protecting","prove","proves","provide","provides","provided",
   "providing","push","pushes","pushed","pushing","raise","raises","raised","raising","reach","reaches","reached",
@@ -60,13 +63,13 @@ const EDGE_WORDS = new Set([
   "remains","remaining","replace","replaces","report","reports","reported","reporting","represent","represents",
   "require","requires","required","requiring","reshape","reshapes","reshaped","reshaping","result","results",
   "resulted","resulting","reveal","reveals","revealed","revealing","rise","rises","rising","rose","run","runs","running",
-  "second","seek","seeking","seen","send","sends","sensitive","serve","serves","set","setting","share","shares","shift","shifts",
-  "shifted","shifting","short","show","shows","showing","shown","simple","small","solve","solves","solved","solving",
-  "spark","sparked","start","starts","started","starting","state","states","stated","stating","stay","stays","stop",
-  "stops","store","stores","strong","suggest","suggests","support","supports","supported","supporting","target",
+  "second","seek","seeking","seen","send","sends","sending","sensitive","serve","serves","set","setting","share","shares","shift","shifts",
+  "shifted","shifting","short","show","shows","showing","shown","simple","slide","sliding","slip","slipped","slipping","small","soar","soared","soaring","solve","solves","solved","solving",
+  "spark","sparked","start","starts","started","starting","state","states","stated","stating","stay","stays","steady","stop",
+  "stops","store","stores","strong","suggest","suggests","support","supports","supported","supporting","surge","surged","surging","target",
   "targets","targeted","targeting","tell","tells","total","track","tracks","tracking","train","trained","training","transform","transforms",
-  "transformed","transforming","true","try","trying","turn","turns","turned","turning","update","updates","updated",
-  "updating","various","verify","verifies","verified","verifying","weak","wide","work","works","working","write","writes","writing","written",
+  "transformed","transforming","trim","trimmed","trimming","true","try","trying","turn","turns","turned","turning","update","updates","updated",
+  "updating","various","verify","verifies","verified","verifying","weak","weigh","weighs","weighing","wide","work","works","working","write","writes","writing","written",
 ]);
 
 function stripPromptWrapper(raw: string): { body: string; inferredLimit: number | null } {
@@ -273,23 +276,41 @@ function extractKeywords(rawInput: string, explicitLimit: number | null) {
   );
 
   // Greedy selection avoiding overlapping phrases and redundant single-word subsets of chosen phrases.
-  const selected: Candidate[] = [];
-  for (const cand of sorted) {
-    if (selected.length >= limit) break;
-    const candEnd = cand.firstAt + cand.surface.length;
-    const coveredCount = !cand.isPhrase
-      ? selected.reduce((sum, s) => sum + (s.key.split(" ").includes(cand.key) ? s.freq : 0), 0)
-      : 0;
-    const isRedundant = selected.some((s) => {
-      if (s.key === cand.key) return true;
-      if (!cand.isPhrase && coveredCount >= cand.freq) return true;
-      if (cand.isPhrase && s.wordCount > cand.wordCount && s.key.includes(cand.key) && cand.freq <= s.freq) return true;
-      if (cand.wordCount > s.wordCount && s.isPhrase && cand.key.includes(s.key) && cand.freq <= s.freq) return true;
-      if (cand.isPhrase && s.isPhrase && cand.freq === 1 && s.firstAt < candEnd && cand.firstAt < s.firstAt + s.surface.length) return true;
-      return false;
-    });
-    if (isRedundant) continue;
-    selected.push(cand);
+  const pickNonRedundant = (pool: Candidate[], initial: Candidate[]) => {
+    const out = [...initial];
+    for (const cand of pool) {
+      if (out.length >= limit) break;
+      const candEnd = cand.firstAt + cand.surface.length;
+      const coveredCount = !cand.isPhrase
+        ? out.reduce((sum, s) => sum + (s.key.split(" ").includes(cand.key) ? s.freq : 0), 0)
+        : 0;
+      const isRedundant = out.some((s) => {
+        if (s.key === cand.key) return true;
+        if (!cand.isPhrase && coveredCount >= cand.freq) return true;
+        if (cand.isPhrase && s.wordCount > cand.wordCount && s.key.includes(cand.key) && cand.freq <= s.freq) return true;
+        if (cand.wordCount > s.wordCount && s.isPhrase && cand.key.includes(s.key) && cand.freq <= s.freq) return true;
+        if (cand.isPhrase && s.isPhrase && cand.freq === 1 && s.firstAt < candEnd && cand.firstAt < s.firstAt + s.surface.length) return true;
+        return false;
+      });
+      if (isRedundant) continue;
+      out.push(cand);
+    }
+    return out;
+  };
+
+  let selected = pickNonRedundant(sorted, []);
+
+  // Second pass: drop any unigram picked BEFORE phrases that now fully cover its occurrences, then backfill.
+  const pruned = selected.filter((cand) => {
+    if (cand.isPhrase) return true;
+    const coveredByPhrases = selected.reduce(
+      (sum, s) => sum + (s.isPhrase && s.key.split(" ").includes(cand.key) ? s.freq : 0),
+      0
+    );
+    return coveredByPhrases < cand.freq;
+  });
+  if (pruned.length < selected.length) {
+    selected = pickNonRedundant(sorted, pruned);
   }
 
   if (selected.length < limit) {
