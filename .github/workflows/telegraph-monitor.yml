@@ -1,0 +1,67 @@
+name: Telegraph Status Monitor
+
+on:
+  schedule:
+    - cron: '0 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check Track 2 adapters, InstaBox health, and Miner #6764
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.request
+
+          summary = ["## Telegraph Season II Part 2 — Live Monitor", ""]
+          failed = False
+
+          # 1. Track 2 Adapters (#2471-#2474)
+          summary += ["### Track 2 Adapters (`#2471`–`#2474`)", "| Reg ID | Intent | Status | Stage | Champion | Score | Updated | Note |", "|---:|---|---|---|---|---|---|---|"]
+          for wid in (2471, 2472, 2473, 2474):
+              try:
+                  with urllib.request.urlopen(f"https://devnode.telegraphprotocol.com/api/wasm/{wid}", timeout=15) as r:
+                      w = json.loads(r.read())["wasm"]
+                  note = (w.get("rejection_reason") or (w.get("eval") or {}).get("reason") or "")[:140]
+                  summary.append(
+                      f"| `{wid}` | `{w.get('intent_id')}` | `{w.get('activation_status')}` | `{w.get('stage')}` | `{w.get('is_champion')}` | `{w.get('eval_score')}` | `{w.get('updated_at')}` | {note} |"
+                  )
+              except Exception as e:
+                  summary.append(f"| `{wid}` | `?` | `ERR` | `-` | `-` | `-` | `-` | {e} |")
+
+          # 2. InstaBox multiexec healthz
+          summary += ["", "### InstaBox `multiexec` Health"]
+          try:
+              with urllib.request.urlopen("https://8080-agrlm2lwzgbjvr4obpcc6gidkq.instabox.tech/healthz", timeout=15) as r:
+                  h = json.loads(r.read())
+              ok = bool(h.get("ok"))
+              summary.append(f"- **OK:** `{ok}` | **mode:** `{h.get('mode')}` | **lanes:** `{h.get('lanes')}` | **batch:** `{h.get('batch')}` | **lazy_swap:** `{h.get('lazy_swap')}`")
+              summary.append(f"- **routes:** `{', '.join(h.get('routes', []))}`")
+              if not ok:
+                  failed = True
+          except Exception as e:
+              summary.append(f"- **DOWN / UNREACHABLE:** `{e}`")
+              failed = True
+
+          # 3. Miner #6764 validation status
+          summary += ["", "### Miner `#6764` (`AIR_QUALITY_INDEX_GENERAL` / `STORM_ALERT_GENERAL`)"]
+          try:
+              with urllib.request.urlopen("https://devnode.telegraphprotocol.com/api/miners/6764", timeout=15) as r:
+                  m = json.loads(r.read())["miner"]
+              for v in m.get("validation", []):
+                  summary.append(f"- `{v.get('intent_id')}`: `{v.get('state')}` ({v.get('passed')}/{v.get('graded')}, routable=`{v.get('routable')}`, decided=`{v.get('decided_at')}`)")
+          except Exception as e:
+              summary.append(f"- ERR: `{e}`")
+
+          text = "\n".join(summary) + "\n"
+          print(text)
+          if "GITHUB_STEP_SUMMARY" in os.environ:
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                  f.write(text)
+          sys.exit(1 if failed else 0)
+          PY
