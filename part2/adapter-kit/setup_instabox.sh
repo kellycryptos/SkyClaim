@@ -53,7 +53,7 @@ fi
 mkdir -p /opt/telegraph/adapters
 # Fetch any locally uploaded or repo-tracked winning adapters into /opt/telegraph/adapters
 BRANCH_RAW="${ADAPTERS_RAW_BASE:-https://raw.githubusercontent.com/kellycryptos/SkyClaim/main/part2/adapters-live}"
-for fam in CODE_GENERATION URL_SCAN VULNERABILITY_TRIAGE PLAGIARISM_DETECTION TRAVEL_DISRUPTION ENTITY_EXTRACTION CONTRACT_OBLIGATION_AUDIT; do
+for fam in CODE_GENERATION URL_SCAN VULNERABILITY_TRIAGE PLAGIARISM_DETECTION AIR_QUALITY_INDEX SECURITY_REVIEW TRAVEL_DISRUPTION ENTITY_EXTRACTION CONTRACT_OBLIGATION_AUDIT; do
   if curl -fsSL -o "/opt/telegraph/adapters/${fam}.safetensors.tmp" "${BRANCH_RAW}/${fam}.safetensors"; then
     mv "/opt/telegraph/adapters/${fam}.safetensors.tmp" "/opt/telegraph/adapters/${fam}.safetensors"
     echo "[setup] loaded ${fam}.safetensors"

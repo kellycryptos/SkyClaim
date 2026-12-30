@@ -48,6 +48,8 @@ var routeTable = []struct {
 	{"/urlscan", "URL_SCAN"},
 	{"/vulntriage", "VULNERABILITY_TRIAGE"},
 	{"/plagiarism", "PLAGIARISM_DETECTION"},
+	{"/airquality", "AIR_QUALITY_INDEX"},
+	{"/secreview", "SECURITY_REVIEW"},
 }
 
 type tokensItem struct {
