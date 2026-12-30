@@ -89,7 +89,20 @@ export function BoardingPassCard({
 
   const explorerUrl = claim.receipt?.explorerUrl || claim.receipt?.basescanUrl;
   const isLive = claim.badge === "LIVE" && Boolean(claim.receipt?.txHash);
+  const isBlockedPrePayment =
+    !claim.receipt &&
+    claim.totalCostUsd === 0 &&
+    claim.verdict === "INSUFFICIENT_EVIDENCE" &&
+    Boolean(claim.badgeNote?.toLowerCase().includes("blocked before payment"));
   const isSimulated = claim.badge === "SIMULATED";
+
+  const formatMinerLabel = (name?: string, id?: string) => {
+    const cleanName = (name || "SkyClaim FAA NAS & METAR Signal").trim();
+    const cleanId = (id || "").trim();
+    if (!cleanId) return cleanName;
+    if (cleanName.includes(cleanId)) return cleanName;
+    return `${cleanName} (${cleanId})`;
+  };
 
   const copyPayload = () => {
     if (!claim.receipt) return;
@@ -109,32 +122,36 @@ export function BoardingPassCard({
         className="relative w-full rounded-3xl bg-[#0A0F1F] border border-white/[0.12] shadow-2xl overflow-hidden"
       >
         {/* Top Boarding Pass Header Bar */}
-        <div className="flex items-center justify-between px-6 py-3.5 border-b border-white/[0.08] bg-white/[0.02]">
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-mono font-bold tracking-widest uppercase text-cyan-400 flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-3.5 border-b border-white/[0.08] bg-white/[0.02]">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="text-xs font-mono font-bold tracking-widest uppercase text-cyan-400 flex items-center gap-2 whitespace-nowrap">
               <span className="h-2 w-2 rounded-full bg-cyan-400" />
               SKYCLAIM BOARDING PASS
             </span>
-            <span className="text-[11px] font-mono text-slate-500 hidden sm:inline">
+            <span className="text-[11px] font-mono text-slate-500 hidden sm:inline whitespace-nowrap">
               PASSENGER DISRUPTION EVIDENCE
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="text-[11px] font-mono text-slate-400">
+          <div className="flex items-center gap-3 shrink-0">
+            <span className="text-[11px] font-mono text-slate-400 whitespace-nowrap">
               {claim.flight.flightDate || "22 NOV 2026"}
             </span>
             {isLive ? (
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#34D399]/15 text-[#34D399] border border-[#34D399]/30 flex items-center gap-1.5">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#34D399]/15 text-[#34D399] border border-[#34D399]/30 flex items-center gap-1.5 whitespace-nowrap">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#34D399] animate-pulse" />
                 LIVE
               </span>
+            ) : isBlockedPrePayment ? (
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 whitespace-nowrap">
+                BLOCKED ($0)
+              </span>
             ) : isSimulated ? (
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 whitespace-nowrap">
                 SIMULATED
               </span>
             ) : (
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-white/[0.06] text-slate-400 border border-white/[0.1]">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-white/[0.06] text-slate-400 border border-white/[0.1] whitespace-nowrap">
                 FIXTURE
               </span>
             )}
@@ -174,7 +191,7 @@ export function BoardingPassCard({
                   </span>
                 </div>
                 <div className="text-[10px] font-mono text-slate-500 mt-1">
-                  {(claim.flight.distanceKm || 5550).toLocaleString()} KM
+                  {isAirportCheck ? "AIRSPACE ONLY" : `${(claim.flight.distanceKm || 0).toLocaleString()} KM`}
                 </div>
               </div>
 
@@ -234,10 +251,11 @@ export function BoardingPassCard({
                       : "text-[#FBBF24]"
                   }`}
                 >
-                  +{Math.floor((claim.flight.arrivalDelayMinutes || 222) / 60)}h{" "}
-                  {((claim.flight.arrivalDelayMinutes || 222) % 60)
-                    .toString()
-                    .padStart(2, "0")}m
+                  {isAirportCheck
+                    ? "N/A"
+                    : `+${Math.floor((claim.flight.arrivalDelayMinutes || 0) / 60)}h ${((claim.flight.arrivalDelayMinutes || 0) % 60)
+                        .toString()
+                        .padStart(2, "0")}m`}
                 </p>
               </div>
             </div>
@@ -363,6 +381,10 @@ export function BoardingPassCard({
                 <span className="h-1.5 w-1.5 rounded-full bg-[#34D399] animate-pulse" />
                 LIVE ON-CHAIN
               </span>
+            ) : isBlockedPrePayment ? (
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                PRE-PAYMENT GUARD
+              </span>
             ) : isSimulated ? (
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/20">
                 SIMULATED SANDBOX
@@ -396,8 +418,8 @@ export function BoardingPassCard({
 
           <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.04]">
             <span className="text-[10px] text-slate-500 uppercase block">Miner ID</span>
-            <span className="text-white font-medium truncate block mt-0.5">
-              {claim.receipt ? `${claim.receipt.minerName} (${claim.receipt.minerId})` : "PREFLIGHT (20260828)"}
+            <span className="text-white font-medium truncate block mt-0.5" title={claim.receipt ? formatMinerLabel(claim.receipt.minerName, claim.receipt.minerId) : "SkyClaim FAA NAS & METAR Signal (6772)"}>
+              {claim.receipt ? formatMinerLabel(claim.receipt.minerName, claim.receipt.minerId) : "SkyClaim (6772)"}
             </span>
           </div>
 
@@ -468,13 +490,17 @@ export function BoardingPassCard({
             <div className="rounded-xl bg-[#070B14] border border-white/[0.06] p-3.5 space-y-1">
               <div className="text-[10px] text-cyan-400 font-semibold">
                 {claim.receipt
-                  ? `Purchased from Telegraph (${claim.receipt.minerName} ${claim.receipt.minerId})`
+                  ? `Purchased from Telegraph (${formatMinerLabel(claim.receipt.minerName, claim.receipt.minerId)})`
+                  : claim.verdict === "INELIGIBLE"
+                  ? "Telemetry Bypassed ($0.00 spent)"
                   : claim.badge === "FIXTURE"
                   ? "Benchmark Fixture Telemetry ($0.00 spent)"
                   : "Telegraph Guard / Simulated ($0.00 spent)"}
               </div>
               <div className="text-slate-200 leading-relaxed break-words">
-                {getExactMinerReturnedText(claim.receipt, claim.weather?.departureWeather)}
+                {!claim.receipt && claim.verdict === "INELIGIBLE"
+                  ? "Not queried — eligibility excluded before paid telemetry lookup."
+                  : getExactMinerReturnedText(claim.receipt, claim.weather?.departureWeather)}
               </div>
             </div>
 
@@ -571,7 +597,7 @@ export function BoardingPassCard({
             <div className="rounded-xl bg-[#070B14] border border-white/[0.06] p-3.5 space-y-1">
               <div className="text-[10px] text-cyan-400 font-semibold">
                 {claim.receipt
-                  ? `Purchased from Telegraph (${claim.receipt.minerName} ${claim.receipt.minerId})`
+                  ? `Purchased from Telegraph (${formatMinerLabel(claim.receipt.minerName, claim.receipt.minerId)})`
                   : "Purchased from Telegraph (None — blocked before payment)"}
               </div>
               <div className="text-slate-200 leading-relaxed">
@@ -665,7 +691,10 @@ export function BoardingPassCard({
                 )}
               </p>
               <div className="pt-2 text-xs text-slate-400 font-sans border-t border-white/[0.06]">
-                <strong className="text-slate-200">What would change the verdict:</strong> If the aircraft was operated by European metal (e.g. Air France) or departed from a European airport (e.g. CDG → JFK), the statutory 3-hour delay would entitle passengers to €600 compensation.
+                <strong className="text-slate-200">What would change the verdict:</strong>{" "}
+                {claim.flight.arrivalDelayMinutes < 180 && claim.flight.isOperatingCarrierEUUK
+                  ? "An arrival delay of 3 hours (180 min) or more at the final destination would trigger EU261 / UK261 eligibility screening."
+                  : "If the aircraft was operated by European metal (e.g. Air France) or departed from a European airport (e.g. CDG → JFK), a 3-hour arrival delay would entitle passengers to €600 compensation."}
               </div>
             </div>
           </div>

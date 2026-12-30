@@ -28,6 +28,34 @@ import {
   RefreshCw,
 } from "lucide-react";
 
+function formatVerdictLabel(verdict: string): string {
+  switch (verdict) {
+    case "SETTLEMENT_AUTHORIZED":
+      return "Authorized";
+    case "FAIL_CLOSED_SANCTIONS":
+      return "Halted · Sanctions";
+    case "FAIL_CLOSED_RESERVE_DISCREPANCY":
+      return "Halted · Reserve Gap";
+    default:
+      return verdict.replace(/_/g, " ");
+  }
+}
+
+function formatStatusLabel(status: string): string {
+  switch (status) {
+    case "CONFIRMED_MATCH":
+      return "Match Confirmed";
+    case "DISCREPANCY_FLAGGED":
+      return "Discrepancy";
+    case "FULLY_BACKED":
+      return "Fully Backed";
+    case "DEFICIT_ALERT":
+      return "Reserve Deficit";
+    default:
+      return status.replace(/_/g, " ");
+  }
+}
+
 export function SolanaInstitutionalView() {
   const [selectedPresetId, setSelectedPresetId] = useState<string>("SETTLE-USD-250K");
   const [result, setResult] = useState<InstitutionalSettlementResult | null>(null);
@@ -171,7 +199,7 @@ export function SolanaInstitutionalView() {
                 )}
               </div>
               <div className="space-y-1">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={`text-[10px] font-mono px-2 py-0.5 rounded-full font-bold uppercase ${
                       result.circuitBreakerEngaged
@@ -179,10 +207,10 @@ export function SolanaInstitutionalView() {
                         : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
                     }`}
                   >
-                    {result.verdict}
+                    {formatVerdictLabel(result.verdict)}
                   </span>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#111827] text-slate-300 border border-[#1E293B]">
-                    Badge: {result.badge}
+                    {result.badge}
                   </span>
                 </div>
                 <h2 className="text-lg sm:text-xl font-bold tracking-tight text-white">
@@ -278,7 +306,7 @@ export function SolanaInstitutionalView() {
                   </h3>
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/10 text-blue-400">
-                  {result.secondaryCheck.status}
+                  {formatStatusLabel(result.secondaryCheck.status)}
                 </span>
               </div>
 
@@ -315,7 +343,7 @@ export function SolanaInstitutionalView() {
                           : "text-amber-400"
                       }`}
                     >
-                      {result.rwaProfile.attestationStatus}
+                      {formatStatusLabel(result.rwaProfile.attestationStatus)}
                     </span>
                   </div>
                 </div>

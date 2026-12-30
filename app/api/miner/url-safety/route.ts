@@ -101,6 +101,20 @@ async function scanUrl(rawUrl: string) {
     riskScore += 35;
     reasons.push("Raw IPv4 host instead of registered domain");
   }
+  const isInternalHost =
+    host === "localhost" ||
+    host === "::1" ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    /^127\./.test(host) ||
+    /^10\./.test(host) ||
+    /^192\.168\./.test(host) ||
+    /^169\.254\./.test(host) ||
+    /^172\.(1[6-9]|2\d|3[0-1])\./.test(host);
+  if (isInternalHost) {
+    riskScore += 40;
+    reasons.push("Loopback, private, or link-local internal host (non-public address)");
+  }
   if (host.includes("xn--")) {
     riskScore += 25;
     reasons.push("Punycode/IDN domain (homoglyph risk)");

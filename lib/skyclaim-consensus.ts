@@ -26,11 +26,57 @@ export const SKYCLAIM_CONFIG = {
   solscan: "https://solscan.io",
   supportedIntents: ["TRAVEL_DISRUPTION_GENERAL", "TRAVEL_TRANSIT_LOCK_GENERAL", "STORM_ALERT_GENERAL"],
   activeMiners: [
-    { id: "302", name: "ChainSight — Universal Intelligence & Data Oracle", rank: 1 },
+    { id: "6772", name: "SkyClaim FAA NAS & METAR Signal", rank: 1 },
     { id: "20260828", name: "PREFLIGHT Infrastructure Signals", rank: 2 },
-    { id: "9002", name: "TxLens (Transaction & Flight Intelligence Router)", rank: 3 },
+    { id: "302", name: "ChainSight — Universal Intelligence & Data Oracle", rank: 3 },
+    { id: "9002", name: "TxLens (Transaction & Flight Intelligence Router)", rank: 4 },
   ],
 };
+
+const KNOWN_FLIGHT_ROUTES: Record<string, { dep: string; arr: string; distanceKm: number; schedDep: string; schedArr: string; schedArrHourUtc: number; schedArrMinUtc: number }> = {
+  BA178: { dep: "JFK", arr: "LHR", distanceKm: 5550, schedDep: "18:00 EST", schedArr: "06:15 UTC", schedArrHourUtc: 6, schedArrMinUtc: 15 },
+  BA112: { dep: "JFK", arr: "LHR", distanceKm: 5550, schedDep: "18:30 EST", schedArr: "06:30 UTC", schedArrHourUtc: 6, schedArrMinUtc: 30 },
+  BA117: { dep: "LHR", arr: "JFK", distanceKm: 5550, schedDep: "08:25 GMT", schedArr: "16:25 UTC", schedArrHourUtc: 16, schedArrMinUtc: 25 },
+  DL401: { dep: "JFK", arr: "CDG", distanceKm: 5835, schedDep: "19:15 EST", schedArr: "08:30 CET", schedArrHourUtc: 7, schedArrMinUtc: 30 },
+  DL404: { dep: "ATL", arr: "JFK", distanceKm: 1225, schedDep: "12:00 EST", schedArr: "19:20 UTC", schedArrHourUtc: 19, schedArrMinUtc: 20 },
+  AF006: { dep: "CDG", arr: "JFK", distanceKm: 5835, schedDep: "14:00 CET", schedArr: "21:30 UTC", schedArrHourUtc: 21, schedArrMinUtc: 30 },
+  AF007: { dep: "JFK", arr: "CDG", distanceKm: 5835, schedDep: "19:00 EST", schedArr: "07:20 UTC", schedArrHourUtc: 7, schedArrMinUtc: 20 },
+  AF112: { dep: "ORD", arr: "CDG", distanceKm: 6670, schedDep: "17:15 CST", schedArr: "07:00 UTC", schedArrHourUtc: 7, schedArrMinUtc: 0 },
+  LH401: { dep: "JFK", arr: "FRA", distanceKm: 6200, schedDep: "16:00 EST", schedArr: "04:40 UTC", schedArrHourUtc: 4, schedArrMinUtc: 40 },
+  KL642: { dep: "JFK", arr: "AMS", distanceKm: 5860, schedDep: "17:30 EST", schedArr: "05:50 UTC", schedArrHourUtc: 5, schedArrMinUtc: 50 },
+  UA900: { dep: "SFO", arr: "LHR", distanceKm: 8620, schedDep: "13:05 PST", schedArr: "07:25 UTC", schedArrHourUtc: 7, schedArrMinUtc: 25 },
+  AA100: { dep: "JFK", arr: "LHR", distanceKm: 5550, schedDep: "18:10 EST", schedArr: "06:20 UTC", schedArrHourUtc: 6, schedArrMinUtc: 20 },
+};
+
+const AIRPORT_DEP_TIMEZONE: Record<string, string> = {
+  JFK: "EST", EWR: "EST", LGA: "EST", BOS: "EST", IAD: "EST", DCA: "EST", MIA: "EST", ATL: "EST", PHL: "EST", CLT: "EST",
+  ORD: "CST", MDW: "CST", DFW: "CST", IAH: "CST", MSP: "CST", AUS: "CST",
+  DEN: "MST", PHX: "MST", SLC: "MST",
+  LAX: "PST", SFO: "PST", SEA: "PST", SAN: "PST", PDX: "PST", LAS: "PST",
+  LHR: "GMT", LGW: "GMT", MAN: "GMT", EDI: "GMT", DUB: "GMT",
+  CDG: "CET", ORY: "CET", FRA: "CET", MUC: "CET", AMS: "CET", MAD: "CET", FCO: "CET", ZRH: "CET",
+};
+
+const CORRIDOR_DISTANCE_KM: Record<string, number> = {
+  "JFK-LHR": 5550, "LHR-JFK": 5550,
+  "JFK-CDG": 5835, "CDG-JFK": 5835,
+  "ORD-CDG": 6670, "CDG-ORD": 6670,
+  "ORD-LHR": 6355, "LHR-ORD": 6355,
+  "JFK-FRA": 6200, "FRA-JFK": 6200,
+  "JFK-AMS": 5860, "AMS-JFK": 5860,
+  "BOS-LHR": 5255, "LHR-BOS": 5255,
+  "BOS-CDG": 5540, "CDG-BOS": 5540,
+  "SFO-LHR": 8620, "LHR-SFO": 8620,
+  "LAX-LHR": 8780, "LHR-LAX": 8780,
+  "ATL-JFK": 1225, "JFK-ATL": 1225,
+};
+
+function formatUtcAfterDelay(baseHourUtc: number, baseMinUtc: number, delayMinutes: number): string {
+  const total = ((baseHourUtc * 60 + baseMinUtc + Math.round(delayMinutes)) % 1440 + 1440) % 1440;
+  const h = Math.floor(total / 60).toString().padStart(2, "0");
+  const m = (total % 60).toString().padStart(2, "0");
+  return `${h}:${m} UTC`;
+}
 
 const ICAO_MAP: Record<string, string> = {
   JFK: "KJFK",
@@ -433,16 +479,30 @@ export function isMetarNormalVfr(secondary: SecondaryCrossCheck): boolean {
   return true;
 }
 
-export function normalizeDirectPreflightResponse(raw: any, depClean: string, txHash: string): any {
+export function normalizeDirectPreflightResponse(
+  raw: any,
+  depClean: string,
+  txHash: string,
+  minerMeta: { minerId: string; minerName: string; sourceTag?: string } = {
+    minerId: "20260828",
+    minerName: "PREFLIGHT Infrastructure Signals",
+    sourceTag: "a1-preflight",
+  }
+): any {
   if (raw?.result) return raw;
+  const rawSources = Array.isArray(raw?.sources)
+    ? raw.sources.map((s: any) => (typeof s === "string" ? { miner: minerMeta.sourceTag || minerMeta.minerName, source: s } : s))
+    : raw?.source
+    ? [{ miner: minerMeta.sourceTag || minerMeta.minerName, source: raw.source }]
+    : [];
   return {
-    miner_id: "20260828",
-    miner_name: "PREFLIGHT Infrastructure Signals",
+    miner_id: minerMeta.minerId,
+    miner_name: minerMeta.minerName,
     intent: "TRAVEL_DISRUPTION_GENERAL",
     cost_usd: 0.01,
     timestamp: raw?.checked_at || new Date().toISOString(),
     signal_hash: raw?.signal_hash || txHash,
-    sources: raw?.source ? [{ miner: "a1-preflight", source: raw.source }] : [],
+    sources: rawSources,
     result: {
       route_or_flight: raw?.route_or_flight || depClean,
       disrupted: raw?.disrupted,
@@ -450,7 +510,7 @@ export function normalizeDirectPreflightResponse(raw: any, depClean: string, txH
       delay_minutes: raw?.delay_minutes ?? 0,
       reason: raw?.reason,
       verdict: raw?.verdict,
-      source: raw?.source,
+      source: raw?.source || (Array.isArray(raw?.sources) ? raw.sources.join(", ") : undefined),
     },
     raw_direct_response: raw,
   };
@@ -712,6 +772,7 @@ export async function queryLiveTelegraphWeather(
     };
   }
 
+  const skyClaimMinerUrl = `${SKYCLAIM_CONFIG.nodeUrl}/miner-dispatcher/v1/6772/disruption?route_or_flight=${encodeURIComponent(depClean)}`;
   const preflightUrl = `${SKYCLAIM_CONFIG.nodeUrl}/miner-dispatcher/v1/20260828/travel-disruption?query=${encodeURIComponent(
     `Is ${depClean} disrupted right now?`
   )}&route_or_flight=${encodeURIComponent(depClean)}`;
@@ -724,27 +785,40 @@ export async function queryLiveTelegraphWeather(
         const { createSolanaPaymentFetch, extractSolanaTxSignature } = await import("./solana-x402");
         const paymentFetch = await createSolanaPaymentFetch();
 
-        // Primary: direct PREFLIGHT (20260828) FAA NAS endpoint ($0.01)
-        try {
-          const directRes = await paymentFetch(preflightUrl, {
-            method: "GET",
-            signal: AbortSignal.timeout(20000),
-          });
-          if (directRes.ok) {
-            const raw = await directRes.json();
-            const paymentResponseHdr = directRes.headers.get("payment-response");
-            const sig = paymentResponseHdr ? extractSolanaTxSignature(paymentResponseHdr) : undefined;
-            const txHash = sig || raw?.signal_hash || "0x...";
-            const normalized = normalizeDirectPreflightResponse(raw, depClean, txHash);
-            const secondary = await secondaryCrossCheckPromise;
-            return buildLiveTelegraphResultFromNodePayload("solana", normalized, depClean, arrClean, secondary, {
-              txHash,
-              signalHash: normalized.signal_hash || txHash,
-              solanaSignature: sig,
+        // Primary: SkyClaim's own active Telegraph miner #6772 (skyclaim-faa-metar-v1)
+        const directTargets = [
+          {
+            url: skyClaimMinerUrl,
+            meta: { minerId: "6772", minerName: "SkyClaim FAA NAS & METAR Signal", sourceTag: "skyclaim-faa-metar-v1" },
+          },
+          {
+            url: preflightUrl,
+            meta: { minerId: "20260828", minerName: "PREFLIGHT Infrastructure Signals", sourceTag: "a1-preflight" },
+          },
+        ];
+
+        for (const target of directTargets) {
+          try {
+            const directRes = await paymentFetch(target.url, {
+              method: "GET",
+              signal: AbortSignal.timeout(20000),
             });
+            if (directRes.ok) {
+              const raw = await directRes.json();
+              const paymentResponseHdr = directRes.headers.get("payment-response");
+              const sig = paymentResponseHdr ? extractSolanaTxSignature(paymentResponseHdr) : undefined;
+              const txHash = sig || raw?.signal_hash || "0x...";
+              const normalized = normalizeDirectPreflightResponse(raw, depClean, txHash, target.meta);
+              const secondary = await secondaryCrossCheckPromise;
+              return buildLiveTelegraphResultFromNodePayload("solana", normalized, depClean, arrClean, secondary, {
+                txHash,
+                signalHash: normalized.signal_hash || txHash,
+                solanaSignature: sig,
+              });
+            }
+          } catch (directErr: any) {
+            console.warn(`Solana direct miner #${target.meta.minerId} notice:`, directErr?.message);
           }
-        } catch (directErr: any) {
-          console.warn("Solana direct PREFLIGHT notice, falling back to /engine/v1/ask:", directErr?.message);
         }
 
         // Fallback: /engine/v1/ask
@@ -787,42 +861,55 @@ export async function queryLiveTelegraphWeather(
       const { decodeChallenge, signPayment } = await import("./x402");
       const wallet = new ethers.Wallet(privateKey.startsWith("0x") ? privateKey : "0x" + privateKey);
 
-      // Primary: direct PREFLIGHT (20260828) FAA NAS endpoint ($0.01)
-      try {
-        const directProbe = await fetch(preflightUrl, { signal: AbortSignal.timeout(12000) });
-        if (directProbe.status === 402) {
-          const chHdr = directProbe.headers.get("Payment-Required");
-          if (chHdr) {
-            const challenge = decodeChallenge(chHdr);
-            const signed = await signPayment(challenge, wallet, SKYCLAIM_CONFIG.chainId);
-            const directPaid = await fetch(preflightUrl, {
-              headers: { "Payment-Signature": signed.header },
-              signal: AbortSignal.timeout(20000),
-            });
-            if (directPaid.ok) {
-              const raw = await directPaid.json();
-              let txHash = raw?.signal_hash || "0x...";
-              const paymentResponseHdr = directPaid.headers.get("payment-response");
-              if (paymentResponseHdr) {
-                try {
-                  const decoded = JSON.parse(Buffer.from(paymentResponseHdr, "base64").toString("utf-8"));
-                  if (decoded.transaction && typeof decoded.transaction === "string" && decoded.transaction.startsWith("0x")) {
-                    txHash = decoded.transaction;
-                  }
-                } catch {}
-              }
-              const normalized = normalizeDirectPreflightResponse(raw, depClean, txHash);
-              const secondary = await secondaryCrossCheckPromise;
-              return buildLiveTelegraphResultFromNodePayload("base", normalized, depClean, arrClean, secondary, {
-                txHash,
-                signalHash: normalized.signal_hash || txHash,
-                payerAddress: wallet.address,
+      // Primary: SkyClaim's own active Telegraph miner #6772 (skyclaim-faa-metar-v1), fallback to PREFLIGHT (20260828)
+      const directTargets = [
+        {
+          url: skyClaimMinerUrl,
+          meta: { minerId: "6772", minerName: "SkyClaim FAA NAS & METAR Signal", sourceTag: "skyclaim-faa-metar-v1" },
+        },
+        {
+          url: preflightUrl,
+          meta: { minerId: "20260828", minerName: "PREFLIGHT Infrastructure Signals", sourceTag: "a1-preflight" },
+        },
+      ];
+
+      for (const target of directTargets) {
+        try {
+          const directProbe = await fetch(target.url, { signal: AbortSignal.timeout(12000) });
+          if (directProbe.status === 402) {
+            const chHdr = directProbe.headers.get("Payment-Required");
+            if (chHdr) {
+              const challenge = decodeChallenge(chHdr);
+              const signed = await signPayment(challenge, wallet, SKYCLAIM_CONFIG.chainId);
+              const directPaid = await fetch(target.url, {
+                headers: { "Payment-Signature": signed.header },
+                signal: AbortSignal.timeout(20000),
               });
+              if (directPaid.ok) {
+                const raw = await directPaid.json();
+                let txHash = raw?.signal_hash || "0x...";
+                const paymentResponseHdr = directPaid.headers.get("payment-response");
+                if (paymentResponseHdr) {
+                  try {
+                    const decoded = JSON.parse(Buffer.from(paymentResponseHdr, "base64").toString("utf-8"));
+                    if (decoded.transaction && typeof decoded.transaction === "string" && decoded.transaction.startsWith("0x")) {
+                      txHash = decoded.transaction;
+                    }
+                  } catch {}
+                }
+                const normalized = normalizeDirectPreflightResponse(raw, depClean, txHash, target.meta);
+                const secondary = await secondaryCrossCheckPromise;
+                return buildLiveTelegraphResultFromNodePayload("base", normalized, depClean, arrClean, secondary, {
+                  txHash,
+                  signalHash: normalized.signal_hash || txHash,
+                  payerAddress: wallet.address,
+                });
+              }
             }
           }
+        } catch (directErr: any) {
+          console.warn(`Base direct miner #${target.meta.minerId} notice:`, directErr?.message);
         }
-      } catch (directErr: any) {
-        console.warn("Base direct PREFLIGHT notice, falling back to /engine/v1/ask:", directErr?.message);
       }
 
       // Fallback: /engine/v1/ask
@@ -1053,10 +1140,10 @@ export async function verifyFlightDisruption(
   const startTime = Date.now();
   const clean = queryInput.trim().toUpperCase();
 
-  // If forceLive is true OR date is today, do NOT use static fixture presets, execute live query!
+  // If forceLive is true OR (date is today AND not forceDemo), do NOT use static fixture presets!
   const todayStr = new Date().toISOString().split("T")[0];
   const isToday = flightDate === todayStr;
-  const preset = (!forceLive && !isToday) ? SKYCLAIM_PRESETS.find(
+  const preset = (!forceLive && (!isToday || forceDemo)) ? SKYCLAIM_PRESETS.find(
     (p) =>
       p.flightNumber.toUpperCase() === clean ||
       p.id.toLowerCase() === clean.toLowerCase() ||
@@ -1091,6 +1178,7 @@ export async function verifyFlightDisruption(
       clean !== "ABSTAIN" &&
       clean !== "INCONCLUSIVE";
 
+    const knownFlight = KNOWN_FLIGHT_ROUTES[clean.replace(/\s+/g, "")];
     if (isAirportCheck) {
       airport = clean;
       destAirport = clean === "LHR" || clean === "EGLL" ? "JFK" : "LHR";
@@ -1098,6 +1186,10 @@ export async function verifyFlightDisruption(
     } else if (clean === "DISCREPANCY" || clean === "ABSTAIN" || clean === "INCONCLUSIVE") {
       airport = clean;
       caseTitle = `TEST VECTOR: ${clean}`;
+    } else if (knownFlight) {
+      airport = knownFlight.dep;
+      destAirport = knownFlight.arr;
+      caseTitle = `FLIGHT LOOKUP: ${clean} (${airport} → ${destAirport})`;
     } else if (clean.includes("-")) {
       const parts = clean.split("-");
       airport = parts[0].trim();
@@ -1224,6 +1316,30 @@ export async function verifyFlightDisruption(
       badgeNote = "Non-US airport: paid node query blocked before payment ($0.00 spent).";
       costUsd = 0.00;
       receipt = undefined;
+    } else if (forceDemo && !mockNodeResult && !isTestVector) {
+      // Explicit zero-spend demo/sandbox request: NEVER touch paid x402 rails or budget guard
+      badge = "SIMULATED";
+      badgeNote = "Demo Mode requested (forceDemo=true): zero-cost deterministic simulation ($0.00 spent). No on-chain transaction executed.";
+      costUsd = 0.0;
+      receipt = undefined;
+      verdict = isAirportCheck ? "AIRPORT_EVIDENCE" : "ELIGIBLE_FOR_CLAIM";
+      recommendation = isAirportCheck ? "EVIDENCE_LOGGED" : "DRAFT_CLAIM_READY";
+      recommendationText = isAirportCheck
+        ? `Simulated airspace check for ${airport} (forceDemo=true, $0.00 spent).`
+        : `Draft Claim Ready (Simulated Demo Mode — $0.00 spent, no live x402 call executed).`;
+      verdictRationale = isAirportCheck
+        ? `Demo Mode enabled for ${airport}. No paid Telegraph query was executed ($0.00 spent).`
+        : `Demo Mode enabled for ${clean} (${airport} → ${destAirport}). Arrival delay is ${delayFormatted}. No paid Telegraph query was executed ($0.00 spent).`;
+      eligibleCompensationRange = isAirportCheck
+        ? "Not evaluated (airport evidence check only)"
+        : isUKRoute
+        ? qualifiesForFullStatutory
+          ? "£520"
+          : "£260 – £520"
+        : qualifiesForFullStatutory
+        ? "€600"
+        : "€300 – €600";
+      compensationNote = "Simulated zero-spend demo evaluation. Disable Demo Mode to settle a live x402 receipt via miner #6772.";
     } else {
       // Eligible route & current date: enforce budget cap BEFORE executing live purchase!
       const hasLiveCreds =
@@ -1412,6 +1528,14 @@ export async function verifyFlightDisruption(
       };
     } else {
       caseCopy = `Flight ${clean} departing ${airport} to ${destAirport}. Operating carrier: ${carrierInfo.operatingCarrier}. Weather screening: ${badge} mode.`;
+      const corridorKey = `${airport}-${destAirport}`;
+      const depTz = AIRPORT_DEP_TIMEZONE[airport] || "UTC";
+      const distanceKm = knownFlight?.distanceKm || CORRIDOR_DISTANCE_KM[corridorKey] || 5550;
+      const schedDep = knownFlight?.schedDep || `18:00 ${depTz}`;
+      const schedArr = knownFlight?.schedArr || "06:15 UTC";
+      const baseHourUtc = knownFlight?.schedArrHourUtc ?? 6;
+      const baseMinUtc = knownFlight?.schedArrMinUtc ?? 15;
+      const actualArr = formatUtcAfterDelay(baseHourUtc, baseMinUtc, effectiveDelayMinutes);
       flight = {
         flightNumber: clean,
         isHypothetical: true,
@@ -1423,11 +1547,11 @@ export async function verifyFlightDisruption(
         operatingCarrierExclusionReason: carrierInfo.exclusionReason,
         origin: airport,
         destination: destAirport,
-        distanceKm: 5550,
-        scheduledDeparture: "18:00 EST",
-        actualDeparture: "21:30 EST",
-        scheduledArrival: "06:15 UTC",
-        actualArrival: "09:57 UTC",
+        distanceKm,
+        scheduledDeparture: schedDep,
+        actualDeparture: schedDep,
+        scheduledArrival: schedArr,
+        actualArrival: actualArr,
         arrivalDelayMinutes: effectiveDelayMinutes,
         delayCategory: isBelowDelayThreshold ? "ON_TIME" : "MECHANICAL_OPERATIONAL",
         rawStatus: `ARRIVAL_DELAY_${delayHours}H_${delayMins.toString().padStart(2, "0")}M`,
@@ -1512,7 +1636,7 @@ export async function verifyFlightDisruption(
 
       weather = {
         departureAirport: "JFK",
-        departureWeather: "KJFK LIFR (Overcast fog, gusts 40 km/h) · Zero severe thunderstorm or blizzard ground stops.",
+        departureWeather: "KJFK VFR (10SM clear, light winds) · Zero severe thunderstorm or blizzard ground stops.",
         hasSevereDepartureAlert: false,
         arrivalAirport: "LHR",
         arrivalWeather: "EGLL VFR (Clear, visibility 9999m) · Standard instrument arrivals active.",
@@ -1525,9 +1649,9 @@ export async function verifyFlightDisruption(
         secondaryCrossCheck: {
           source: "aviationweather.gov METAR",
           status: "CONSISTENT",
-          departureFltCat: "LIFR",
+          departureFltCat: "VFR",
           arrivalFltCat: "VFR",
-          details: "Consensus verified: KJFK LIFR overcast, EGLL VFR clear. Zero convective SIGMETs active.",
+          details: "Consensus verified: KJFK VFR (10SM clear), EGLL VFR (9999m). Zero convective SIGMETs active.",
           confidence: 0.99,
         },
         extraordinaryCircumstancesRisk: "NONE",

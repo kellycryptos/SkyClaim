@@ -252,9 +252,11 @@ async function handleRequest(routeOrFlightRaw: string) {
       : `FAA NAS covers US airports only; evaluating ${target.iata} (${target.icao}) via station METAR only.`,
   };
   let faaOk = false;
+  let faaMentionedAirport = false;
   if (faaXml) {
     faaOk = true;
     faaFinding = parseFaaXmlForAirport(faaXml, target.iata);
+    faaMentionedAirport = faaFinding.disrupted;
   }
 
   let metarLine = "";
@@ -317,6 +319,16 @@ async function handleRequest(routeOrFlightRaw: string) {
         }
       }
     } catch {}
+  }
+
+  const isKnownAirport = Boolean(IATA_TO_ICAO[target.iata]) || Object.values(IATA_TO_ICAO).includes(target.icao);
+  if (!isKnownAirport && !metarOk && !faaMentionedAirport) {
+    return NextResponse.json(
+      {
+        error: `Unknown or unverified airport code: ${target.iata} (${target.icao}). Provide a valid IATA/ICAO code (e.g. JFK, ORD, LAX, LHR).`,
+      },
+      { status: 404 }
+    );
   }
 
   if (!faaOk && !metarOk) {

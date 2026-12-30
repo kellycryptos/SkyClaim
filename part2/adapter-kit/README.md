@@ -1,6 +1,9 @@
 # Track 2 — Evaluator Adapter Build, Held-Out Benchmark & Stable Hosting Kit
 
-Packages training data, held-out unseen evaluation splits, baseline benchmarking, and persistent Docker hosting for the 3 Part 2 Evaluator Adapter families (`TRAVEL_DISRUPTION`, `ENTITY_EXTRACTION`, `CONTRACT_OBLIGATION_AUDIT`).
+Packages training data, held-out unseen evaluation splits, baseline benchmarking, and persistent multi-adapter hosting for Telegraph Season II Part 2.
+
+- **Live ABI 4 Winning Set (`#2471`–`#2474`, served via [`multiexec`](multiexec/main.go) on one shared Foundation, `lanes=4`, `lazy_swap=false`):** `CODE_GENERATION` (`/codegen/runnable`), `URL_SCAN` (`/urlscan/runnable`), `VULNERABILITY_TRIAGE` (`/vulntriage/runnable`), `PLAGIARISM_DETECTION` (`/plagiarism/runnable`).
+- **Legacy v1 kit (superseded):** `TRAVEL_DISRUPTION`, `ENTITY_EXTRACTION`, `CONTRACT_OBLIGATION_AUDIT` via `serve_proxy.py` (`Dockerfile.serve`).
 
 ## 1. Datasets & Held-Out Splits (Gate-Verified)
 

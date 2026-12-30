@@ -10,14 +10,26 @@ interface BuilderRoadmapModalProps {
 }
 
 export function BuilderRoadmapModal({ isOpen, onClose }: BuilderRoadmapModalProps) {
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
+
   return (
     <AnimatePresence>
       {isOpen && (
         <motion.div
+          role="dialog"
+          aria-modal="true"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
+          onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
         >
           <motion.div
@@ -90,7 +102,7 @@ export function BuilderRoadmapModal({ isOpen, onClose }: BuilderRoadmapModalProp
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400">100% Green</span>
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Rigorous CI/CD sandbox resilience with zero `.env` required. 3 consumer flight presets (BA178, DL401, AF112) + 3 institutional Solana presets (S1, S2, S3).
+                  Rigorous CI/CD sandbox resilience with zero <code className="px-1 py-0.5 rounded bg-white/[0.08] font-mono text-slate-200">.env</code> required. 3 consumer flight presets (BA178, DL401, AF112) + 3 institutional Solana presets (S1, S2, S3).
                 </p>
               </div>
 

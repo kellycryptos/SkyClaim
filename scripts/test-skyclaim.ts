@@ -15,12 +15,12 @@ async function runTests() {
   const { checkRateLimit, checkAndRecordBudget } = await import("../lib/budget-guard");
 
   // 1. Verify 3 Presets
-  console.log("[1/6] Validating 3 Reviewer Acceptance Presets...");
+  console.log("[1/21] Validating 3 Reviewer Acceptance Presets...");
   assert.strictEqual(SKYCLAIM_PRESETS.length, 3, "Must have exactly 3 presets");
   console.log("  ✓ 3 presets loaded (BA178, DL401, AF112)");
 
   // 2. Scenario 1: Clean Delay (Hypothetical BA178 JFK -> LHR)
-  console.log("[2/6] Testing Scenario 1: Clean Delay (Hypothetical BA178 JFK -> LHR)...");
+  console.log("[2/21] Testing Scenario 1: Clean Delay (Hypothetical BA178 JFK -> LHR)...");
   const res1 = await verifyFlightDisruption("BA178", "2026-11-22", true);
   assert.strictEqual(res1.verdict, "ELIGIBLE_FOR_CLAIM", "BA178 must be ELIGIBLE_FOR_CLAIM");
   assert.strictEqual(res1.badge, "FIXTURE", "Preset must carry FIXTURE badge");
@@ -37,7 +37,7 @@ async function runTests() {
   console.log(`  ✓ BA178 passed: ${res1.verdict} (${res1.eligibleCompensationRange}) [${res1.badge}]`);
 
   // 3. Scenario 2: Non-EU Operating Carrier Check (Hypothetical DL401 JFK -> CDG)
-  console.log("[3/6] Testing Scenario 2: Operating Metal Check (DL401 JFK -> CDG)...");
+  console.log("[3/21] Testing Scenario 2: Operating Metal Check (DL401 JFK -> CDG)...");
   const res2 = await verifyFlightDisruption("DL401", "2026-11-22", true);
   assert.strictEqual(res2.verdict, "INELIGIBLE", "DL401 must be INELIGIBLE");
   assert.strictEqual(res2.badge, "FIXTURE", "Preset must carry FIXTURE badge");
@@ -53,7 +53,7 @@ async function runTests() {
   console.log(`  ✓ DL401 passed: ${res2.verdict} (Operating carrier: Delta not EU metal ex-USA under Art. 3(1)(b)) [${res2.badge}]`);
 
   // 4. Scenario 3: Delay with Weather Risk (Hypothetical AF112 ORD -> CDG)
-  console.log("[4/6] Testing Scenario 3: Weather Defense / Contested Claim (AF112 ORD -> CDG)...");
+  console.log("[4/21] Testing Scenario 3: Weather Defense / Contested Claim (AF112 ORD -> CDG)...");
   const res3 = await verifyFlightDisruption("AF112", "2026-11-22", true);
   assert.strictEqual(res3.verdict, "FAIL_CLOSED_WEATHER", "AF112 must trigger FAIL_CLOSED_WEATHER");
   assert.strictEqual(res3.badge, "FIXTURE", "Preset must carry FIXTURE badge");
@@ -72,7 +72,7 @@ async function runTests() {
   console.log(`  ✓ AF112 passed: ${res3.verdict} (${res3.eligibleCompensationRange}) [${res3.badge}]`);
 
   // 5. Test Public Ledger: Live Base Sepolia Receipts vs Fixtures
-  console.log("[5/6] Validating Public Disruption Ledger & Live Base Sepolia Receipts...");
+  console.log("[5/21] Validating Public Disruption Ledger & Live Base Sepolia Receipts...");
   assert(INITIAL_LEDGER.length >= 4, "Ledger must have multiple entries");
   const liveRows = INITIAL_LEDGER.filter((r) => r.badge === "LIVE");
   const fixtureRows = INITIAL_LEDGER.filter((r) => r.badge === "FIXTURE");
@@ -94,7 +94,7 @@ async function runTests() {
   console.log(`  ✓ Public Ledger verified: ${liveRows.length} live on-chain receipts + ${fixtureRows.length} benchmark fixtures`);
 
   // 6. Test Multi-Source Consensus & Discrepancy Handling
-  console.log("[6/8] Testing Multi-Source Consensus & Discrepancy Handling...");
+  console.log("[6/21] Testing Multi-Source Consensus & Discrepancy Handling...");
   const resDiscrepancy = await verifyFlightDisruption("DISCREPANCY", "2026-11-22", true);
   assert.strictEqual(
     resDiscrepancy.verdict,
@@ -113,7 +113,7 @@ async function runTests() {
   console.log(`  ✓ Discrepancy handling passed: ${resDiscrepancy.verdict} (${resDiscrepancy.recommendation})`);
 
   // 7. Test Miner Abstention & Inconclusive Telemetry Rule (Silence != Clear Weather)
-  console.log("[7/8] Testing Miner Abstention & Inconclusive Telemetry Rule (Silence != Clear Weather)...");
+  console.log("[7/21] Testing Miner Abstention & Inconclusive Telemetry Rule (Silence != Clear Weather)...");
   const resAbstain = await verifyFlightDisruption("ABSTAIN", "2026-11-22", true);
   assert.strictEqual(
     resAbstain.verdict,
@@ -137,7 +137,7 @@ async function runTests() {
   console.log(`  ✓ Miner abstention rule verified: ${resAbstain.verdict} (${resAbstain.eligibleCompensationRange})`);
 
   // 8. Test Safety Guards: Rate Limiter & Budget Caps
-  console.log("[8/9] Testing Anti-Drain Safety Guards (Rate Limiter & Budget Caps)...");
+  console.log("[8/21] Testing Anti-Drain Safety Guards (Rate Limiter & Budget Caps)...");
   const overBudgetTest = checkAndRecordBudget(0.10);
   assert.strictEqual(overBudgetTest.allowed, false, "Must reject request exceeding $0.05 per-request cap");
   assert(overBudgetTest.reason.includes("exceeds per-request budget cap"));
@@ -153,7 +153,7 @@ async function runTests() {
   console.log("  ✓ Budget guards passed: $0.05 per-request cap & 15 req/min rate limit verified");
 
   // 9. Test Non-US Departure & Historical Date Fail-Closed Rules
-  console.log("[9/9] Testing Non-US Departure & Historical Date Fail-Closed Rules...");
+  console.log("[9/21] Testing Non-US Departure & Historical Date Fail-Closed Rules...");
   const resPast = await verifyFlightDisruption("LHR", "2026-11-20", true);
   assert.strictEqual(
     resPast.verdict,
@@ -171,7 +171,7 @@ async function runTests() {
   console.log(`  ✓ Historical non-US fail-closed verified: ${resPast.verdict} (${resPast.eligibleCompensationRange})`);
 
   // 10. Test Conflict Rule (disrupted=true vs clear VFR >=5SM METAR) + Base/Solana Parity
-  console.log("[10/14] Testing Conflict Rule & Base/Solana Parity (disrupted=true vs VFR 10SM METAR)...");
+  console.log("[10/21] Testing Conflict Rule & Base/Solana Parity (disrupted=true vs VFR 10SM METAR)...");
   const { formatClaimReport } = await import("../lib/telegram-bot");
   const todayStr = new Date().toISOString().split("T")[0];
   const mockedDisruptedNode = {
@@ -231,7 +231,7 @@ async function runTests() {
   console.log(`  ✓ Conflict rule & parity passed: Base=${baseConflict.verdict}, Solana=${solConflict.verdict}`);
 
   // 11. Test Abstain Rule (disrupted=null / unable to determine) + Base/Solana Parity
-  console.log("[11/14] Testing Abstain Rule & Base/Solana Parity (disrupted=null / unable to determine)...");
+  console.log("[11/21] Testing Abstain Rule & Base/Solana Parity (disrupted=null / unable to determine)...");
   const mockedAbstainNode = {
     miner_id: "302",
     miner_name: "ChainSight — Universal Intelligence & Data Oracle",
@@ -261,7 +261,7 @@ async function runTests() {
   console.log(`  ✓ Abstain rule & parity passed: Base=${baseAbstain.verdict}, Solana=${solAbstain.verdict}`);
 
   // 12. Test Confirmed Disruption (disrupted=true + IFR hazard METAR) + Unverified Miner Wording
-  console.log("[12/14] Testing Base vs Solana Parity when METAR confirms hazard (IFR +TSRA)...");
+  console.log("[12/21] Testing Base vs Solana Parity when METAR confirms hazard (IFR +TSRA)...");
   const baseDisrupted = await verifyFlightDisruption("JFK", todayStr, false, 15, true, "base", mockedDisruptedNode, ifrHazardMetar);
   const solDisrupted = await verifyFlightDisruption("JFK", todayStr, false, 15, true, "solana", mockedDisruptedNode, ifrHazardMetar);
   assert.strictEqual(baseDisrupted.verdict, "FAIL_CLOSED_WEATHER", "Base disrupted=true with IFR hazard METAR must return FAIL_CLOSED_WEATHER");
@@ -272,7 +272,7 @@ async function runTests() {
   console.log(`  ✓ Confirmed disruption & unverified wording passed: Base=${baseDisrupted.verdict}, Solana=${solDisrupted.verdict}`);
 
   // 13. Test Airport-Only Evidence Summary (no ELIGIBLE wording or compensation range) on API + Telegram Bot
-  console.log("[13/14] Testing Airport-Only Evidence Summary (clear conditions, Base & Solana + Bot)...");
+  console.log("[13/21] Testing Airport-Only Evidence Summary (clear conditions, Base & Solana + Bot)...");
   const mockedClearNode = {
     miner_id: "302",
     miner_name: "ChainSight — Universal Intelligence & Data Oracle",
@@ -308,7 +308,7 @@ async function runTests() {
   console.log(`  ✓ Airport-only evidence summary passed across Base, Solana, and Telegram bot formatter`);
 
   // 14. Test Flight Check with disrupted=true + IFR METAR uses unverified miner disruption wording + keeps compensation range
-  console.log("[14/16] Testing Flight Check with disrupted=true + IFR METAR wording...");
+  console.log("[14/21] Testing Flight Check with disrupted=true + IFR METAR wording...");
   const flightDisrupted = await verifyFlightDisruption("BA179", todayStr, false, 15, true, "base", mockedDisruptedNode, ifrHazardMetar);
   assert.strictEqual(flightDisrupted.verdict, "FAIL_CLOSED_WEATHER", "Disrupted flight check with matching IFR METAR must return FAIL_CLOSED_WEATHER");
   assert(flightDisrupted.recommendationText.includes("Miner reports a disruption (unverified)"), "Flight disruption must say 'Miner reports a disruption (unverified)'");
@@ -316,7 +316,7 @@ async function runTests() {
   console.log(`  ✓ Live flight disruption wording passed: ${flightDisrupted.verdict}`);
 
   // 15. Test METAR Hazard Detection (gusts >= 25kt, precip, PRESFR, ceiling < 3000ft, vis < 5SM, TS)
-  console.log("[15/16] Testing METAR Hazard Detector when miner says On time...");
+  console.log("[15/21] Testing METAR Hazard Detector when miner says On time...");
   const gustRainPresfrMetar = {
     source: "aviationweather.gov (FAA / NOAA Station Feeds)",
     status: "CONSISTENT" as const,
@@ -357,7 +357,7 @@ async function runTests() {
   console.log("  ✓ METAR hazard detector passed for gusts, precip, PRESFR, visibility, ceiling, and thunderstorm");
 
   // 16. Test Direct PREFLIGHT (20260828) normalization
-  console.log("[16/16] Testing Direct PREFLIGHT (20260828) FAA NAS normalization...");
+  console.log("[16/21] Testing Direct PREFLIGHT (20260828) FAA NAS normalization...");
   const preflightNorm = normalizeDirectPreflightResponse(
     {
       airports: ["JFK"],
@@ -380,7 +380,7 @@ async function runTests() {
   console.log("  ✓ Direct PREFLIGHT (20260828) normalization passed");
 
   // 17. Test Zero-Config Solana Fixture & Simulated Fallback Never Fabricate Fake Tx Hashes
-  console.log("[17/17] Testing Solana Fixture & Simulated Fallback Honest Receipt Boundaries...");
+  console.log("[17/21] Testing Solana Fixture & Simulated Fallback Honest Receipt Boundaries...");
   const solFixture = await verifyFlightDisruption("BA178", "2026-11-22", true, 15, false, "solana");
   assert.strictEqual(solFixture.badge, "FIXTURE", "Solana preset must carry FIXTURE badge");
   assert.strictEqual(solFixture.receipt, undefined, "Solana FIXTURE must not attach fabricated tx receipts");
@@ -399,7 +399,7 @@ async function runTests() {
   console.log("  ✓ Solana fixture & simulated receipt boundaries passed");
 
   // 18. Test Telegram Bot Telegraph-Only Mode (no aviationweather.gov / no Free wording)
-  console.log("[18/18] Testing Telegram Bot Telegraph-Only Mode...");
+  console.log("[18/21] Testing Telegram Bot Telegraph-Only Mode...");
   const tgPreflight = await verifyFlightDisruption("JFK", todayStr, false, 15, true, "base", preflightNorm, undefined, true);
   assert.strictEqual(tgPreflight.verdict, "AIRPORT_EVIDENCE", "Telegraph-only clear PREFLIGHT must return AIRPORT_EVIDENCE");
   assert.strictEqual(tgPreflight.weather.secondaryCrossCheck.source, "Telegraph Protocol Only", "Telegraph-only mode must bypass external METAR fetch");
@@ -410,7 +410,7 @@ async function runTests() {
   console.log("  ✓ Telegram bot Telegraph-only mode passed");
 
   // 19. Test Custom Delay Thresholds (<3h Ineligible, >=4h Full Compensation) & Expanded Non-US Gating
-  console.log("[19/19] Testing Custom Arrival Delay Thresholds & Expanded Non-US Airport Gating...");
+  console.log("[19/21] Testing Custom Arrival Delay Thresholds & Expanded Non-US Airport Gating...");
   const belowThresholdRes = await verifyFlightDisruption("LH401", todayStr, false, 15, true, "base", mockedClearNode, vfrClearMetar, false, 150);
   assert.strictEqual(belowThresholdRes.verdict, "INELIGIBLE", "Flight under 3h delay must be INELIGIBLE");
   assert.strictEqual(belowThresholdRes.totalCostUsd, 0, "Sub-3h flight must spend $0.00");
@@ -423,6 +423,40 @@ async function runTests() {
   assert.strictEqual(nrtBlocked.verdict, "INSUFFICIENT_EVIDENCE", "Non-US hub NRT must fail closed");
   assert.strictEqual(nrtBlocked.totalCostUsd, 0, "Non-US hub NRT must spend $0.00");
   console.log("  ✓ Custom delay thresholds & expanded non-US airport gating passed");
+
+  // 20. Test forceDemo=true guarantees zero spend & SIMULATED/FIXTURE badge even for today's date
+  console.log("[20/21] Testing forceDemo=true zero-spend sandbox guarantee...");
+  const demoCheck = await verifyFlightDisruption("BA178", todayStr, true, 15, false, "base", undefined, undefined, false, 222);
+  assert.strictEqual(demoCheck.badge, "FIXTURE", "Preset with forceDemo=true must stay FIXTURE with $0 spent");
+  assert.strictEqual(demoCheck.totalCostUsd, 0, "forceDemo=true must spend $0.00");
+  const demoCustom = await verifyFlightDisruption("LH401", todayStr, true, 15, false, "base", undefined, undefined, false, 240);
+  assert.strictEqual(demoCustom.badge, "SIMULATED", "Custom flight with forceDemo=true must return SIMULATED");
+  assert.strictEqual(demoCustom.totalCostUsd, 0, "Custom forceDemo=true must spend $0.00");
+  console.log("  ✓ forceDemo=true zero-spend guarantee passed");
+
+  // 21. Test SkyClaim miner #6772 normalization & BA117 LHR->JFK route accuracy
+  console.log("[21/21] Testing SkyClaim miner #6772 normalization & BA117 route mapping...");
+  const sky6772Norm = normalizeDirectPreflightResponse(
+    {
+      route_or_flight: "JFK",
+      disrupted: false,
+      status: "Normal operations",
+      delay_minutes: 0,
+      reason: "FAA NAS reports normal commercial operations at JFK.",
+      sources: ["https://nasstatus.faa.gov/api/airport-status-information"],
+    },
+    "JFK",
+    "0x6772",
+    { minerId: "6772", minerName: "SkyClaim FAA NAS & METAR Signal", sourceTag: "skyclaim-faa-metar-v1" }
+  );
+  const sky6772Check = await verifyFlightDisruption("JFK", todayStr, false, 15, true, "base", sky6772Norm, vfrClearMetar);
+  assert.strictEqual(sky6772Check.receipt?.minerId, "6772", "Must preserve SkyClaim miner ID 6772");
+  assert.strictEqual(sky6772Check.verdict, "AIRPORT_EVIDENCE", "Clear #6772 + clear VFR METAR must return AIRPORT_EVIDENCE");
+  const ba117Check = await verifyFlightDisruption("BA117", todayStr, false, 15, true, "base");
+  assert.strictEqual(ba117Check.flight.origin, "LHR", "BA117 must resolve origin LHR (not JFK)");
+  assert.strictEqual(ba117Check.flight.destination, "JFK", "BA117 must resolve destination JFK");
+  assert.strictEqual(ba117Check.totalCostUsd, 0, "BA117 ex-LHR must block paid query ($0 spent)");
+  console.log("  ✓ Miner #6772 normalization & BA117 route mapping passed");
 
   console.log("\n=== ALL SKYCLAIM ACCEPTANCE TESTS PASSED DETERMINISTICALLY (100% GREEN) ===");
 }

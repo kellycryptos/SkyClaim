@@ -19,6 +19,11 @@ export function FlightTelemetryMap({
   distanceKm = 5550,
   carrier = "British Airways",
 }: FlightTelemetryMapProps) {
+  const isAirportOnly =
+    !destination ||
+    destination.toUpperCase().includes("N/A") ||
+    flightNumber.toUpperCase().startsWith("AIRPORT CHECK");
+
   // Determine coordinate points based on origin and destination
   const getCoordinates = () => {
     let x1 = 140,
@@ -26,33 +31,18 @@ export function FlightTelemetryMap({
     let x2 = 470,
       y2 = 94; // LHR default
 
-    const o = origin.toUpperCase();
-    const d = destination.toUpperCase();
+    const hubCoords: Record<string, [number, number]> = {
+      JFK: [140, 145], EWR: [137, 146], LGA: [141, 144], BOS: [155, 132],
+      ORD: [110, 136], ATL: [118, 168], MIA: [128, 195], DFW: [95, 174],
+      SFO: [65, 138], LAX: [68, 165],
+      LHR: [470, 94], LGW: [471, 98], DUB: [448, 92],
+      CDG: [485, 106], AMS: [492, 95], FRA: [505, 102],
+    };
 
-    if (o.includes("ORD") || o.includes("CHICAGO")) {
-      x1 = 110;
-      y1 = 136;
-    } else if (o.includes("SFO") || o.includes("SAN FRANCISCO")) {
-      x1 = 65;
-      y1 = 138;
-    } else if (o.includes("BOS") || o.includes("BOSTON")) {
-      x1 = 155;
-      y1 = 132;
-    } else {
-      x1 = 140;
-      y1 = 145;
-    }
-
-    if (d.includes("CDG") || d.includes("PARIS")) {
-      x2 = 485;
-      y2 = 106;
-    } else if (d.includes("FRA") || d.includes("FRANKFURT")) {
-      x2 = 505;
-      y2 = 102;
-    } else {
-      x2 = 470;
-      y2 = 94;
-    }
+    const o = origin.toUpperCase().slice(0, 3);
+    const d = destination.toUpperCase().slice(0, 3);
+    if (hubCoords[o]) [x1, y1] = hubCoords[o];
+    if (hubCoords[d]) [x2, y2] = hubCoords[d];
 
     const midX = (x1 + x2) / 2;
     const ctrlY = 28;
@@ -208,7 +198,11 @@ export function FlightTelemetryMap({
           <div className="px-2.5 py-1 rounded-lg bg-[#0B1226]/90 border border-white/[0.08] text-[10px] font-mono text-slate-300 backdrop-blur-md shadow-lg flex items-center gap-1.5">
             <Compass className="h-3 w-3 text-cyan-400" />
             <span>
-              GC DISTANCE: <strong className="text-white">{distanceKm.toLocaleString()} KM</strong>
+              {isAirportOnly ? (
+                <>MODE: <strong className="text-white">SINGLE HUB ({origin})</strong></>
+              ) : (
+                <>GC DISTANCE: <strong className="text-white">{distanceKm.toLocaleString()} KM</strong></>
+              )}
             </span>
           </div>
         </div>

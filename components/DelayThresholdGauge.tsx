@@ -309,7 +309,9 @@ export function DelayThresholdGauge({ claim }: DelayThresholdGaugeProps) {
             )}
             <div>
               <span className="text-xs font-bold text-white font-mono block">
-                Dual-Hub Weather Telemetry ({claim.weather.departureAirport} → {claim.weather.arrivalAirport || "LHR"})
+                {isAirportCheck
+                  ? `Hub Weather Telemetry (${claim.weather.departureAirport})`
+                  : `Dual-Hub Weather Telemetry (${claim.weather.departureAirport} → ${claim.weather.arrivalAirport || "LHR"})`}
               </span>
               <span className="text-[10px] text-slate-500 font-mono">
                 Primary: {claim.weather.sourceAuthority}
@@ -319,17 +321,23 @@ export function DelayThresholdGauge({ claim }: DelayThresholdGaugeProps) {
 
           <span
             className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border uppercase ${
-              isEligible
+              isEligible && claim.weather.secondaryCrossCheck?.arrivalFltCat !== "LIFR" && claim.weather.secondaryCrossCheck?.arrivalFltCat !== "IFR"
                 ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                : isWeatherRisk
+                : isWeatherRisk || claim.weather.secondaryCrossCheck?.arrivalFltCat === "LIFR" || claim.weather.secondaryCrossCheck?.arrivalFltCat === "IFR"
                 ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
                 : "bg-slate-700/30 text-slate-400 border-slate-700/50"
             }`}
           >
             {isEligible
-              ? "CLEAR CORRIDORS"
+              ? claim.weather.secondaryCrossCheck?.arrivalFltCat === "LIFR" || claim.weather.secondaryCrossCheck?.arrivalFltCat === "IFR"
+                ? `DEP CLEAR · ARR ${claim.weather.secondaryCrossCheck.arrivalFltCat}`
+                : "CLEAR CORRIDORS"
               : isWeatherRisk
               ? "WEATHER DEFENSE (CONTESTED)"
+              : isAirportCheck
+              ? claim.receipt
+                ? "CHECKED"
+                : "BLOCKED ($0)"
               : "BYPASSED"}
           </span>
         </div>
@@ -346,12 +354,14 @@ export function DelayThresholdGauge({ claim }: DelayThresholdGaugeProps) {
               className={
                 claim.weather.hasSevereDepartureAlert
                   ? "text-amber-400 font-bold"
+                  : !claim.receipt && claim.totalCostUsd === 0
+                  ? "text-slate-400 font-medium"
                   : "text-emerald-400 font-medium"
               }
             >
               {claim.receipt
                 ? getExactMinerReturnedText(claim.receipt, claim.weather.departureWeather)
-                : claim.weather.departureWeather || "No severe storm or ground-stop alerts active"}
+                : claim.weather.departureWeather || "Not queried ($0.00 spent)"}
             </span>
           </div>
 
@@ -363,18 +373,20 @@ export function DelayThresholdGauge({ claim }: DelayThresholdGaugeProps) {
               className={
                 claim.weather.hasSevereArrivalAlert
                   ? "text-amber-400 font-bold"
+                  : !claim.receipt && claim.totalCostUsd === 0
+                  ? "text-slate-400 font-medium"
                   : "text-emerald-400 font-medium"
               }
             >
               {claim.weather.secondaryCrossCheck?.departureRawOb ||
                 claim.weather.arrivalWeather ||
-                "Destination runway and instrument approaches clear"}
+                "Not screened ($0.00 spent)"}
             </span>
           </div>
         </div>
 
         {/* Secondary Cross-Check Badge */}
-        {claim.weather.secondaryCrossCheck && (
+        {claim.weather.secondaryCrossCheck && claim.weather.secondaryCrossCheck.source !== "None" && (
           <div className="p-2 rounded-lg bg-[#161F33]/70 border border-[#1E293B] text-[10px] font-mono text-slate-400 flex items-center justify-between gap-2">
             <span className="truncate">{claim.weather.secondaryCrossCheck.details}</span>
             <span className="px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 shrink-0 font-bold uppercase">
