@@ -1,0 +1,69 @@
+version: "1"
+kind: miner
+slug: skyclaim-extract-v1
+protocol: generic
+name: Deterministic Structured Content Extractor
+description: Extracts structured fields (merchant, date, total, amounts, emails, URLs, phone numbers, identifiers, percentages, key-value pairs, and entity spans) from unstructured text and receipts.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    content: { type: string }
+    fields: { type: string }
+    query: { type: string }
+output_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    fields: { type: object }
+    entities: { type: array }
+    summary: { type: string }
+    verdict: { type: string }
+    answer: { type: string }
+    confidence: { type: number }
+endpoints:
+  - path: /extract
+    external_path: /api/miner/extract
+    method: GET
+    description: Pulls requested structured fields and common entities from unstructured receipts, emails, or text passages. Use for CONTENT_EXTRACTION_GENERAL.
+    intents:
+      - CONTENT_EXTRACTION_GENERAL
+    params:
+      query:
+        optional:
+          - name: content
+            type: string
+            intents: ["*"]
+            description: "Unstructured text, receipt, or message."
+          - name: fields
+            type: string
+            intents: ["*"]
+            description: "Optional comma-separated requested field names."
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Verbatim extraction prompt."
+semantics:
+  supported_intents:
+    - CONTENT_EXTRACTION_GENERAL
+  signal_mapping:
+    label_field: verdict
+    reason_field: reason
+    confidence_field: confidence
+intent_mapping:
+  CONTENT_EXTRACTION_GENERAL:
+    endpoint: /extract
+    input:
+      content: { from: content, how: "Unstructured source text." }
+      fields: { from: fields, how: "Optional requested field names." }
+      query: { from: query, how: "Verbatim extraction request." }
+    output:
+      fields: { path: fields }
+      entities: { path: entities }
+      summary: { path: summary }
+      answer: { path: answer }

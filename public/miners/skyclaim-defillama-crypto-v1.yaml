@@ -9,6 +9,22 @@ auth:
   type: none
 docs:
   repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  required:
+    - asset
+  properties:
+    asset:
+      type: string
+output_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    price_usd: { type: number }
+    symbol: { type: string }
+    timestamp: { type: number }
+    source: { type: string }
 endpoints:
   - path: /crypto-price
     external_path: /api/miner/crypto-price

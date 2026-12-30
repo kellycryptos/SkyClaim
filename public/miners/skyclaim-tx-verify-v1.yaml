@@ -1,0 +1,77 @@
+version: "1"
+kind: miner
+slug: skyclaim-tx-verify-v1
+protocol: generic
+name: Multi-Chain EVM Transfer & Fee Verifier
+description: Verifies live on-chain transaction status, block confirmations, sender/recipient addresses, native value, EIP-1559 fee burn, and decoded ERC-20 Transfer logs across Ethereum, Base, Arbitrum, Optimism, Polygon, BSC, and Avalanche.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    tx_hash: { type: string }
+    chain: { type: string }
+    query: { type: string }
+output_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    verified: { type: boolean }
+    status: { type: string }
+    chain: { type: string }
+    tx_hash: { type: string }
+    from: { type: string }
+    to: { type: string }
+    block: { type: number }
+    confirmations: { type: number }
+    amount: { type: string }
+    fee_native: { type: string }
+    fee_burned: { type: string }
+    erc20_transfers: { type: array }
+    answer: { type: string }
+endpoints:
+  - path: /tx-verify
+    external_path: /api/miner/tx-verify
+    method: GET
+    description: Verifies on-chain transaction status, confirmations, gas fee burn, sender/recipient, and ERC-20 Transfer events. Use for CRYPTO_TRANSFER_VERIFY_GENERAL.
+    intents:
+      - CRYPTO_TRANSFER_VERIFY_GENERAL
+    params:
+      query:
+        optional:
+          - name: tx_hash
+            type: string
+            intents: ["*"]
+            description: "0x-prefixed 64-hex transaction hash."
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Chain name (ethereum, base, arbitrum, optimism, polygon, bsc, avalanche)."
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Natural-language question referencing a transaction hash and chain."
+semantics:
+  supported_intents:
+    - CRYPTO_TRANSFER_VERIFY_GENERAL
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+    confidence_field: confidence
+intent_mapping:
+  CRYPTO_TRANSFER_VERIFY_GENERAL:
+    endpoint: /tx-verify
+    input:
+      tx_hash: { from: tx_hash, how: "64-hex transaction hash." }
+      chain: { from: chain, how: "EVM chain name." }
+      query: { from: query, how: "Verbatim transfer verification prompt." }
+    output:
+      status: { path: status }
+      verified: { path: verified }
+      confirmations: { path: confirmations }
+      fee_burned: { path: fee_burned }
+      answer: { path: answer }

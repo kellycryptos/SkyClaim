@@ -1,0 +1,68 @@
+version: "1"
+kind: miner
+slug: skyclaim-grammar-lt-v1
+protocol: generic
+name: LanguageTool Grammar & Orthography Checker
+description: Checks supplied text for grammar, spelling, punctuation, and style errors via the live LanguageTool v2 API, returning exact character offsets, rule categories, suggestions, and corrected text.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    text: { type: string }
+    language: { type: string }
+    query: { type: string }
+output_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    verdict: { type: string }
+    error_count: { type: number }
+    has_errors: { type: boolean }
+    issues: { type: array }
+    corrected_text: { type: string }
+    answer: { type: string }
+endpoints:
+  - path: /grammar
+    external_path: /api/miner/grammar
+    method: GET
+    description: Detects typographical, punctuation, and grammatical errors with offsets and suggested replacements. Use for GRAMMAR_SPELL_CHECK_GENERAL.
+    intents:
+      - GRAMMAR_SPELL_CHECK_GENERAL
+    params:
+      query:
+        optional:
+          - name: text
+            type: string
+            intents: ["*"]
+            description: "Text passage to proofread."
+          - name: language
+            type: string
+            intents: ["*"]
+            description: "BCP-47 language code (defaults to en-US)."
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Verbatim grammar check prompt containing the text."
+semantics:
+  supported_intents:
+    - GRAMMAR_SPELL_CHECK_GENERAL
+  signal_mapping:
+    label_field: answer
+    reason_field: reason
+    confidence_field: confidence
+intent_mapping:
+  GRAMMAR_SPELL_CHECK_GENERAL:
+    endpoint: /grammar
+    input:
+      text: { from: text, how: "Input passage to proofread." }
+      language: { from: language, how: "Optional language code (default en-US)." }
+    output:
+      error_count: { path: error_count }
+      corrected_text: { path: corrected_text }
+      issues: { path: issues }
+      answer: { path: answer }

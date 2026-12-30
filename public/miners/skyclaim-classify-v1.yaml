@@ -1,0 +1,70 @@
+version: "1"
+kind: miner
+slug: skyclaim-classify-v1
+protocol: generic
+name: Caller-Label Text Classifier
+description: Assigns supplied text to caller-specified categories or standard operational classes (billing, technical, account, security, shipping, sales, legal, feature) with normalized probability scores.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    text: { type: string }
+    labels: { type: string }
+    query: { type: string }
+output_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    category: { type: string }
+    label: { type: string }
+    verdict: { type: string }
+    labels: { type: array }
+    scores: { type: array }
+    confidence: { type: number }
+    answer: { type: string }
+endpoints:
+  - path: /classify
+    external_path: /api/miner/classify
+    method: GET
+    description: Classifies text into supplied comma-separated categories or inferred labels from the prompt. Use for TEXT_CLASSIFICATION_GENERAL.
+    intents:
+      - TEXT_CLASSIFICATION_GENERAL
+    params:
+      query:
+        optional:
+          - name: text
+            type: string
+            intents: ["*"]
+            description: "Text passage to classify."
+          - name: labels
+            type: string
+            intents: ["*"]
+            description: "Optional comma-separated candidate categories."
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Verbatim classification prompt with labels and text."
+semantics:
+  supported_intents:
+    - TEXT_CLASSIFICATION_GENERAL
+  signal_mapping:
+    label_field: verdict
+    reason_field: reason
+    confidence_field: confidence
+intent_mapping:
+  TEXT_CLASSIFICATION_GENERAL:
+    endpoint: /classify
+    input:
+      text: { from: text, how: "Input text to categorize." }
+      labels: { from: labels, how: "Comma-separated candidate labels." }
+      query: { from: query, how: "Classification prompt." }
+    output:
+      category: { path: category }
+      verdict: { path: verdict }
+      scores: { path: scores }
+      answer: { path: answer }

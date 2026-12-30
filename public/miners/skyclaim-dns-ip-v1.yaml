@@ -9,6 +9,27 @@ auth:
   type: none
 docs:
   repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    name:
+      type: string
+    record_type:
+      type: string
+    ip:
+      type: string
+output_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    has_record: { type: boolean }
+    ip: { type: string }
+    country: { type: string }
+    city: { type: string }
+    latitude: { type: number }
+    longitude: { type: number }
+    isp: { type: string }
 endpoints:
   - path: /dns
     external_path: /api/miner/dns

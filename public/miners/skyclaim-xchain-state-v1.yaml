@@ -1,0 +1,89 @@
+version: "1"
+kind: miner
+slug: skyclaim-xchain-state-v1
+protocol: generic
+name: Dual-Chain EVM State Root & Header Verifier
+description: Reads live block headers, stateRoot, receiptsRoot, and transactionsRoot across two EVM chains simultaneously and optionally checks expected state roots and eth_getProof Merkle-Patricia account proofs.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    source_chain: { type: string }
+    target_chain: { type: string }
+    block: { type: string }
+    state_root: { type: string }
+    address: { type: string }
+    query: { type: string }
+output_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    verified: { type: boolean }
+    verdict: { type: string }
+    source_chain: { type: string }
+    target_chain: { type: string }
+    source_block: { type: object }
+    target_block: { type: object }
+    state_root_match: { type: boolean }
+    account_proof: { type: object }
+    answer: { type: string }
+endpoints:
+  - path: /cross-chain-verify
+    external_path: /api/miner/cross-chain-verify
+    method: GET
+    description: Verifies live block headers, state roots, and optional Merkle-Patricia account proofs across two EVM chains. Use for CROSS_CHAIN_STATE_VERIFY_GENERAL.
+    intents:
+      - CROSS_CHAIN_STATE_VERIFY_GENERAL
+    params:
+      query:
+        optional:
+          - name: source_chain
+            type: string
+            intents: ["*"]
+            description: "Source EVM chain (ethereum, base, arbitrum, optimism, polygon, bsc, avalanche)."
+          - name: target_chain
+            type: string
+            intents: ["*"]
+            description: "Target EVM chain for head/state comparison."
+          - name: block
+            type: string
+            intents: ["*"]
+            description: "Optional block number or hex tag on source chain."
+          - name: state_root
+            type: string
+            intents: ["*"]
+            description: "Optional expected 0x 64-hex stateRoot to verify."
+          - name: address
+            type: string
+            intents: ["*"]
+            description: "Optional 0x address for eth_getProof verification."
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Verbatim cross-chain state proof question."
+semantics:
+  supported_intents:
+    - CROSS_CHAIN_STATE_VERIFY_GENERAL
+  signal_mapping:
+    label_field: verdict
+    reason_field: answer
+    confidence_field: confidence
+intent_mapping:
+  CROSS_CHAIN_STATE_VERIFY_GENERAL:
+    endpoint: /cross-chain-verify
+    input:
+      source_chain: { from: source_chain, how: "Source chain name." }
+      target_chain: { from: target_chain, how: "Target chain name." }
+      block: { from: block, how: "Optional source block number." }
+      state_root: { from: state_root, how: "Optional expected stateRoot hash." }
+      query: { from: query, how: "Verbatim cross-chain verification query." }
+    output:
+      verified: { path: verified }
+      verdict: { path: verdict }
+      state_root_match: { path: state_root_match }
+      answer: { path: answer }

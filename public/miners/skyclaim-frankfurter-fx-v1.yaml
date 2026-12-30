@@ -9,6 +9,26 @@ auth:
   type: none
 docs:
   repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    from_currency:
+      type: string
+    to_currency:
+      type: string
+    currency:
+      type: string
+    amount:
+      type: number
+output_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    rate: { type: number }
+    converted_amount: { type: number }
+    from_currency: { type: string }
+    to_currency: { type: string }
 endpoints:
   - path: /fx
     external_path: /api/miner/fx

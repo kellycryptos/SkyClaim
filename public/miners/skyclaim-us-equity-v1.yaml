@@ -1,0 +1,67 @@
+version: "1"
+kind: miner
+slug: skyclaim-us-equity-v1
+protocol: generic
+name: US Equity Live Spot Price Feed
+description: Fetches real-time USD share prices, intraday range, volume, and daily change for NYSE and Nasdaq listed equities via Yahoo Finance chart v8 (query1 + query2 failover).
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    symbol: { type: string }
+    ticker: { type: string }
+    query: { type: string }
+output_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    available: { type: boolean }
+    symbol: { type: string }
+    price: { type: number }
+    price_usd: { type: number }
+    currency: { type: string }
+    change_pct: { type: number }
+    verdict: { type: string }
+    answer: { type: string }
+    as_of: { type: string }
+endpoints:
+  - path: /stock-price
+    external_path: /api/miner/stock-price
+    method: GET
+    description: Returns live USD share price, previous close, change, high/low, and volume for US-listed tickers (e.g. AAPL, MSFT, NVDA, TSLA). Use for STOCK_PRICE_US_EQUITY.
+    intents:
+      - STOCK_PRICE_US_EQUITY
+    params:
+      query:
+        optional:
+          - name: symbol
+            type: string
+            intents: ["*"]
+            description: "US ticker symbol or company name (e.g. AAPL, Microsoft, NVDA)."
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Natural-language question naming a US-listed stock."
+semantics:
+  supported_intents:
+    - STOCK_PRICE_US_EQUITY
+  signal_mapping:
+    label_field: verdict
+    reason_field: reason
+    confidence_field: confidence
+intent_mapping:
+  STOCK_PRICE_US_EQUITY:
+    endpoint: /stock-price
+    input:
+      symbol: { from: symbol, how: "US equity ticker such as AAPL, MSFT, NVDA." }
+      query: { from: query, how: "Verbatim question mentioning a US stock." }
+    output:
+      price: { path: price }
+      currency: { path: currency }
+      verdict: { path: verdict }
+      answer: { path: answer }

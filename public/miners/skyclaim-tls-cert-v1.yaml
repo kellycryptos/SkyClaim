@@ -9,6 +9,21 @@ auth:
   type: none
 docs:
   repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  required:
+    - host
+  properties:
+    host:
+      type: string
+output_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    certificate_valid: { type: boolean }
+    issuer: { type: string }
+    days_remaining: { type: number }
 endpoints:
   - path: /ssl
     external_path: /api/miner/ssl

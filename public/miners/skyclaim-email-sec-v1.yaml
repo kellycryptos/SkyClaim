@@ -1,0 +1,71 @@
+version: "1"
+kind: miner
+slug: skyclaim-email-sec-v1
+protocol: generic
+name: Dual-DoH Email Authentication Auditor
+description: Audits domain email spoofing posture via Google and Cloudflare DNS-over-HTTPS, checking MX, SPF qualifier, DMARC policy, common DKIM selectors, MTA-STS, and BIMI records.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    domain: { type: string }
+    email: { type: string }
+    query: { type: string }
+output_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    domain: { type: string }
+    verdict: { type: string }
+    grade: { type: string }
+    score: { type: number }
+    spoofable: { type: boolean }
+    spf_present: { type: boolean }
+    dmarc_present: { type: boolean }
+    dmarc_policy: { type: string }
+    dkim_selectors_found: { type: array }
+    summary: { type: string }
+    answer: { type: string }
+endpoints:
+  - path: /email-security
+    external_path: /api/miner/email-security
+    method: GET
+    description: Inspects live MX, SPF, DMARC, DKIM, MTA-STS, and BIMI DNS records and returns spoofing risk grade and verdict. Use for EMAIL_SECURITY_GENERAL.
+    intents:
+      - EMAIL_SECURITY_GENERAL
+    params:
+      query:
+        optional:
+          - name: domain
+            type: string
+            intents: ["*"]
+            description: "Domain name or email address (e.g. github.com, security@stripe.com)."
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Natural-language email security question mentioning a domain."
+semantics:
+  supported_intents:
+    - EMAIL_SECURITY_GENERAL
+  signal_mapping:
+    label_field: verdict
+    reason_field: summary
+    confidence_field: confidence
+intent_mapping:
+  EMAIL_SECURITY_GENERAL:
+    endpoint: /email-security
+    input:
+      domain: { from: domain, how: "Target domain or email address." }
+      query: { from: query, how: "Email authentication question containing a domain." }
+    output:
+      verdict: { path: verdict }
+      grade: { path: grade }
+      score: { path: score }
+      spf_present: { path: spf_present }
+      dmarc_policy: { path: dmarc_policy }
+      summary: { path: summary }

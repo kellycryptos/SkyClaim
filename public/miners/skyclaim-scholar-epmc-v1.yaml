@@ -9,6 +9,27 @@ auth:
   type: none
 docs:
   repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  required:
+    - query
+  properties:
+    query:
+      type: string
+    question:
+      type: string
+output_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    answer: { type: string }
+    paper_titles: { type: array }
+    dois: { type: array }
+    total_matches: { type: number }
+    source_count: { type: number }
+    sources: { type: array }
+    brief: { type: string }
 endpoints:
   - path: /academic
     external_path: /api/miner/academic

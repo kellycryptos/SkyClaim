@@ -1,0 +1,65 @@
+version: "1"
+kind: miner
+slug: skyclaim-keywords-v1
+protocol: generic
+name: RAKE Topical Keyword & Phrase Extractor
+description: Extracts ranked single- and multi-word topical keywords and keyphrases from supplied body text using deterministic RAKE co-occurrence degree/frequency scoring.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    text: { type: string }
+    n: { type: number }
+    query: { type: string }
+output_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    keywords: { type: array }
+    ranked_keywords: { type: array }
+    count: { type: number }
+    answer: { type: string }
+    source: { type: string }
+endpoints:
+  - path: /keywords
+    external_path: /api/miner/keywords
+    method: GET
+    description: Extracts top N representative topical keywords and keyphrases from text. Use for KEYWORD_EXTRACTION_GENERAL.
+    intents:
+      - KEYWORD_EXTRACTION_GENERAL
+    params:
+      query:
+        optional:
+          - name: text
+            type: string
+            intents: ["*"]
+            description: "Body text to extract keywords from."
+          - name: n
+            type: number
+            intents: ["*"]
+            description: "Maximum number of keywords to return (default 10)."
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Verbatim keyword extraction prompt."
+semantics:
+  supported_intents:
+    - KEYWORD_EXTRACTION_GENERAL
+  signal_mapping:
+    label_field: answer
+    reason_field: reason
+    confidence_field: confidence
+intent_mapping:
+  KEYWORD_EXTRACTION_GENERAL:
+    endpoint: /keywords
+    input:
+      text: { from: text, how: "Source text for keyword extraction." }
+      n: { from: n, how: "Number of keywords (default 10)." }
+    output:
+      keywords: { path: keywords }
+      answer: { path: answer }

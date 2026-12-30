@@ -1,0 +1,67 @@
+version: "1"
+kind: miner
+slug: skyclaim-asx-equity-v1
+protocol: generic
+name: ASX Live Equity Spot Price Feed
+description: Fetches real-time AUD share prices, intraday range, volume, and daily change for Australian Securities Exchange (ASX) equities via Yahoo Finance chart v8 (query1 + query2 failover).
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    symbol: { type: string }
+    ticker: { type: string }
+    query: { type: string }
+output_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    available: { type: boolean }
+    symbol: { type: string }
+    price: { type: number }
+    price_aud: { type: number }
+    currency: { type: string }
+    change_pct: { type: number }
+    signal: { type: string }
+    answer: { type: string }
+    as_of: { type: string }
+endpoints:
+  - path: /asx-price
+    external_path: /api/miner/asx-price
+    method: GET
+    description: Returns live AUD share price, previous close, percent change, day high/low, and volume for any ASX ticker (e.g. BHP, CBA, CSL, WES). Use for STOCK_PRICE_ASX_EQUITY.
+    intents:
+      - STOCK_PRICE_ASX_EQUITY
+    params:
+      query:
+        optional:
+          - name: symbol
+            type: string
+            intents: ["*"]
+            description: "ASX ticker code or company name (e.g. BHP, BHP.AX, Commonwealth Bank)."
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Natural-language question mentioning an ASX equity."
+semantics:
+  supported_intents:
+    - STOCK_PRICE_ASX_EQUITY
+  signal_mapping:
+    label_field: signal
+    reason_field: reason
+    confidence_field: confidence
+intent_mapping:
+  STOCK_PRICE_ASX_EQUITY:
+    endpoint: /asx-price
+    input:
+      symbol: { from: symbol, how: "ASX ticker code such as BHP, CBA, CSL, or natural-language query." }
+      query: { from: query, how: "Verbatim question mentioning an ASX-listed equity." }
+    output:
+      price: { path: price }
+      currency: { path: currency }
+      signal: { path: signal }
+      answer: { path: answer }

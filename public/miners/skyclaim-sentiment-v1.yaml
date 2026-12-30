@@ -1,0 +1,64 @@
+version: "1"
+kind: miner
+slug: skyclaim-sentiment-v1
+protocol: generic
+name: Deterministic Sentiment & Polarity Scorer
+description: Evaluates emotional tone and sentiment polarity of text using a weighted lexicon with negation scope, intensifiers, exclamation scaling, and contrast-clause weighting.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    text: { type: string }
+    query: { type: string }
+output_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    sentiment: { type: string }
+    verdict: { type: string }
+    compound_score: { type: number }
+    polarity: { type: number }
+    confidence: { type: number }
+    answer: { type: string }
+    reason: { type: string }
+endpoints:
+  - path: /sentiment
+    external_path: /api/miner/sentiment
+    method: GET
+    description: Scores text sentiment as positive, negative, mixed, or neutral with compound score and matched evidence terms. Use for SENTIMENT_ANALYSIS_GENERAL.
+    intents:
+      - SENTIMENT_ANALYSIS_GENERAL
+    params:
+      query:
+        optional:
+          - name: text
+            type: string
+            intents: ["*"]
+            description: "Review, message, or passage to score for sentiment."
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Verbatim sentiment prompt containing quoted text."
+semantics:
+  supported_intents:
+    - SENTIMENT_ANALYSIS_GENERAL
+  signal_mapping:
+    label_field: verdict
+    reason_field: reason
+    confidence_field: confidence
+intent_mapping:
+  SENTIMENT_ANALYSIS_GENERAL:
+    endpoint: /sentiment
+    input:
+      text: { from: text, how: "Text to analyze for emotional tone." }
+      query: { from: query, how: "Sentiment prompt containing text." }
+    output:
+      sentiment: { path: sentiment }
+      compound_score: { path: compound_score }
+      verdict: { path: verdict }
+      answer: { path: answer }
