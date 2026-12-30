@@ -840,7 +840,7 @@ export default function SkyClaimHome() {
                         type="number"
                         min={0}
                         max={2880}
-                        step={5}
+                        step={1}
                         value={delayMinutesInput}
                         onChange={(e) => setDelayMinutesInput(e.target.value)}
                         aria-label="Arrival delay in minutes"
