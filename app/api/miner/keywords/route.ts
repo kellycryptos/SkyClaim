@@ -50,14 +50,23 @@ function extractKeywords(text: string, limit: number) {
     wordScore.set(w, deg / f);
   }
 
-  // Score unique phrases (1 to 3 words)
+  // Score unique phrases (1 to 3 words) AND sliding 1-2 word windows inside longer runs
   const phraseScores = new Map<string, { score: number; freq: number }>();
-  for (const p of phrases) {
-    if (p.length > 3) continue;
-    const key = p.join(" ");
+  const recordPhrase = (sub: string[]) => {
+    const key = sub.join(" ");
     const prev = phraseScores.get(key) || { score: 0, freq: 0 };
-    const s = p.reduce((acc, w) => acc + (wordScore.get(w) || 0), 0);
+    const s = sub.reduce((acc, w) => acc + (wordScore.get(w) || 0), 0);
     phraseScores.set(key, { score: Number((s + (prev.freq > 0 ? 0.35 : 0)).toFixed(3)), freq: prev.freq + 1 });
+  };
+  for (const p of phrases) {
+    if (p.length <= 3) {
+      recordPhrase(p);
+    } else {
+      for (let i = 0; i < p.length; i++) {
+        recordPhrase([p[i]]);
+        if (i + 1 < p.length) recordPhrase([p[i], p[i + 1]]);
+      }
+    }
   }
 
   // Boost capitalized named terms slightly
