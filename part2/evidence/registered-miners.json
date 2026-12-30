@@ -232,8 +232,8 @@
       "KEYWORD_EXTRACTION_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-keywords-v1.yaml",
-    "yamlHash": "0xfcf0440de32606e50eb3f659c380696769b47b01344d64e82aaa87bea8ea754b",
-    "txHash": "0x4e51e9810a8e4335003b058ac59a2cb52575465d37f9c9898f85a86894b7921e",
+    "yamlHash": "0xbd1c689ed4ee4837d819c328d4315b79c4025b1b8f5f1323cd76f2854692e644",
+    "txHash": "0x1b2e62515779467db42c309d3d772057ccb11bd78497558f8df02cb16310a920",
     "previousRegistrationId": "7813"
   },
   {
@@ -254,8 +254,8 @@
       "CRYPTO_TRANSFER_VERIFY_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-tx-verify-v1.yaml",
-    "yamlHash": "0x78917e1bc53f1d4084739734eb7a895e80fb94c2722ad9b1f85d775d39d89bb4",
-    "txHash": "0xea8e02a9818d0e3e09a9c4a19f54a6a3f07e1f2f6982ee3eb7be3f1f973050e7",
+    "yamlHash": "0xf91729dc026cf26e1adaabe1c6dd3ffeb67701fe0fc20e539efa278b70043177",
+    "txHash": "0x40eaf04eca11f2ef5de6ef98b6d57840fddfb39a4564e6e08d28ed41e4ea8d5a",
     "previousRegistrationId": "7815"
   },
   {
@@ -276,8 +276,8 @@
       "CROSS_CHAIN_STATE_VERIFY_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-xchain-state-v1.yaml",
-    "yamlHash": "0x9e663ac7f86a04324247b3194b1f6b20be57ca7b557aab8f75b8eb17f4de8f86",
-    "txHash": "0x23636fa9c6d40eb04c50ba584a077bf713b924cb96e22ede302c9b3e0039e993",
+    "yamlHash": "0xbce3d6305046dc9db36cf3adbcec5121d0c8403edfa486638d649e8fcb162c6b",
+    "txHash": "0xecd5ff8796bd6da657d8cb4a6877b8fe918f222fa3a217e05c976d7ef2930e36",
     "previousRegistrationId": "7817"
   }
 ]
