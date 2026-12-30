@@ -112,7 +112,16 @@ async function handle(sourceChain: string, targetChain: string, blockParam: stri
     ? `${sourceChain} block ${srcNum} stateRoot ${proofMatch ? "MATCHES" : "DOES NOT MATCH"} claimed root (${actualStateRoot}); ${targetChain} live head=${tgtNum}.`
     : `${sourceChain} head=${srcNum} (stateRoot=${actualStateRoot.slice(0, 14)}...) vs ${targetChain} head=${tgtNum} (stateRoot=${String(tgtBlock.stateRoot || "").slice(0, 14)}...).`;
 
+  const consistent = expectedStateRoot ? Boolean(proofMatch) : true;
+  const statusStr = expectedStateRoot ? (proofMatch ? "consistent" : "mismatch") : "consistent";
+  const chainsStr = `${sourceChain},${targetChain}`;
+
   return NextResponse.json({
+    consistent,
+    status: statusStr,
+    chains: chainsStr,
+    address: accountProof?.address || address || "",
+    summary: answer,
     verified,
     verdict,
     source_chain: sourceChain,
@@ -144,7 +153,7 @@ async function handle(sourceChain: string, targetChain: string, blockParam: stri
 
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
-  const raw = [sp.get("query"), sp.get("question"), sp.get("prompt")].filter(Boolean).join(" ");
+  const raw = [sp.get("reference"), sp.get("chains"), sp.get("query"), sp.get("question"), sp.get("prompt")].filter(Boolean).join(" ");
   const detected = detectChains(raw);
   const src = normChain(sp.get("source_chain") || sp.get("chain_a")) || detected[0] || "ethereum";
   const tgt = normChain(sp.get("target_chain") || sp.get("chain_b")) || detected[1] || (src === "ethereum" ? "base" : "ethereum");
@@ -161,7 +170,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
-  const raw = [body?.query, body?.question, body?.prompt].filter(Boolean).join(" ");
+  const raw = [body?.reference, body?.chains, body?.query, body?.question, body?.prompt].filter(Boolean).join(" ");
   const detected = detectChains(raw);
   const src = normChain(body?.source_chain || body?.chain_a) || detected[0] || "ethereum";
   const tgt = normChain(body?.target_chain || body?.chain_b) || detected[1] || (src === "ethereum" ? "base" : "ethereum");

@@ -39,10 +39,14 @@ endpoints:
     params:
       query:
         optional:
+          - name: ticker
+            type: string
+            intents: ["*"]
+            description: "ASX ticker code or company name (e.g. BHP, CBA, CSL)."
           - name: symbol
             type: string
             intents: ["*"]
-            description: "ASX ticker code or company name (e.g. BHP, BHP.AX, Commonwealth Bank)."
+            description: "Alias for ticker (e.g. BHP.AX)."
           - name: query
             type: string
             intents: ["*"]
@@ -58,10 +62,7 @@ intent_mapping:
   STOCK_PRICE_ASX_EQUITY:
     endpoint: /asx-price
     input:
-      symbol: { from: symbol, how: "ASX ticker code such as BHP, CBA, CSL, or natural-language query." }
+      ticker: { from: ticker, how: "ASX ticker code such as BHP, CBA, CSL." }
       query: { from: query, how: "Verbatim question mentioning an ASX-listed equity." }
     output:
-      price: { path: price }
-      currency: { path: currency }
-      signal: { path: signal }
-      answer: { path: answer }
+      price_aud: { path: price_aud }

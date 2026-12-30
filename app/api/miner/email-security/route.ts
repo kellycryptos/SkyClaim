@@ -114,6 +114,7 @@ async function handle(rawInput: string) {
   const summary = `${domain}: grade ${grade} (${score}/100), SPF=${spfRecord ? spfPolicy : "missing"}, DMARC=${dmarcPolicy}, DKIM=${dkimFound.length ? dkimFound.join("/") : "none detected"}, MX=${mxRecords.length}.`;
 
   return NextResponse.json({
+    lookup_ok: true,
     domain,
     verdict,
     grade,

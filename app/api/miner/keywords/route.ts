@@ -17,6 +17,7 @@ const STOPWORDS = new Set([
 function extractKeywords(text: string, limit: number) {
   const clean = text.slice(0, 15000);
   const words = clean.toLowerCase().replace(/[^a-z0-9\s-]/g, " ").split(/\s+/).filter(Boolean);
+  const properNouns = new Set((clean.match(/\b[A-Z][a-zA-Z0-9]{2,}\b/g) || []).map((x) => x.toLowerCase()));
 
   // Build candidate phrases split on stopwords / punctuation (RAKE-style)
   const phrases: string[][] = [];
@@ -69,14 +70,31 @@ function extractKeywords(text: string, limit: number) {
     }
   }
 
-  // Boost capitalized named terms slightly
-  const properNouns = new Set((clean.match(/\b[A-Z][a-zA-Z0-9]{2,}\b/g) || []).map((x) => x.toLowerCase()));
-  const ranked = [...phraseScores.entries()]
-    .map(([phrase, meta]) => ({
-      keyword: phrase,
-      score: Number((meta.score + (properNouns.has(phrase) ? 0.5 : 0) + Math.min(meta.freq - 1, 5) * 0.4).toFixed(3)),
-      frequency: meta.freq,
+  // Favor clean topical unigrams (TF + domain length) and short <=3-word noun phrases
+  const rankedUnigrams = [...wordFreq.entries()]
+    .filter(([w]) => w.length >= 4 && !STOPWORDS.has(w))
+    .map(([w, freq]) => ({
+      keyword: w,
+      score: Number((freq * 2.5 + (w.length >= 7 ? 1.0 : 0) + (properNouns.has(w) ? 1.2 : 0)).toFixed(3)),
+      frequency: freq,
     }))
+    .sort((a, b) => b.score - a.score || b.frequency - a.frequency);
+
+  // Merge exact short phrases (2-3 words) that occurred >=1 time with top single words
+  const seenKw = new Set<string>();
+  const combined: Array<{ keyword: string; score: number; frequency: number }> = [];
+  for (const u of rankedUnigrams.slice(0, Math.max(limit, 8))) {
+    if (!seenKw.has(u.keyword)) { seenKw.add(u.keyword); combined.push(u); }
+  }
+  for (const [phrase, meta] of [...phraseScores.entries()].sort((a, b) => b[1].freq - a[1].freq || b[1].score - a[1].score)) {
+    const wc = phrase.split(" ").length;
+    if (wc >= 2 && wc <= 3 && !seenKw.has(phrase)) {
+      seenKw.add(phrase);
+      combined.push({ keyword: phrase, score: Number((meta.freq * 2.0 + meta.score * 0.25).toFixed(3)), frequency: meta.freq });
+    }
+    if (combined.length >= limit * 2) break;
+  }
+  const ranked = combined
     .sort((a, b) => b.score - a.score || b.frequency - a.frequency)
     .slice(0, limit);
 

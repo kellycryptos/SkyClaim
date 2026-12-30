@@ -39,10 +39,14 @@ endpoints:
     params:
       query:
         optional:
+          - name: ticker
+            type: string
+            intents: ["*"]
+            description: "US ticker symbol or company name (e.g. AAPL, MSFT, NVDA)."
           - name: symbol
             type: string
             intents: ["*"]
-            description: "US ticker symbol or company name (e.g. AAPL, Microsoft, NVDA)."
+            description: "Alias for ticker."
           - name: query
             type: string
             intents: ["*"]
@@ -58,10 +62,7 @@ intent_mapping:
   STOCK_PRICE_US_EQUITY:
     endpoint: /stock-price
     input:
-      symbol: { from: symbol, how: "US equity ticker such as AAPL, MSFT, NVDA." }
+      ticker: { from: ticker, how: "US equity ticker such as AAPL, MSFT, NVDA." }
       query: { from: query, how: "Verbatim question mentioning a US stock." }
     output:
-      price: { path: price }
-      currency: { path: currency }
-      verdict: { path: verdict }
-      answer: { path: answer }
+      price_usd: { path: price_usd }

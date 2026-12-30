@@ -59,6 +59,5 @@ intent_mapping:
       query: { from: query, how: "Sentiment prompt containing text." }
     output:
       sentiment: { path: sentiment }
-      compound_score: { path: compound_score }
-      verdict: { path: verdict }
-      answer: { path: answer }
+      score: { path: score }
+      reason: { path: reason }

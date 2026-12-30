@@ -52,7 +52,7 @@ function parseTxHash(raw: string): string | null {
   return m ? m[0].toLowerCase() : null;
 }
 
-function parseChain(raw: string): string {
+function parseChain(raw: string): string | null {
   const low = raw.toLowerCase();
   for (const k of Object.keys(RPCS)) {
     if (new RegExp(`\\b${k}\\b`).test(low)) {
@@ -63,20 +63,42 @@ function parseChain(raw: string): string {
       return k;
     }
   }
-  return "ethereum";
+  return null;
 }
 
-async function handle(txHash: string, chain: string) {
-  const cfg = RPCS[chain] || RPCS.ethereum;
-  const [tx, receipt, latestHex] = await Promise.all([
-    rpcCall(cfg.url, "eth_getTransactionByHash", [txHash]),
+const PROBE_ORDER = ["ethereum", "base", "arbitrum", "optimism", "polygon", "bsc", "avalanche"];
+
+async function findTxOnChain(txHash: string, preferredChain: string | null) {
+  if (preferredChain) {
+    const cfg = RPCS[preferredChain] || RPCS.ethereum;
+    const tx = await rpcCall(cfg.url, "eth_getTransactionByHash", [txHash]).catch(() => null);
+    if (tx) return { chain: preferredChain, cfg, tx };
+  }
+  // Probe all major EVM chains in parallel if preferred chain wasn't specified or missed
+  const candidates = await Promise.all(
+    PROBE_ORDER.filter((c) => c !== preferredChain).map(async (c) => {
+      const cfg = RPCS[c];
+      try {
+        const tx = await rpcCall(cfg.url, "eth_getTransactionByHash", [txHash]);
+        return tx ? { chain: c, cfg, tx } : null;
+      } catch {
+        return null;
+      }
+    })
+  );
+  return candidates.find(Boolean) || null;
+}
+
+async function handle(txHash: string, preferredChain: string | null) {
+  const hit = await findTxOnChain(txHash, preferredChain);
+  if (!hit) {
+    return NextResponse.json({ error: `Transaction not found across supported EVM chains: ${txHash}`, status: "not_found", verified: false }, { status: 404 });
+  }
+  const { chain, cfg, tx } = hit;
+  const [receipt, latestHex] = await Promise.all([
     rpcCall(cfg.url, "eth_getTransactionReceipt", [txHash]),
     rpcCall(cfg.url, "eth_blockNumber", []),
   ]);
-
-  if (!tx) {
-    return NextResponse.json({ error: `Transaction not found on ${chain}: ${txHash}`, status: "not_found", verified: false }, { status: 404 });
-  }
 
   const latestBlock = Number(hexToBigInt(latestHex));
   const blockNum = receipt?.blockNumber ? Number(hexToBigInt(receipt.blockNumber)) : null;
@@ -141,7 +163,7 @@ async function handle(txHash: string, chain: string) {
 
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
-  const raw = [sp.get("tx_hash"), sp.get("hash"), sp.get("tx"), sp.get("query"), sp.get("question"), sp.get("prompt")].filter(Boolean).join(" ");
+  const raw = [sp.get("tx_hash"), sp.get("hash"), sp.get("tx"), sp.get("reference"), sp.get("transaction"), sp.get("query"), sp.get("question"), sp.get("prompt")].filter(Boolean).join(" ");
   const txHash = parseTxHash(raw);
   if (!txHash) return NextResponse.json({ error: "Missing valid 0x 64-hex transaction hash (tx_hash)." }, { status: 400 });
   const chain = parseChain(sp.get("chain") || raw);
@@ -155,7 +177,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
-  const raw = [body?.tx_hash, body?.hash, body?.tx, body?.query, body?.question, body?.prompt].filter(Boolean).join(" ");
+  const raw = [body?.tx_hash, body?.hash, body?.tx, body?.reference, body?.transaction, body?.query, body?.question, body?.prompt].filter(Boolean).join(" ");
   const txHash = parseTxHash(raw);
   if (!txHash) return NextResponse.json({ error: "Missing valid 0x 64-hex transaction hash (tx_hash)." }, { status: 400 });
   const chain = parseChain(String(body?.chain || raw));

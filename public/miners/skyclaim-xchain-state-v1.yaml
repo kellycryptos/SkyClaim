@@ -42,10 +42,18 @@ endpoints:
     params:
       query:
         optional:
+          - name: reference
+            type: string
+            intents: ["*"]
+            description: "Block number, state root, tx hash, or proof reference."
+          - name: chains
+            type: string
+            intents: ["*"]
+            description: "Comma-separated pair of chains (e.g. ethereum,base)."
           - name: source_chain
             type: string
             intents: ["*"]
-            description: "Source EVM chain (ethereum, base, arbitrum, optimism, polygon, bsc, avalanche)."
+            description: "Source EVM chain."
           - name: target_chain
             type: string
             intents: ["*"]
@@ -70,20 +78,21 @@ semantics:
   supported_intents:
     - CROSS_CHAIN_STATE_VERIFY_GENERAL
   signal_mapping:
-    label_field: verdict
-    reason_field: answer
+    label_field: status
+    reason_field: summary
     confidence_field: confidence
 intent_mapping:
   CROSS_CHAIN_STATE_VERIFY_GENERAL:
     endpoint: /cross-chain-verify
     input:
+      reference: { from: reference, how: "Block number, state root, or proof reference." }
+      chains: { from: chains, how: "Two chains to compare." }
       source_chain: { from: source_chain, how: "Source chain name." }
       target_chain: { from: target_chain, how: "Target chain name." }
-      block: { from: block, how: "Optional source block number." }
-      state_root: { from: state_root, how: "Optional expected stateRoot hash." }
       query: { from: query, how: "Verbatim cross-chain verification query." }
     output:
-      verified: { path: verified }
-      verdict: { path: verdict }
-      state_root_match: { path: state_root_match }
-      answer: { path: answer }
+      address: { path: address }
+      status: { path: status }
+      chains: { path: chains }
+      consistent: { path: consistent }
+      summary: { path: summary }

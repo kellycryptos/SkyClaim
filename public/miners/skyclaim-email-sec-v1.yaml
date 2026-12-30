@@ -45,6 +45,10 @@ endpoints:
             type: string
             intents: ["*"]
             description: "Domain name or email address (e.g. github.com, security@stripe.com)."
+          - name: record_type
+            type: string
+            intents: ["*"]
+            description: "Optional record type focus (SPF, DMARC, DKIM, MX, ALL)."
           - name: query
             type: string
             intents: ["*"]
@@ -61,11 +65,7 @@ intent_mapping:
     endpoint: /email-security
     input:
       domain: { from: domain, how: "Target domain or email address." }
+      record_type: { from: record_type, how: "Optional DNS email record type." }
       query: { from: query, how: "Email authentication question containing a domain." }
     output:
-      verdict: { path: verdict }
-      grade: { path: grade }
-      score: { path: score }
-      spf_present: { path: spf_present }
-      dmarc_policy: { path: dmarc_policy }
-      summary: { path: summary }
+      lookup_ok: { path: lookup_ok }

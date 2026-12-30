@@ -81,6 +81,9 @@ function extractStructured(text: string, requestedFields: string[]) {
   const summary = summaryParts.length ? `Extracted: ${summaryParts.join(", ")}.` : `Extracted ${Object.keys(fields).length} structured field group(s).`;
 
   return {
+    title: merchant || keyValues.title || keyValues.subject || "Extracted Content",
+    content: text.slice(0, 1000),
+    url: urls[0] || "",
     fields: requestedFields.length ? { ...fields, ...requestedResult } : fields,
     entities,
     emails,

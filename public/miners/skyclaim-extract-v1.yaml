@@ -63,7 +63,8 @@ intent_mapping:
       fields: { from: fields, how: "Optional requested field names." }
       query: { from: query, how: "Verbatim extraction request." }
     output:
-      fields: { path: fields }
+      title: { path: title }
+      content: { path: content }
+      url: { path: url }
       entities: { path: entities }
-      summary: { path: summary }
-      answer: { path: answer }
+      brief: { path: brief }

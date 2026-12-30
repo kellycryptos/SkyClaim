@@ -41,10 +41,14 @@ endpoints:
             type: string
             intents: ["*"]
             description: "Text passage to classify."
-          - name: labels
+          - name: categories
             type: string
             intents: ["*"]
             description: "Optional comma-separated candidate categories."
+          - name: labels
+            type: string
+            intents: ["*"]
+            description: "Alias for categories."
           - name: query
             type: string
             intents: ["*"]
@@ -61,10 +65,9 @@ intent_mapping:
     endpoint: /classify
     input:
       text: { from: text, how: "Input text to categorize." }
-      labels: { from: labels, how: "Comma-separated candidate labels." }
+      categories: { from: categories, how: "Comma-separated candidate categories." }
       query: { from: query, how: "Classification prompt." }
     output:
       category: { path: category }
-      verdict: { path: verdict }
-      scores: { path: scores }
-      answer: { path: answer }
+      reason: { path: reason }
+      confidence: { path: confidence }
