@@ -59,10 +59,10 @@
   - `#2128`–`#2130` (old dead `trycloudflare.com` tunnel) withdrawn from Anjoman (`HTTP 204` × 3) and deregistered on Sepolia (`2128` `tx 0xa6848de6054e78875a76aab8cc1ee463708119f3485b41a381b918a07af5bb61`, `2129` `tx 0xc99b0a9bb47d9935340dd3f040817670a136746137c6cc71942df4bf99846a2d`, `2130` `tx 0xb16746b4a735d7cc71bc11dd4f1bec1213bf1bca9aa6cb384a7905d0ce355540`).
   - Initial test registrations `#2125`–`#2127` were withdrawn from Anjoman (`HTTP 204`) and deregistered on Sepolia (`2125` `tx 0xbfe987e5026c8742d2f50a2b969d8df6cf4e1fb8105b063c743a2781d8e9f50d`, `2126` `tx 0xd0c54f5cbebf57a2c8e0cbfaddc9a591b79b79e71450076f8879fbafedf6d6d4`, `2127` `tx 0xdd1cf35ae91ab2c3b190b83b2aec760d9eca7833952b56b680e25eed5808bcf1`).
 
-### Hackathon Submission Status (Live Verified `2026-12-31T14:03Z`)
+### Hackathon Submission Status (Live Verified `2026-12-31T14:15Z`)
 - **Account:** `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` (`userId: b3e18164-3d7b-4d24-b8c5-5a45ca281091`, SIWE wallet-verified on `anjoman.ai`)
-- **Submitted & Saved on Telegraph Backend (`part2/evidence/hackathon-submissions.json` -> `63` clean entries, zero duplicates; `#7897`–`#7904` awaiting devnode indexing before Anjoman save):**
-  - **Track 1 (`MINER`):** **`34` registered on Sepolia (`47` canonical intents, `4.46 USD` bonded):** `26/26` prior submitted to Anjoman (`23` `active`, `1` `pending` [`#7815` queued **`#129`**], `2` updated via `updateMiner()` [`#7813` tx `0x28623d03...`, `#7817` tx `0xa44e0a48...` after `13:04Z` re-grade `1/5`]), plus **`8` brand-new zero-key miners `#7897`–`#7904`** (`+9` intents, commit `53472c2`, `10/10` live Vercel HTTP 200 & YAML SHA-256 exact match).
+- **Submitted & Saved on Telegraph Backend (`part2/evidence/hackathon-submissions.json` -> `71` clean entries, zero duplicates):**
+  - **Track 1 (`MINER`):** **`34/34` registered on Sepolia (`47` canonical intents, `4.46 USD` bonded) & `34/34` submitted to Anjoman (`HTTP 201`):** `23` `active`, **`11` `pending`** (`#7815` queued `#129`, updated `#7813` `8cb1e4f1...` & `#7817` `c6706f16...`, and new `#7897`–`#7904`), **`0` `rejected`**. Commit `53472c2`, `10/10` live Vercel `HTTP 200` & exact YAML SHA-256 match.
   - **Track 2 (`WASM`):** **`3/3` fresh ultra-gentle v2 ABI 4 adapters (`#3233`, `#3234`, `#3236`) indexed on devnode (`pending`) and submitted to Anjoman (`HTTP 201` × 3).** Prior rejected `#2471`–`#2474` withdrawn (`HTTP 204` × 4). Keepalive workflow (`.github/workflows/telegraph-monitor.yml`) pings InstaBox `/healthz` every 15 minutes while queued.
   - **Track 3 (`EVAL`):** `34/34` unique representative intent batches covering **`561` qualifying eval rows (`556` `eligible` + `5` `admitted`) out of `974` uploaded** (`293` `quarantine`, `89` `rejected`, `31` `superseded`; live devnode `2026-12-27`) across `34` canonical Intents — all `HTTP 201` (no hash collisions)
   - **GitHub Mission Issues (`telegraphprotocol/bounties`):** Starred `bounties` + `telegraph-mcp`; `/claim` and `/submit` confirmed by bounty-bot on all `18/18` Mission Issues (`#189`–`#203`, `#266`–`#268`).
@@ -70,6 +70,6 @@
 
 ### Remaining Manual / Operational Actions (Before `2027-01-01T23:59:00Z`)
 1. **Keep InstaBox `skyclaim-adapters` Running** until devnode grades `#3233`, `#3234`, and `#3236` (`.github/workflows/telegraph-monitor.yml` pings `/healthz` every 15 min to prevent the 30-min idle pause; restart manually if it hits the 8h cap).
-2. **Monitor `#7815` & `#7897`–`#7904` + `#7813`/`#7817` Indexing:** `#7815` is `queued #129`; once devnode indexes `#7897`–`#7904`, save them to Anjoman (`71` total entries).
+2. **Monitor Pending Miners (`11` total):** `#7815` (`queued #129`), re-queued `#7813`/`#7817`, and new `#7897`–`#7904` (`0` `rejected`, all indexed & submitted to Anjoman).
 3. **Track 4 (Optional Smart Contract Security):** Separate `$150` private GitHub advisory channel per Section 10 of the Part 2 rules (audit workspace is local/gitignored and not part of this repository).
-4. **View Everything in `anjoman.ai` UI:** Connect MetaMask (`0x5392fa51f3A62A10Eba58f11a477d457fc81575c`) and click **Sign in with wallet** on `https://anjoman.ai` — **Hackathon** shows all `63` clean entries (`26` Miners + `3` v2 ABI 4 WASM Adapters `#3233, #3234, #3236` + `34` Eval).
+4. **View Everything in `anjoman.ai` UI:** Connect MetaMask (`0x5392fa51f3A62A10Eba58f11a477d457fc81575c`) and click **Sign in with wallet** on `https://anjoman.ai` — **Hackathon** shows all `71` clean entries (`34` Miners + `3` v2 ABI 4 WASM Adapters `#3233, #3234, #3236` + `34` Eval).
