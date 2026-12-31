@@ -232,8 +232,8 @@
       "KEYWORD_EXTRACTION_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-keywords-v1.yaml",
-    "yamlHash": "0xb1f1e1884ac509e075005c3681d80383c4ce5fdf379a67fbe17b11c7a54525d1",
-    "txHash": "0x2701b1c798a0d692dcc9848dc549e3e5f0e1abe41b55f21480801c6eaacef9ee"
+    "yamlHash": "0x557c3e3f30666d62585718539295174433589085d5d637d40c041333a983d246",
+    "txHash": "0xf230bf6b1a252c2b6740539cd36fc19cb4b53f52e5cbb8f720453d0c8d8f978e"
   },
   {
     "slug": "skyclaim-sentiment-v1",
@@ -275,8 +275,8 @@
       "CROSS_CHAIN_STATE_VERIFY_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-xchain-state-v1.yaml",
-    "yamlHash": "0x3459de74c1701d4420ede02dfc420f0d85f7d73df75aa23add7bc20df605faf6",
-    "txHash": "0x83a813c6fdb03af4d3e85f2eabcfa8be2796deec9354213d63261d001ac2aade"
+    "yamlHash": "0x5911af5a072a920b3e765823334b5e57036412d66707f3ba5432d2a132e966f0",
+    "txHash": "0x556cafd2f9cf295658c7447e038ee731960b36e453f0b2b8093d1fab072fa891"
   },
   {
     "slug": "skyclaim-defi-tvl-v1",
@@ -305,8 +305,8 @@
       "SERVER_UPTIME_MONITOR_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-endpoint-probe-v1.yaml",
-    "yamlHash": "0x2ed87987fa524c6499531a0b83d26fa676e2eb7219d64203b7f4e45c01ddad49",
-    "txHash": "0x8670d28f85a324fc0dbdc4ffd4bf8d1fb87be8759c464b79dc2b9c83b138cb70"
+    "yamlHash": "0x9dd7b7d4d66661172a046af261d7a7dc7356f03502a5046f01efea053bcc647d",
+    "txHash": "0x76cbb69be55bd6773608970dd92407f11b348e9d1d476ba19fbc0c628f2bf48f"
   },
   {
     "slug": "skyclaim-route-eta-v1",
@@ -325,8 +325,8 @@
       "REGULATORY_FILING_MONITOR_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-sec-edgar-v1.yaml",
-    "yamlHash": "0xce1cff8aef6989c73cb34fa1dddcb1767fcbe2bcc088b9b048c787b00761d581",
-    "txHash": "0x2960f68ae02fd59c09dee0d9b1c8397e49536bdd21723c5005a200134d10e3a1"
+    "yamlHash": "0xfe61e4182c7b44e1552cca942b34138a7842b7c1b8a15e62cd4a9fbd3ba87e80",
+    "txHash": "0xe86667b219be83c3f921570efda2020a26e20898f1686b74572c6164a7ccb306"
   },
   {
     "slug": "skyclaim-stable-reserve-v1",
