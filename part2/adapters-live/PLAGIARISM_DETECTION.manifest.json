@@ -1,17 +1,22 @@
 {
   "intent": "PLAGIARISM_DETECTION",
   "class": "judgment",
-  "sha256": "4e4f3160fb3ff735b3a116aef48818a6fe0709a938d66edacbec940c9a61a685",
+  "sha256": "2b7a72adc4afdcb8cbe7cd7b1fc5cb61fbc2a6862c115f6ea6154a79b40e972e",
   "engine_hash": "95436331aebd81ba5db9c21aa77fdf338cafbe270d574dd1299ab98a82f369bf",
   "adapterbuild_note": "adapterbuild lora: FAILED: adapterbuild: PLAGIARISM_DETECTION is not a judgment or hybrid intent in the compiled-in catalog (a deterministic, fact-checkable intent is scored by the node's built-in checker and gets no adapter; otherwise the catalog does not know the name) \u2014 refusing to guess a class",
   "verified_by": "cell4_abi4_adapterexec_double_score",
-  "keccak256": "0xe2c58b30560982ce1d01c1b328c78d0b833033d9dc0327c1b16ee885a9291628",
+  "keccak256": "0xf95a1493a0e294110581ffdc11860a0ca470d5157d88c8f6d357422f9f32d0a1",
+  "smoke_score_hex": "0xc0a963b9",
   "abi4_deterministic": true,
-  "smoke_score_hex": "0x4058612b",
   "heldout": {
     "n": 32,
-    "adapter_wins": 32,
+    "class": "judgment",
+    "keccak256": "0xf95a1493a0e294110581ffdc11860a0ca470d5157d88c8f6d357422f9f32d0a1",
     "foundation_wins": 32,
-    "delta_pairs": 0
+    "adapter_wins": 32,
+    "delta_pairs": 0,
+    "beats_foundation_by_2": false,
+    "abi4_deterministic": true,
+    "smoke_score_hex": "0xc0a963b9"
   }
 }
