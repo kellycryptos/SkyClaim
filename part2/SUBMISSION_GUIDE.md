@@ -5,7 +5,7 @@
 ## Live Summary (Verified on Sepolia & Devnode)
 
 ### Track 1 — Miners / Providers (`6 × $250` live rules)
-**26 distinct, real-data Miners (covering 38 canonical Intents across Missions 01–18)** deployed on `https://skyclaimpro.vercel.app` and registered on Ethereum Sepolia Diamond (`0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b`):
+**34 distinct, real-data Miners (covering 47 canonical Intents across Missions 01–18)** deployed on `https://skyclaimpro.vercel.app` and registered on Ethereum Sepolia Diamond (`0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b`):
 
 | Reg ID | Slug | Canonical Intents | Live YAML URL | Sepolia TX |
 |---:|---|---|---|---|
@@ -35,10 +35,18 @@
 | `7815` | `skyclaim-tx-verify-v1` | `CRYPTO_TRANSFER_VERIFY_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-tx-verify-v1.yaml) | [`0x40eaf04e...`](https://sepolia.etherscan.io/tx/0x40eaf04eca11f2ef5de6ef98b6d57840fddfb39a4564e6e08d28ed41e4ea8d5a) |
 | `7816` | `skyclaim-us-equity-v1` | `STOCK_PRICE_US_EQUITY` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-us-equity-v1.yaml) | [`0x84f530b0...`](https://sepolia.etherscan.io/tx/0x84f530b05cda56408a4209b09f1b6a60202e67e6ebae2366e0bb6710fa1c2199) |
 | `7817` | `skyclaim-xchain-state-v1` | `CROSS_CHAIN_STATE_VERIFY_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-xchain-state-v1.yaml) | [`0x23ab6cf5...`](https://sepolia.etherscan.io/tx/0x23ab6cf519f2a86202f72461aa1b85ffc3c0744c380f9539384f20e50e16dcbc) |
+| `7897` | `skyclaim-defi-tvl-v1` | `TVL_LOOKUP_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-defi-tvl-v1.yaml) | [`0x589ee7f2...`](https://sepolia.etherscan.io/tx/0x589ee7f2f263da83c0c95a55e2939da323599c07168eb0a7c7dc2b81da84f58a) |
+| `7898` | `skyclaim-defi-yield-v1` | `CRYPTO_YIELD_RATE_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-defi-yield-v1.yaml) | [`0x8220f44f...`](https://sepolia.etherscan.io/tx/0x8220f44fcea3e7617d5f1679f0e80cfbd569913d5c9b72c3f9a770a2385f0af4) |
+| `7899` | `skyclaim-endpoint-probe-v1` | `API_HEALTH_CHECK_GENERAL`, `SERVER_UPTIME_MONITOR_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-endpoint-probe-v1.yaml) | [`0x00e0a859...`](https://sepolia.etherscan.io/tx/0x00e0a859658dc964f75f442220d4b32467e8b4e320f58446b610b8d5731f8039) |
+| `7900` | `skyclaim-route-eta-v1` | `ROUTE_ETA_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-route-eta-v1.yaml) | [`0xda45d128...`](https://sepolia.etherscan.io/tx/0xda45d1287220f050cd103facab37c7e3f189e2a28b799764376146e52df4d5b0) |
+| `7901` | `skyclaim-sec-edgar-v1` | `REGULATORY_FILING_MONITOR_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-sec-edgar-v1.yaml) | [`0x6b624f90...`](https://sepolia.etherscan.io/tx/0x6b624f908c24e586968690a390f2671ec39fbdcc440d2be258fd66b23a3b8e78) |
+| `7902` | `skyclaim-stable-reserve-v1` | `ASSET_RESERVE_ATTESTATION_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-stable-reserve-v1.yaml) | [`0xcbbc4dc2...`](https://sepolia.etherscan.io/tx/0xcbbc4dc2599b3e7c124787f998844f18bda8229556bd405e072dfcf7edc3c274) |
+| `7903` | `skyclaim-token-supply-v1` | `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-token-supply-v1.yaml) | [`0x79132d4e...`](https://sepolia.etherscan.io/tx/0x79132d4e5e84ac0f0fbe264f640ffa4cb1e3e88cc51b558c82c0f0dfa8e72d8b) |
+| `7904` | `skyclaim-wx-forecast-v1` | `WEATHER_FORECAST_GENERAL` | [yaml](https://skyclaimpro.vercel.app/miners/skyclaim-wx-forecast-v1.yaml) | [`0x654c9a83...`](https://sepolia.etherscan.io/tx/0x654c9a837d4271adcfd03053513d010ad8e3877f05a87848f5deede59282fd49) |
 
 ### Track 3 — Evaluation Pool Material (`3 × $200`)
 - Local repository evaluation corpus (`part2/eval/*.jsonl`): **`600` preference pairs** (explicitly labeled `provenance.source_kind: "synthetic"`, including hardened immutable batches across 7 intents uploaded live on 26 Dec with `0` `material_check` rejections: `WEATHER_FORECAST_VERIFY_GENERAL`, `CVE_LOOKUP_CVSS`, `ONCHAIN_TX_LOOKUP_GENERAL`, `CROSS_CHAIN_STATE_VERIFY_GENERAL`, `REGULATORY_FILING_MONITOR_GENERAL`, `THREAT_INTELLIGENCE_INDICATOR`, and `SSL_VERIFICATION_CERT`) plus **`15` public zero-key `truth_source` files**.
-- Devnode state under `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` (live `GET /api/evalpool/submissions/mine?limit=2000`, `2026-12-27`): **`561` qualifying rows (`556` `eligible` + `5` `admitted`) out of `974` uploaded** across `34` canonical Intents (`293` `quarantine` [`needs_review`], `89` `rejected` [`54` `near_duplicate`, `35` `off_intent`], `31` `superseded` [`duplicate_case`]). *(Anjoman submission snapshot at `2026-12-27T06:08Z` predated the final 25 rows.)*
+- Devnode state under `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` (live `GET /api/evalpool/submissions/mine?limit=2000`, `2026-12-31`): **`560` `eligible` out of `974` uploaded** across `34` canonical Intents (`294` `quarantine`, `89` `rejected`, `31` `superseded`).
 
 ### Track 2 — Evaluator Adapters (`3 × $250`)
 - **Active Submitted ABI 4 v2 Set (`#3233`, `#3234`, `#3236`, `2026-12-31`, commit `138a1c9`, ultra-gentle `rank=4, alpha=8, lr=1.5e-5, epochs=1, dropout=0.25`, ABI 4 `det=OK` on engine `95436331aebd81ba5db9c21aa77fdf338cafbe270d574dd1299ab98a82f369bf`, served via open-source [`multiexec`](adapter-kit/multiexec/main.go) — one shared Foundation, `lanes=4`, `ScoreTokensBatch`, `lazy_swap=false`):**
@@ -51,10 +59,10 @@
   - `#2128`–`#2130` (old dead `trycloudflare.com` tunnel) withdrawn from Anjoman (`HTTP 204` × 3) and deregistered on Sepolia (`2128` `tx 0xa6848de6054e78875a76aab8cc1ee463708119f3485b41a381b918a07af5bb61`, `2129` `tx 0xc99b0a9bb47d9935340dd3f040817670a136746137c6cc71942df4bf99846a2d`, `2130` `tx 0xb16746b4a735d7cc71bc11dd4f1bec1213bf1bca9aa6cb384a7905d0ce355540`).
   - Initial test registrations `#2125`–`#2127` were withdrawn from Anjoman (`HTTP 204`) and deregistered on Sepolia (`2125` `tx 0xbfe987e5026c8742d2f50a2b969d8df6cf4e1fb8105b063c743a2781d8e9f50d`, `2126` `tx 0xd0c54f5cbebf57a2c8e0cbfaddc9a591b79b79e71450076f8879fbafedf6d6d4`, `2127` `tx 0xdd1cf35ae91ab2c3b190b83b2aec760d9eca7833952b56b680e25eed5808bcf1`).
 
-### Hackathon Submission Status (Live Verified `2026-12-31T07:32Z`)
+### Hackathon Submission Status (Live Verified `2026-12-31T14:03Z`)
 - **Account:** `0x5392fa51f3A62A10Eba58f11a477d457fc81575c` (`userId: b3e18164-3d7b-4d24-b8c5-5a45ca281091`, SIWE wallet-verified on `anjoman.ai`)
-- **Submitted & Saved on Telegraph Backend (`part2/evidence/hackathon-submissions.json` -> `63` clean entries, zero duplicates):**
-  - **Track 1 (`MINER`):** `26/26` (`#6764`–`#6779`, `#7808`–`#7817`) — all `HTTP 201` (live devnode check `2026-12-31`: **`23/26` `active`** [`16/16` original + `7/10` new], **`1` `pending`** [`#7815` queued `#13`], **`2` `rejected`** [`#7813` `1/5`, `#7817` `2/5`]. Across `38` canonical intents: **`31` `approved`** [incl. `#6764:AIR_QUALITY_INDEX_GENERAL` **`4/4`**, `#6764:STORM_ALERT_GENERAL` **`3/4`**, `#6765:WEATHER_FORECAST_VERIFY_GENERAL` **`4/4`**], **`4` `inconclusive`**, **`1` `queued`**, **`2` `rejected`**.)
+- **Submitted & Saved on Telegraph Backend (`part2/evidence/hackathon-submissions.json` -> `63` clean entries, zero duplicates; `#7897`–`#7904` awaiting devnode indexing before Anjoman save):**
+  - **Track 1 (`MINER`):** **`34` registered on Sepolia (`47` canonical intents, `4.46 USD` bonded):** `26/26` prior submitted to Anjoman (`23` `active`, `1` `pending` [`#7815` queued **`#129`**], `2` updated via `updateMiner()` [`#7813` tx `0x28623d03...`, `#7817` tx `0xa44e0a48...` after `13:04Z` re-grade `1/5`]), plus **`8` brand-new zero-key miners `#7897`–`#7904`** (`+9` intents, commit `53472c2`, `10/10` live Vercel HTTP 200 & YAML SHA-256 exact match).
   - **Track 2 (`WASM`):** **`3/3` fresh ultra-gentle v2 ABI 4 adapters (`#3233`, `#3234`, `#3236`) indexed on devnode (`pending`) and submitted to Anjoman (`HTTP 201` × 3).** Prior rejected `#2471`–`#2474` withdrawn (`HTTP 204` × 4). Keepalive workflow (`.github/workflows/telegraph-monitor.yml`) pings InstaBox `/healthz` every 15 minutes while queued.
   - **Track 3 (`EVAL`):** `34/34` unique representative intent batches covering **`561` qualifying eval rows (`556` `eligible` + `5` `admitted`) out of `974` uploaded** (`293` `quarantine`, `89` `rejected`, `31` `superseded`; live devnode `2026-12-27`) across `34` canonical Intents — all `HTTP 201` (no hash collisions)
   - **GitHub Mission Issues (`telegraphprotocol/bounties`):** Starred `bounties` + `telegraph-mcp`; `/claim` and `/submit` confirmed by bounty-bot on all `18/18` Mission Issues (`#189`–`#203`, `#266`–`#268`).
@@ -62,6 +70,6 @@
 
 ### Remaining Manual / Operational Actions (Before `2027-01-01T23:59:00Z`)
 1. **Keep InstaBox `skyclaim-adapters` Running** until devnode grades `#3233`, `#3234`, and `#3236` (`.github/workflows/telegraph-monitor.yml` pings `/healthz` every 15 min to prevent the 30-min idle pause; restart manually if it hits the 8h cap).
-2. **Monitor `#7815` Re-Validation:** Currently `queued #13` for `CRYPTO_TRANSFER_VERIFY_GENERAL`.
+2. **Monitor `#7815` & `#7897`–`#7904` + `#7813`/`#7817` Indexing:** `#7815` is `queued #129`; once devnode indexes `#7897`–`#7904`, save them to Anjoman (`71` total entries).
 3. **Track 4 (Optional Smart Contract Security):** Separate `$150` private GitHub advisory channel per Section 10 of the Part 2 rules (audit workspace is local/gitignored and not part of this repository).
 4. **View Everything in `anjoman.ai` UI:** Connect MetaMask (`0x5392fa51f3A62A10Eba58f11a477d457fc81575c`) and click **Sign in with wallet** on `https://anjoman.ai` — **Hackathon** shows all `63` clean entries (`26` Miners + `3` v2 ABI 4 WASM Adapters `#3233, #3234, #3236` + `34` Eval).

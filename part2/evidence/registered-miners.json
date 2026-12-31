@@ -232,9 +232,8 @@
       "KEYWORD_EXTRACTION_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-keywords-v1.yaml",
-    "yamlHash": "0xbd1c689ed4ee4837d819c328d4315b79c4025b1b8f5f1323cd76f2854692e644",
-    "txHash": "0x118ea70040f762fa1b8c1261e5481fcbd9cebf8e47f32660c6192aa2e0ebb0c5",
-    "previousRegistrationId": "7813"
+    "yamlHash": "0x8cb1e4f1cab2386b0c562a96d9a300f1bd964c956f784f4cdbe45b66a5efbbfa",
+    "txHash": "0x28623d03e1eb49f843643669386e25ad95acf260fe8a1aa52c8ed590f63becbb"
   },
   {
     "slug": "skyclaim-sentiment-v1",
@@ -276,8 +275,88 @@
       "CROSS_CHAIN_STATE_VERIFY_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-xchain-state-v1.yaml",
-    "yamlHash": "0x6dcd62aeeb9fe24e1fd01a196232db18d72aece2aab16d3abcec3304bdd04d65",
-    "txHash": "0x3206bce97c34e5d9906ef5c632b2f202fc55bc5c4ad81ab23694816e373d05c8",
-    "previousRegistrationId": "7817"
+    "yamlHash": "0xc6706f16ffe8e427fb62b5538290f722edc2bca631824c3b9cbf3f01b719fe7d",
+    "txHash": "0xa44e0a48388ba94592488f6e9824e8c2bc89c5471c44575a6977f155d5d24299"
+  },
+  {
+    "slug": "skyclaim-defi-tvl-v1",
+    "registrationId": "7897",
+    "intents": [
+      "TVL_LOOKUP_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-defi-tvl-v1.yaml",
+    "yamlHash": "0x95a0c942ceeb62102e98cf02b693258e347c2a21a87378a5f747e82de67a8f7e",
+    "txHash": "0x589ee7f2f263da83c0c95a55e2939da323599c07168eb0a7c7dc2b81da84f58a"
+  },
+  {
+    "slug": "skyclaim-defi-yield-v1",
+    "registrationId": "7898",
+    "intents": [
+      "CRYPTO_YIELD_RATE_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-defi-yield-v1.yaml",
+    "yamlHash": "0x7f0d642ee68fa15403ccd81d06f812052fb0d3d2dd01e280bc10551771414939",
+    "txHash": "0x8220f44fcea3e7617d5f1679f0e80cfbd569913d5c9b72c3f9a770a2385f0af4"
+  },
+  {
+    "slug": "skyclaim-endpoint-probe-v1",
+    "registrationId": "7899",
+    "intents": [
+      "API_HEALTH_CHECK_GENERAL",
+      "SERVER_UPTIME_MONITOR_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-endpoint-probe-v1.yaml",
+    "yamlHash": "0xced611deb9ff28594c754e439a5f3bd5d6a7a68807256bbc405e3b76074647cc",
+    "txHash": "0x00e0a859658dc964f75f442220d4b32467e8b4e320f58446b610b8d5731f8039"
+  },
+  {
+    "slug": "skyclaim-route-eta-v1",
+    "registrationId": "7900",
+    "intents": [
+      "ROUTE_ETA_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-route-eta-v1.yaml",
+    "yamlHash": "0xb204623fb7624e75b15394bdb765864fcc02d11ec06037c3ec0412294fc8174f",
+    "txHash": "0xda45d1287220f050cd103facab37c7e3f189e2a28b799764376146e52df4d5b0"
+  },
+  {
+    "slug": "skyclaim-sec-edgar-v1",
+    "registrationId": "7901",
+    "intents": [
+      "REGULATORY_FILING_MONITOR_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-sec-edgar-v1.yaml",
+    "yamlHash": "0xca4ad1e4e1aebfc2fb8b026c65c17566df8ab0e454606f7bd734d69862f5531c",
+    "txHash": "0x6b624f908c24e586968690a390f2671ec39fbdcc440d2be258fd66b23a3b8e78"
+  },
+  {
+    "slug": "skyclaim-stable-reserve-v1",
+    "registrationId": "7902",
+    "intents": [
+      "ASSET_RESERVE_ATTESTATION_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-stable-reserve-v1.yaml",
+    "yamlHash": "0xb7af977b6d4f0d0eb62902a036ecc812806f62b219f22c34f32521c983df3727",
+    "txHash": "0xcbbc4dc2599b3e7c124787f998844f18bda8229556bd405e072dfcf7edc3c274"
+  },
+  {
+    "slug": "skyclaim-token-supply-v1",
+    "registrationId": "7903",
+    "intents": [
+      "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-token-supply-v1.yaml",
+    "yamlHash": "0xe9523c3bbfd71403cdb14efaafeab61768410dc425e36755ec09ccfc650df5cd",
+    "txHash": "0x79132d4e5e84ac0f0fbe264f640ffa4cb1e3e88cc51b558c82c0f0dfa8e72d8b"
+  },
+  {
+    "slug": "skyclaim-wx-forecast-v1",
+    "registrationId": "7904",
+    "intents": [
+      "WEATHER_FORECAST_GENERAL"
+    ],
+    "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-wx-forecast-v1.yaml",
+    "yamlHash": "0x316ecf3c8a63a1d92b061a1fe5beb2b1a429b458357380b350d07bf338babb93",
+    "txHash": "0x654c9a837d4271adcfd03053513d010ad8e3877f05a87848f5deede59282fd49"
   }
 ]
