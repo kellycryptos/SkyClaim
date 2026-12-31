@@ -232,8 +232,8 @@
       "KEYWORD_EXTRACTION_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-keywords-v1.yaml",
-    "yamlHash": "0x557c3e3f30666d62585718539295174433589085d5d637d40c041333a983d246",
-    "txHash": "0xf230bf6b1a252c2b6740539cd36fc19cb4b53f52e5cbb8f720453d0c8d8f978e"
+    "yamlHash": "0x17b29b864b1cd9ed5a5b164b2a8691c717dd7a10f7ae1618f1d934b7cfb48ade",
+    "txHash": "0x6b17a91fa95dd4604b99cf543a01793fa3fc050f13a8cb0831456e34bf9cc261"
   },
   {
     "slug": "skyclaim-sentiment-v1",
