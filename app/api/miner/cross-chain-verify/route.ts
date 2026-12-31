@@ -20,6 +20,24 @@ const ALIASES: Record<string, string> = {
   "base sepolia": "base-sepolia",
 };
 
+const UNSUPPORTED_CHAINS = [
+  "solana", "bitcoin", "btc", "sui", "aptos", "cosmos", "near", "cardano", "ada",
+  "ripple", "xrp", "litecoin", "ltc", "dogecoin", "doge", "tron", "ton", "polkadot",
+  "algorand", "hedera", "linea", "scroll", "zksync", "gnosis", "blast", "mantle",
+  "celo", "sonic", "unichain", "fantom", "berachain", "monad", "starknet", "sei",
+] as const;
+
+function detectUnsupportedChains(raw: string): string[] {
+  const low = raw.toLowerCase();
+  const found: string[] = [];
+  for (const name of UNSUPPORTED_CHAINS) {
+    if (new RegExp(`\\b${name}\\b`, "i").test(low) && !found.includes(name)) {
+      found.push(name);
+    }
+  }
+  return found;
+}
+
 function normChain(raw?: string | null): string | null {
   if (!raw) return null;
   const k = raw.trim().toLowerCase();
@@ -227,6 +245,18 @@ async function handleCrossChain(
   address: string | null
 ) {
   const detected = detectChainsInOrder(raw);
+  const unsupported = detectUnsupportedChains(raw);
+  if (unsupported.length > 0 && !explicitSrc && !explicitTgt) {
+    const chainList = [...detected, ...unsupported];
+    const msg = `Unsupported network(s) requested: ${unsupported.join(", ")}. Supported EVM networks: ${SUPPORTED.join(", ")}.`;
+    return NextResponse.json({
+      address: address || "",
+      status: "unsupported_chain",
+      chains: chainList,
+      consistent: false,
+      summary: msg,
+    });
+  }
   const src = explicitSrc || detected[0] || "ethereum";
   const tgt = explicitTgt || detected.find((c) => c !== src) || (src === "ethereum" ? "base" : "ethereum");
   if (!CHAIN_RPCS[src] || !CHAIN_RPCS[tgt]) {
