@@ -482,29 +482,23 @@ async function handleCrossChain(
     summary = parts.join("; ") + ".";
   }
 
-  return NextResponse.json({
-    address: address || (bridgeCheck ? bridgeCheck.tx_hash : ""),
-    status,
-    chains,
-    consistent,
+  const compact: Record<string, any> = {
     summary,
+    status,
+    consistent,
+    chains,
     source_chain: srcInfo.chain,
     target_chain: tgtInfo.chain,
-    source_block: srcInfo,
-    target_block: tgtInfo,
-    state_root_match: allRootsMatch,
-    source_state_root_match: srcInfo.state_root_match,
-    target_state_root_match: tgtInfo.state_root_match,
-    account_comparison:
-      srcInfo.account && tgtInfo.account
-        ? { [srcInfo.chain]: srcInfo.account, [tgtInfo.chain]: tgtInfo.account }
-        : null,
-    account_proof: srcInfo.account_proof,
-    tx_check: txCheck,
-    bridge_check: bridgeCheck,
-    confidence: hasRootCheck || bridgeDone ? 0.99 : 0.95,
-    source: `${srcInfo.rpc}+${tgtInfo.rpc}${bridgeCheck ? `+${bridgeCheck.provider}` : ""}`,
-  });
+  };
+  if (address) compact.address = address;
+  if (allRootsMatch !== null) compact.state_root_match = allRootsMatch;
+  if (srcInfo.state_root_match !== null) compact.source_state_root_match = srcInfo.state_root_match;
+  if (tgtInfo.state_root_match !== null) compact.target_state_root_match = tgtInfo.state_root_match;
+  if (bridgeCheck) compact.bridge_check = bridgeCheck;
+  if (txCheck) compact.tx_check = txCheck;
+  if (srcInfo.account && tgtInfo.account) compact.account_comparison = { [srcInfo.chain]: srcInfo.account, [tgtInfo.chain]: tgtInfo.account };
+  compact.source = `${srcInfo.rpc}+${tgtInfo.rpc}${bridgeCheck ? `+${bridgeCheck.provider}` : ""}`;
+  return NextResponse.json(compact);
 }
 
 export async function GET(req: NextRequest) {

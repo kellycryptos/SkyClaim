@@ -210,20 +210,17 @@ async function handleProbe(urlRaw: string, payloadRaw: string, questionRaw: stri
       `${location ? `, redirects to ${location}` : ""}. Status: ${healthy ? "UP" : "DEGRADED/DOWN"}.`;
 
     return NextResponse.json({
+      summary,
+      answer: summary,
       status: healthy ? "up" : "down",
       url: target.toString(),
       http_status: res.status,
       latency_ms: latencyMs,
-      content_type: contentType || null,
-      is_valid_json: isValidJson,
-      json_keys: jsonKeys,
-      body_bytes: bodyBytes || null,
-      redirect_location: location,
       tls_https: target.protocol === "https:",
-      summary,
-      answer: summary,
-      source: "skyclaim-synthetic-probe-v2",
-      as_of: new Date().toISOString(),
+      is_valid_json: isValidJson,
+      ...(jsonKeys.length ? { json_keys: jsonKeys } : {}),
+      ...(location ? { redirect_location: location } : {}),
+      source: "skyclaim-synthetic-probe-v3",
     });
   } catch {
     const latencyMs = Date.now() - start;

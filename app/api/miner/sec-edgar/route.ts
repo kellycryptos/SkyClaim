@@ -251,20 +251,15 @@ async function handleEdgar(tickerRaw: string, companyRaw: string, cikRaw: string
     `${latest.url ? `, url=${latest.url}` : ""}.`;
 
   return NextResponse.json({
-    status: "ok",
-    cik: company.cik,
-    issuer: issuerName,
-    entity: `${issuerName}${tickerOut ? ` (${tickerOut})` : ""}`,
-    ticker: tickerOut,
-    filing_count: matches.length,
-    form_filter: formFilter || null,
-    latest_filing: latest,
-    filings: matches,
-    urls: matches.map((m) => m.url).filter(Boolean),
     summary,
     answer: summary,
+    status: "ok",
+    entity: `${issuerName}${tickerOut ? ` (${tickerOut})` : ""}`,
+    cik: company.cik,
+    filing_count: matches.length,
+    filings: matches.slice(0, 3).map(({ primary_document: _pd, description: _desc, acceptance_datetime: _ad, ...rest }) => rest),
+    urls: matches.slice(0, 3).map((m) => m.url).filter(Boolean),
     source: "sec-edgar-submissions",
-    as_of: new Date().toISOString(),
   });
 }
 

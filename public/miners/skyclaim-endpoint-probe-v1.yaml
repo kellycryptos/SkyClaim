@@ -3,7 +3,7 @@ kind: miner
 slug: skyclaim-endpoint-probe-v1
 protocol: generic
 name: SSRF-Safe Synthetic HTTPS Uptime Monitor
-description: Executes safe synthetic HTTP/HTTPS uptime and availability checks against public URLs (blocking loopback, private RFC1918, and cloud metadata IPs), reporting HTTP status code, handshake/response latency in ms, TLS flag, content-type, and redirects.
+description: Executes safe synthetic HTTP/HTTPS uptime and availability checks against public URLs (blocking loopback, private RFC1918, and cloud metadata IPs), reporting HTTP status code, handshake/response latency in ms, TLS flag, content-type, and redirects (compact verdict-first output).
 base_url: https://skyclaimpro.vercel.app
 auth:
   type: none
