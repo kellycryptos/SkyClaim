@@ -355,11 +355,8 @@ function extractKeywords(rawInput: string, explicitLimit: number | null) {
     frequency: r.freq,
   }));
   const topic = keywords.slice(0, 3).join(", ") || "none";
-  const inTextList = details.map((d) => `${d.keyword} (${d.times})`).join(", ");
   const hasHits = keywords.length > 0;
-  const answer = hasHits
-    ? `${keywords.join(", ")}. Topic: ${topic}. Occurrences: ${inTextList}.`
-    : "No keywords extracted from the supplied text.";
+  const answer = hasHits ? `Keywords: ${keywords.join(", ")}.` : "No keywords extracted from the supplied text.";
 
   return {
     status: hasHits ? "found" : "empty",

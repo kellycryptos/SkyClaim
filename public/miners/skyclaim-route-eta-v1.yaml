@@ -3,7 +3,7 @@ kind: miner
 slug: skyclaim-route-eta-v1
 protocol: generic
 name: OSRM Driving Route & Distance ETA Oracle
-description: Geocodes origin and destination and calculates driving route distance (km and miles) and baseline travel duration via OSRM and Open-Meteo geocoding.
+description: Geocodes origin and destination and calculates driving route distance (km and miles) and baseline travel duration via OSRM with Open-Meteo and Nominatim OpenStreetMap landmark geocoding.
 base_url: https://skyclaimpro.vercel.app
 auth:
   type: none

@@ -20,18 +20,35 @@ const KNOWN_TOKENS: Record<string, Record<string, string>> = {
     WSTETH: "0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0",
     USDE: "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3",
     PYUSD: "0x6c3ea9036406852006290770BEdFcAbA0e23A0e8",
+    MKR: "0x9f8F72aA9304c8B593d555F12eF6589cC3A579A2",
+    LDO: "0x5A98FcBEA516Cf06857215779Fd812CA3beF1B32",
+    CRV: "0xD533a949740bb3306d119CC777fa900bA034cd52",
+    SHIB: "0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE",
+    PEPE: "0x6982508145454Ce325dDbE47a25d4ec3d2311933",
+    ENS: "0xC18360217D8F7Ab5e7c516566761Ea12Ce7F9D72",
+    SNX: "0xC011a73ee8576Fb46F5E1c5751cA3B9Fe0af2a6F",
+    COMP: "0xc00e94Cb662C3520282E6f5717214004A7f26888",
+    PENDLE: "0x808507121B80c02388fAd14726482e061B3da827",
+    EIGEN: "0xec53bF9167f50cDEB3Ae105f56099aaaB9061F83",
+    ONDO: "0xfAbA6f8e4a5E8Ab82F62fe7C39859FA577269BE3",
+    GRT: "0xc944E90C64B2c07662A292be6244BDf05Cda44a7",
+    PAXG: "0x45804880De22913dAFE09f4980848ECE6EcbAf78",
+    FXS: "0x3432B6A60D23Ca0dFCa7761B7ab56459D9C964D0",
+    RPL: "0xD33526068D116cE69F19A9ee46F0bd304F21A51f",
   },
   base: {
     USDC: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
     WETH: "0x4200000000000000000000000000000000000006",
     DAI: "0x50c5725949A6F0c72E6C4a641F24049A917DB0Cb",
     CBBTC: "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
+    AERO: "0x940181a94A35A4569E4529A3CDfB74e38FD98631",
   },
   arbitrum: {
     USDC: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
     USDT: "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9",
     ARB: "0x912CE59144191C1204E64559FE8253a0e49E6548",
     WETH: "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+    GMX: "0xfc5A1A6EB076a2C7aD06eD22C90d7E710E35ad0a",
   },
   optimism: {
     USDC: "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
@@ -48,7 +65,6 @@ const KNOWN_TOKENS: Record<string, Record<string, string>> = {
 function decodeAbiString(hex: unknown): string | null {
   if (typeof hex !== "string" || !hex.startsWith("0x") || hex.length < 66) return null;
   try {
-    // Dynamic string (offset + len + bytes)
     if (hex.length > 130) {
       const lenHex = hex.slice(66, 130);
       const len = Number(BigInt("0x" + lenHex));
@@ -57,7 +73,6 @@ function decodeAbiString(hex: unknown): string | null {
         return Buffer.from(bytesHex, "hex").toString("utf8").replace(/[^\x20-\x7E]/g, "").trim() || null;
       }
     }
-    // Fixed bytes32 fallback (e.g. MKR)
     const stripped = hex.slice(2).replace(/00+$/, "");
     return Buffer.from(stripped, "hex").toString("utf8").replace(/[^\x20-\x7E]/g, "").trim() || null;
   } catch {
@@ -69,64 +84,42 @@ function balanceOfData(addr: string): string {
   return "0x70a08231" + addr.slice(2).toLowerCase().padStart(64, "0");
 }
 
-async function handleSupply(tokenRaw: string, chainRaw: string, questionRaw: string) {
-  const combined = `${tokenRaw} ${chainRaw} ${questionRaw}`.trim();
-  const net = resolveChainRpc(
-    chainRaw ||
-      (/\bbase\b/i.test(combined)
-        ? "base"
-        : /\barbitrum\b/i.test(combined)
-          ? "arbitrum"
-          : /\boptimism\b/i.test(combined)
-            ? "optimism"
-            : /\bpolygon\b/i.test(combined)
-              ? "polygon"
-              : /\blinea\b/i.test(combined)
-                ? "linea"
-                : /\bscroll\b/i.test(combined)
-                  ? "scroll"
-                  : /\bgnosis\b/i.test(combined)
-                    ? "gnosis"
-                    : /\bcelo\b/i.test(combined)
-                      ? "celo"
-                      : "ethereum")
-  );
-
-  let contract = combined.match(/\b(0x[0-9a-fA-F]{40})\b/)?.[1] || "";
-  if (!contract) {
-    const chainTokens = KNOWN_TOKENS[net.key] || KNOWN_TOKENS.ethereum;
-    const explicitSym = tokenRaw.trim().toUpperCase();
-    if (explicitSym && chainTokens[explicitSym]) {
-      contract = chainTokens[explicitSym];
-    } else {
-      for (const [sym, addr] of Object.entries(chainTokens)) {
-        if (new RegExp(`\\b${sym}\\b`, "i").test(combined)) {
-          contract = addr;
-          break;
-        }
-      }
-    }
+function detectChain(text: string): string | null {
+  const checks: Array<[RegExp, string]> = [
+    [/\bbase[- ]sepolia\b/i, "base-sepolia"],
+    [/\bsepolia\b/i, "sepolia"],
+    [/\bbase\b/i, "base"],
+    [/\barbitrum\b|\barb\b/i, "arbitrum"],
+    [/\boptimism\b|\bop mainnet\b/i, "optimism"],
+    [/\bpolygon\b|\bmatic\b/i, "polygon"],
+    [/\bbsc\b|\bbnb chain\b|\bbinance smart chain\b/i, "bsc"],
+    [/\bavalanche\b|\bavax\b/i, "avalanche"],
+    [/\blinea\b/i, "linea"],
+    [/\bscroll\b/i, "scroll"],
+    [/\bgnosis\b|\bxdai\b/i, "gnosis"],
+    [/\bcelo\b/i, "celo"],
+    [/\bzksync\b/i, "zksync"],
+    [/\bsonic\b/i, "sonic"],
+    [/\bethereum\b|\bmainnet\b/i, "ethereum"],
+  ];
+  for (const [re, name] of checks) {
+    if (re.test(text)) return name;
   }
+  return null;
+}
 
-  if (!/^0x[0-9a-fA-F]{40}$/.test(contract)) {
-    return NextResponse.json(
-      { status: "error", error: "Provide an ERC-20 contract address (0x...) or supported token symbol (e.g. USDC, USDT, DAI, WETH, UNI, AAVE)." },
-      { status: 400 }
-    );
-  }
+async function readOnChainSupply(chainKey: string, contract: string) {
+  const net = resolveChainRpc(chainKey);
+  const supRes = await evmRpcCallWithFallback(net, "eth_call", [{ to: contract, data: "0x18160ddd" }, "latest"]).catch(() => null);
+  if (!supRes?.result || supRes.result === "0x" || supRes.result.length < 66) return null;
 
-  const [supRes, decRes, symRes, deadRes, zeroRes, blkRes] = await Promise.all([
-    evmRpcCallWithFallback(net, "eth_call", [{ to: contract, data: "0x18160ddd" }, "latest"]), // totalSupply()
-    evmRpcCallWithFallback(net, "eth_call", [{ to: contract, data: "0x313ce567" }, "latest"]).catch(() => null), // decimals()
-    evmRpcCallWithFallback(net, "eth_call", [{ to: contract, data: "0x95d89b41" }, "latest"]).catch(() => null), // symbol()
+  const [decRes, symRes, deadRes, zeroRes, blkRes] = await Promise.all([
+    evmRpcCallWithFallback(net, "eth_call", [{ to: contract, data: "0x313ce567" }, "latest"]).catch(() => null),
+    evmRpcCallWithFallback(net, "eth_call", [{ to: contract, data: "0x95d89b41" }, "latest"]).catch(() => null),
     evmRpcCallWithFallback(net, "eth_call", [{ to: contract, data: balanceOfData(DEAD_ADDR) }, "latest"]).catch(() => null),
     evmRpcCallWithFallback(net, "eth_call", [{ to: contract, data: balanceOfData(ZERO_ADDR) }, "latest"]).catch(() => null),
     evmRpcCallWithFallback(net, "eth_blockNumber", []).catch(() => null),
   ]);
-
-  if (!supRes?.result || supRes.result === "0x") {
-    return NextResponse.json({ status: "not_found", summary: `Contract ${contract} on ${net.key} did not return totalSupply().` }, { status: 404 });
-  }
 
   const totalRaw = BigInt(supRes.result);
   const decimals = decRes?.result && /^0x[0-9a-fA-F]{1,64}$/.test(decRes.result) ? Math.min(36, Number(BigInt(decRes.result))) : 18;
@@ -140,12 +133,11 @@ async function handleSupply(tokenRaw: string, chainRaw: string, questionRaw: str
   const totalStr = formatWeiDecimal(totalRaw, decimals);
   const burnedStr = formatWeiDecimal(burnedRaw, decimals);
   const netCircStr = formatWeiDecimal(netCircRaw, decimals);
-
   const summary =
     `On ${net.key}${blockNum ? ` (block #${blockNum})` : ""}, ${symbol} (${contract}) ` +
     `totalSupply=${totalStr}, burned(dead+zero)=${burnedStr}, circulating_ex_burn=${netCircStr} (decimals=${decimals}).`;
 
-  return NextResponse.json({
+  return {
     status: "ok",
     chain: net.key,
     block: blockNum,
@@ -162,7 +154,94 @@ async function handleSupply(tokenRaw: string, chainRaw: string, questionRaw: str
     answer: summary,
     source: supRes.rpcUsed,
     as_of: new Date().toISOString(),
-  });
+  };
+}
+
+async function lookupCoinGeckoSupply(query: string) {
+  const skip = new Set(["TOKEN", "TOTAL", "SUPPLY", "VERIFY", "CHECK", "BURN", "BURNED", "MINTED", "CHAIN", "WHAT", "HOW", "MUCH", "MANY", "THE", "FOR", "AND", "CURRENT", "CIRCULATING", "EXACT", "LIVE"]);
+  const rawTokens = query.match(/\b[A-Za-z][A-Za-z0-9-]{1,18}\b/g) || [];
+  const candidate = rawTokens.find((t) => /^[A-Z0-9]{2,8}$/.test(t) && !skip.has(t)) || rawTokens.find((t) => !skip.has(t.toUpperCase()));
+  if (!candidate) return null;
+
+  const sRes = await fetch(`https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(candidate)}`, {
+    signal: AbortSignal.timeout(5000),
+    cache: "no-store",
+  }).catch(() => null);
+  if (!sRes || !sRes.ok) return null;
+  const sData = await sRes.json().catch(() => null);
+  const topCoin = Array.isArray(sData?.coins) ? sData.coins[0] : null;
+  if (!topCoin?.id) return null;
+
+  const cRes = await fetch(
+    `https://api.coingecko.com/api/v3/coins/${encodeURIComponent(topCoin.id)}?localization=false&tickers=false&market_data=true&community_data=false&developer_data=false`,
+    { signal: AbortSignal.timeout(5500), cache: "no-store" }
+  ).catch(() => null);
+  if (!cRes || !cRes.ok) return null;
+  const coin = await cRes.json().catch(() => null);
+  const md = coin?.market_data;
+  if (!md) return null;
+  const total = md.total_supply ?? null;
+  const circ = md.circulating_supply ?? null;
+  const max = md.max_supply ?? null;
+  const sym = String(coin.symbol || topCoin.symbol || "").toUpperCase();
+  const summary =
+    `${coin.name} (${sym}) supply via CoinGecko: circulating=${circ !== null ? Number(circ).toLocaleString("en-US") : "n/a"}, ` +
+    `total_supply=${total !== null ? Number(total).toLocaleString("en-US") : "n/a"}, ` +
+    `max_supply=${max !== null ? Number(max).toLocaleString("en-US") : "uncapped/n/a"}.`;
+
+  return {
+    status: "ok",
+    symbol: sym,
+    name: coin.name,
+    circulating_supply: circ !== null ? String(circ) : null,
+    total_supply: total !== null ? String(total) : null,
+    max_supply: max !== null ? String(max) : null,
+    summary,
+    answer: summary,
+    source: "coingecko-api",
+    as_of: new Date().toISOString(),
+  };
+}
+
+async function handleSupply(tokenRaw: string, chainRaw: string, questionRaw: string) {
+  const combined = `${tokenRaw} ${chainRaw} ${questionRaw}`.trim();
+  const explicitChain = chainRaw.trim() ? resolveChainRpc(chainRaw).key : detectChain(combined);
+  const addrMatch = combined.match(/\b(0x[0-9a-fA-F]{40})\b/)?.[1];
+
+  if (addrMatch) {
+    const candidateChains = explicitChain
+      ? [explicitChain, ...["ethereum", "base", "arbitrum", "optimism", "polygon", "bsc"].filter((c) => c !== explicitChain)]
+      : ["ethereum", "base", "arbitrum", "optimism", "polygon", "bsc", "avalanche", "linea", "scroll", "gnosis"];
+    for (const c of candidateChains) {
+      const hit = await readOnChainSupply(c, addrMatch);
+      if (hit) return NextResponse.json(hit);
+    }
+    const summary = `Contract ${addrMatch} did not return ERC-20 totalSupply() across checked EVM chains (${candidateChains.slice(0, 6).join(", ")}).`;
+    return NextResponse.json({ status: "not_found", contract_address: addrMatch, summary, answer: summary, source: "evm-rpc-multichain" });
+  }
+
+  const targetChain = explicitChain || "ethereum";
+  const chainTokens = KNOWN_TOKENS[targetChain] || KNOWN_TOKENS.ethereum;
+  const explicitSym = tokenRaw.trim().replace(/^\$/, "").toUpperCase();
+  let matchedAddr = explicitSym && chainTokens[explicitSym] ? chainTokens[explicitSym] : "";
+  if (!matchedAddr) {
+    for (const [sym, addr] of Object.entries(chainTokens)) {
+      if (new RegExp(`\\b${sym}\\b`, "i").test(combined)) {
+        matchedAddr = addr;
+        break;
+      }
+    }
+  }
+  if (matchedAddr) {
+    const hit = await readOnChainSupply(targetChain, matchedAddr);
+    if (hit) return NextResponse.json(hit);
+  }
+
+  const cg = await lookupCoinGeckoSupply(tokenRaw.trim() || questionRaw);
+  if (cg) return NextResponse.json(cg);
+
+  const summary = `Could not identify a supported token contract or CoinGecko ticker in "${combined.slice(0, 80)}".`;
+  return NextResponse.json({ status: "not_found", summary, answer: summary, source: "evm-rpc+coingecko" });
 }
 
 export async function GET(req: NextRequest) {

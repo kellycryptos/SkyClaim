@@ -42,6 +42,50 @@ function detectForm(raw: string): string {
   return m[1].toUpperCase().replace(/\s+/g, " ");
 }
 
+const TICKER_STOPWORDS = new Set([
+  "HAS", "ITS", "THE", "AND", "FOR", "SEC", "USA", "CEO", "CFO", "COO", "CTO", "IPO", "ETF", "ARE", "DID", "WAS",
+  "PDF", "ALL", "NEW", "NOT", "CAN", "HOW", "ANY", "ONE", "TWO", "OUT", "NOW", "EDGAR", "FORM", "FORMS", "FILE",
+  "FILED", "FILING", "WHAT", "WHEN", "WHERE", "WHICH", "WHO", "WHY", "WITH", "FROM", "THAT", "THIS", "THOSE",
+  "HAVE", "HAD", "DOES", "WILL", "WOULD", "COULD", "SHOULD", "LAST", "YEAR", "YEARS", "DATE", "DATES", "ABOUT",
+  "INTO", "OVER", "UNDER", "AFTER", "HOLD", "INFO", "NEWS", "CHECK", "SHOW", "FIND", "LIST", "TELL", "GIVE",
+  "ALSO", "BEEN", "MORE", "MOST", "THAN", "THEIR", "THEM", "THEN", "THEY", "ITEM", "ITEMS", "RISK", "DEBT",
+  "CASH", "EPS", "USD", "EUR", "QTR", "FY", "Q1", "Q2", "Q3", "Q4", "INC", "CORP", "LTD", "LLC", "PLC", "CO",
+  "ANY", "YES", "NO", "DID", "MAY", "JUNE", "JULY", "SEPT", "OCT", "NOV", "DEC", "JAN", "FEB", "MAR", "APR",
+  "AUG", "ONLY", "BOTH", "EACH", "MADE", "SAID", "SOME", "SUCH", "VERY", "USED", "TIME", "DAYS", "WEEK", "VIEW",
+  "PAGE", "LINK", "URL", "HTTP", "HTML", "JSON", "DATA", "NOTE", "TEXT", "READ", "COPY", "NEXT", "PAST", "TRUE",
+  "FALSE", "OPEN", "NONE", "NULL", "PART", "FULL", "NAME", "TYPE", "CODE", "RATE", "HIGH", "LOW", "SALE", "SALES",
+  "LOSS", "GAIN", "NET", "TAX", "LAW", "RULE", "BANK", "FUND", "BOND", "PLAN", "WARN", "DUE", "PER", "VIA",
+]);
+
+const WELL_KNOWN_ISSUERS: Record<string, { cik: string; ticker: string; title: string }> = {
+  apple: { cik: "0000320193", ticker: "AAPL", title: "Apple Inc." },
+  tesla: { cik: "0001318605", ticker: "TSLA", title: "Tesla, Inc." },
+  microsoft: { cik: "0000789019", ticker: "MSFT", title: "Microsoft Corporation" },
+  nvidia: { cik: "0001045810", ticker: "NVDA", title: "NVIDIA Corporation" },
+  amazon: { cik: "0001018724", ticker: "AMZN", title: "Amazon.com, Inc." },
+  alphabet: { cik: "0001652044", ticker: "GOOGL", title: "Alphabet Inc." },
+  google: { cik: "0001652044", ticker: "GOOGL", title: "Alphabet Inc." },
+  meta: { cik: "0001326801", ticker: "META", title: "Meta Platforms, Inc." },
+  coinbase: { cik: "0001679788", ticker: "COIN", title: "Coinbase Global, Inc." },
+  microstrategy: { cik: "0001050446", ticker: "MSTR", title: "Strategy Inc" },
+  strategy: { cik: "0001050446", ticker: "MSTR", title: "Strategy Inc" },
+  palantir: { cik: "0001321655", ticker: "PLTR", title: "Palantir Technologies Inc." },
+  netflix: { cik: "0001065280", ticker: "NFLX", title: "Netflix, Inc." },
+  berkshire: { cik: "0001067983", ticker: "BRK-B", title: "Berkshire Hathaway Inc." },
+  jpmorgan: { cik: "0000019617", ticker: "JPM", title: "JPMorgan Chase & Co." },
+  blackrock: { cik: "0002012383", ticker: "BLK", title: "BlackRock, Inc." },
+  intel: { cik: "0000050863", ticker: "INTC", title: "Intel Corporation" },
+  amd: { cik: "0000002488", ticker: "AMD", title: "Advanced Micro Devices, Inc." },
+  boeing: { cik: "0000012927", ticker: "BA", title: "Boeing Co" },
+  exxon: { cik: "0000034088", ticker: "XOM", title: "Exxon Mobil Corp" },
+  pfizer: { cik: "0000078003", ticker: "PFE", title: "Pfizer Inc." },
+  disney: { cik: "0001744489", ticker: "DIS", title: "Walt Disney Co" },
+  salesforce: { cik: "0001108524", ticker: "CRM", title: "Salesforce, Inc." },
+  oracle: { cik: "0001341439", ticker: "ORCL", title: "Oracle Corp" },
+  robinhood: { cik: "0001783879", ticker: "HOOD", title: "Robinhood Markets, Inc." },
+  circle: { cik: "0001876042", ticker: "CRCL", title: "Circle Internet Group, Inc." },
+};
+
 async function resolveCompany(tickerRaw: string, companyRaw: string, cikRaw: string, questionRaw: string) {
   if (cikRaw && /^\d{1,10}$/.test(cikRaw.trim())) {
     return { cik: padCik(cikRaw.trim()), ticker: tickerRaw.toUpperCase() || null, title: null };
@@ -50,33 +94,57 @@ async function resolveCompany(tickerRaw: string, companyRaw: string, cikRaw: str
   if (cikInQ) return { cik: padCik(cikInQ[1]), ticker: null, title: null };
 
   const tickers = await getTickers();
-  const cleanTicker = tickerRaw.trim().toUpperCase();
+  const cleanTicker = tickerRaw.trim().replace(/^\$/, "").toUpperCase();
   if (cleanTicker) {
     const exact = tickers.find((t) => t.ticker.toUpperCase() === cleanTicker);
     if (exact) return { cik: padCik(exact.cik_str), ticker: exact.ticker, title: exact.title };
   }
 
   const hint = `${companyRaw} ${questionRaw}`.trim();
-  const upperHint = hint.toUpperCase();
+  const lowHint = hint.toLowerCase();
 
-  // Check exact ticker token (prefer known uppercase 2-5 letter tickers not matching common words).
-  const skip = new Set(["HAS", "ITS", "THE", "AND", "FOR", "SEC", "USA", "CEO", "CFO", "IPO", "ETF", "ARE", "DID", "WAS", "PDF", "ALL", "NEW", "NOT", "CAN", "HOW", "ANY", "ONE", "TWO", "OUT", "NOW"]);
-  const rawTokens = hint.match(/\b[A-Z]{2,5}\b/g) || [];
-  for (const tok of rawTokens) {
-    if (skip.has(tok)) continue;
-    const hit = tickers.find((t) => t.ticker.toUpperCase() === tok);
-    if (hit) return { cik: padCik(hit.cik_str), ticker: hit.ticker, title: hit.title };
+  // 1) Explicit ticker markers first: $TSLA, (TSLA), ticker: TSLA, symbol TSLA
+  const explicitMarker = hint.match(/(?:\$([A-Z]{1,5})\b|\(([A-Z]{1,5})\)|\b(?:ticker|symbol)\s*[:=]?\s*([A-Z]{1,5})\b)/);
+  if (explicitMarker) {
+    const cand = (explicitMarker[1] || explicitMarker[2] || explicitMarker[3] || "").toUpperCase();
+    if (cand && !TICKER_STOPWORDS.has(cand)) {
+      const hit = tickers.find((t) => t.ticker.toUpperCase() === cand);
+      if (hit) return { cik: padCik(hit.cik_str), ticker: hit.ticker, title: hit.title };
+    }
   }
 
-  // Match company name substring against top issuers first.
-  const lowHint = hint.toLowerCase();
-  for (const t of tickers.slice(0, 2500)) {
-    const firstWord = t.title.toLowerCase().split(/[\s,./-]+/)[0];
-    if (firstWord && firstWord.length >= 4 && new RegExp(`\\b${firstWord.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(lowHint)) {
-      if (upperHint.includes(t.ticker.toUpperCase()) || lowHint.includes(firstWord)) {
-        return { cik: padCik(t.cik_str), ticker: t.ticker, title: t.title };
-      }
+  // 2) Well-known issuer name map (prevents false ticker collision with words like "EDGAR" or "FILE")
+  for (const [k, v] of Object.entries(WELL_KNOWN_ISSUERS)) {
+    if (new RegExp(`\\b${k}\\b`, "i").test(lowHint)) return v;
+  }
+
+  // 3) Full / multi-word company name match from SEC company_tickers.json (top issuers ordered by cap/index)
+  const cleanCompany = companyRaw.trim().toLowerCase();
+  if (cleanCompany.length >= 3) {
+    const byName = tickers.find((t) => t.title.toLowerCase().includes(cleanCompany));
+    if (byName) return { cik: padCik(byName.cik_str), ticker: byName.ticker, title: byName.title };
+  }
+  for (const t of tickers.slice(0, 1500)) {
+    const cleanedTitle = t.title
+      .toLowerCase()
+      .replace(/,?\s*\b(inc|corp|corporation|company|co|ltd|llc|plc|holdings|group|technologies|international|systems|enterprises)\b\.?/g, "")
+      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (cleanedTitle.length >= 5 && new RegExp(`\\b${cleanedTitle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(lowHint)) {
+      return { cik: padCik(t.cik_str), ticker: t.ticker, title: t.title };
     }
+  }
+
+  // 4) Strict fallback: uppercase 2-5 char ticker NOT in stopwords, prioritizing top 2000 issuers
+  const rawTokens = (hint.match(/\b[A-Z]{2,5}\b/g) || []).filter((tok) => !TICKER_STOPWORDS.has(tok));
+  for (const tok of rawTokens) {
+    const hit = tickers.slice(0, 2000).find((t) => t.ticker.toUpperCase() === tok);
+    if (hit) return { cik: padCik(hit.cik_str), ticker: hit.ticker, title: hit.title };
+  }
+  for (const tok of rawTokens) {
+    const hit = tickers.find((t) => t.ticker.toUpperCase() === tok);
+    if (hit) return { cik: padCik(hit.cik_str), ticker: hit.ticker, title: hit.title };
   }
   return null;
 }

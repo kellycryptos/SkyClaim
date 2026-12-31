@@ -3,7 +3,7 @@ kind: miner
 slug: skyclaim-stable-reserve-v1
 protocol: generic
 name: Stablecoin Circulating Supply & Peg Monitor
-description: Tracks live stablecoin circulating supply, peg price deviation in bps, peg mechanism, and top chain distribution via DefiLlama Stablecoins API, explicitly separating on-chain supply metrics from off-chain custodian PDFs.
+description: Tracks live stablecoin circulating supply, peg price deviation in bps, peg mechanism, and top chain distribution via DefiLlama Stablecoins API with CoinGecko tokenized/RWA fallback, explicitly separating on-chain supply metrics from off-chain custodian PDFs.
 base_url: https://skyclaimpro.vercel.app
 auth:
   type: none

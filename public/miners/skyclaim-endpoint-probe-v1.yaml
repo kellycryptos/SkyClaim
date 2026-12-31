@@ -3,7 +3,7 @@ kind: miner
 slug: skyclaim-endpoint-probe-v1
 protocol: generic
 name: SSRF-Safe HTTP API Health & Uptime Probe
-description: Executes safe synthetic HTTP/HTTPS checks against public URLs (blocking loopback, private RFC1918, and cloud metadata IPs), reporting status code, response latency in ms, TLS flag, content-type, JSON payload validity, and top-level JSON keys.
+description: Executes safe synthetic HTTP/HTTPS checks against public URLs (blocking loopback, private RFC1918, and cloud metadata IPs), reporting status code, response latency in ms, TLS flag, content-type, JSON payload validity, top-level JSON keys, GraphQL POST probes, and inline JSON payload/schema validation.
 base_url: https://skyclaimpro.vercel.app
 auth:
   type: none

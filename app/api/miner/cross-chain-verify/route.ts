@@ -15,6 +15,8 @@ const SUPPORTED = [
   "scroll",
   "gnosis",
   "celo",
+  "zksync",
+  "sonic",
   "sepolia",
   "base-sepolia",
 ] as const;
@@ -33,19 +35,21 @@ const ALIASES: Record<string, string> = {
   "binance smart chain": "bsc",
   xdai: "gnosis",
   gno: "gnosis",
+  "zksync era": "zksync",
+  era: "zksync",
   "base sepolia": "base-sepolia",
 };
 
 const UNAMBIGUOUS_UNSUPPORTED_CHAINS = [
   "solana", "bitcoin", "btc", "sui", "aptos", "cosmos", "cardano",
   "ripple", "xrp", "litecoin", "ltc", "dogecoin", "doge", "tron", "polkadot",
-  "algorand", "hedera", "zksync", "mantle",
+  "algorand", "hedera", "mantle",
   "unichain", "fantom", "berachain", "monad", "starknet",
 ] as const;
 
 // Words that are also common English words ("near finality", "blast radius")
 // only count as chain names when explicitly paired with chain context or explicit chain params.
-const AMBIGUOUS_UNSUPPORTED_CHAINS = ["near", "ada", "ton", "blast", "sonic", "sei"] as const;
+const AMBIGUOUS_UNSUPPORTED_CHAINS = ["near", "ada", "ton", "blast", "sei"] as const;
 
 function detectUnsupportedChains(raw: string, explicitChainHint: string, supportedFound: string[]): string[] {
   const low = raw.toLowerCase();

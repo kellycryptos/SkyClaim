@@ -3,7 +3,7 @@ kind: miner
 slug: skyclaim-sec-edgar-v1
 protocol: generic
 name: SEC EDGAR Statutory Filing Monitor
-description: Queries official SEC EDGAR submissions by ticker, company name, or CIK and returns latest 10-K, 10-Q, 8-K, and other statutory filings with filing dates, acceptance timestamps, accession numbers, and archive URLs.
+description: Queries official SEC EDGAR submissions by issuer name, explicit ticker, or CIK (stopword-safe disambiguation) and returns latest 10-K, 10-Q, 8-K, and other statutory filings with filing dates, acceptance timestamps, accession numbers, and archive URLs.
 base_url: https://skyclaimpro.vercel.app
 auth:
   type: none

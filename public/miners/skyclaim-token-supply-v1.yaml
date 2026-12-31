@@ -3,7 +3,7 @@ kind: miner
 slug: skyclaim-token-supply-v1
 protocol: generic
 name: On-Chain ERC-20 Total & Burned Supply Verifier
-description: Reads live ERC-20 totalSupply(), decimals(), symbol(), and burned balances (0xdead and 0x0) directly from EVM RPC nodes with fallback support across Ethereum, Base, Arbitrum, Optimism, Polygon, Linea, Scroll, Gnosis, and Celo.
+description: Reads live ERC-20 totalSupply(), decimals(), symbol(), and burned balances (0xdead and 0x0) directly from EVM RPC nodes with fallback support across Ethereum, Base, Arbitrum, Optimism, Polygon, Linea, Scroll, Gnosis, Celo, zkSync, and Sonic, plus multi-chain auto-discovery and CoinGecko supply fallback.
 base_url: https://skyclaimpro.vercel.app
 auth:
   type: none

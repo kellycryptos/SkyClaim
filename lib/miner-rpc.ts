@@ -83,6 +83,18 @@ export const CHAIN_RPCS: Record<string, { rpc: string; fallbacks: string[]; chai
     chainId: 42220,
     nativeSymbol: "CELO",
   },
+  zksync: {
+    rpc: "https://mainnet.era.zksync.io",
+    fallbacks: ["https://1rpc.io/zksync2-era"],
+    chainId: 324,
+    nativeSymbol: "ETH",
+  },
+  sonic: {
+    rpc: "https://rpc.soniclabs.com",
+    fallbacks: ["https://sonic-rpc.publicnode.com"],
+    chainId: 146,
+    nativeSymbol: "S",
+  },
   sepolia: {
     rpc: "https://ethereum-sepolia-rpc.publicnode.com",
     fallbacks: ["https://sepolia.drpc.org", "https://1rpc.io/sepolia"],
@@ -112,6 +124,8 @@ export function resolveChainRpc(chainRaw?: string) {
   else if (clean.includes("scroll")) key = "scroll";
   else if (clean.includes("gnosis") || clean.includes("xdai")) key = "gnosis";
   else if (clean.includes("celo")) key = "celo";
+  else if (clean.includes("zksync") || clean.includes("era")) key = "zksync";
+  else if (clean.includes("sonic")) key = "sonic";
   else if (CHAIN_RPCS[clean]) key = clean;
   return { key, ...(CHAIN_RPCS[key] || CHAIN_RPCS.ethereum) };
 }
