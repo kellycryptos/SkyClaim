@@ -1,8 +1,8 @@
-name: Telegraph Status Monitor
+name: Telegraph Status Monitor & InstaBox Keepalive
 
 on:
   schedule:
-    - cron: '0 */3 * * *'
+    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check Track 2 adapters, InstaBox health, and Miner #6764
+      - name: Ping InstaBox & check Track 2 v2 adapters (#3233, #3234, #3236) + Miner #7815
         run: |
           python3 - <<'PY'
           import json, os, sys, urllib.request
@@ -21,9 +21,13 @@ jobs:
           summary = ["## Telegraph Season II Part 2 — Live Monitor", ""]
           failed = False
 
-          # 1. Track 2 Adapters (#2471-#2474)
-          summary += ["### Track 2 Adapters (`#2471`–`#2474`)", "| Reg ID | Intent | Status | Stage | Champion | Score | Updated | Note |", "|---:|---|---|---|---|---|---|---|"]
-          for wid in (2471, 2472, 2473, 2474):
+          # 1. Track 2 v2 Adapters (#3233, #3234, #3236)
+          summary += [
+              "### Track 2 v2 Adapters (`#3233`, `#3234`, `#3236`)",
+              "| Reg ID | Intent | Status | Stage | Champion | Score | Updated | Note |",
+              "|---:|---|---|---|---|---|---|---|",
+          ]
+          for wid in (3233, 3234, 3236):
               try:
                   with urllib.request.urlopen(f"https://devnode.telegraphprotocol.com/api/wasm/{wid}", timeout=15) as r:
                       w = json.loads(r.read())["wasm"]
@@ -34,8 +38,8 @@ jobs:
               except Exception as e:
                   summary.append(f"| `{wid}` | `?` | `ERR` | `-` | `-` | `-` | `-` | {e} |")
 
-          # 2. InstaBox multiexec healthz
-          summary += ["", "### InstaBox `multiexec` Health"]
+          # 2. InstaBox multiexec keepalive ping (prevents 30-min idle pause while waiting in queue)
+          summary += ["", "### InstaBox `multiexec` Health (Keepalive)"]
           try:
               with urllib.request.urlopen("https://8080-agrlm2lwzgbjvr4obpcc6gidkq.instabox.tech/healthz", timeout=15) as r:
                   h = json.loads(r.read())
@@ -48,15 +52,20 @@ jobs:
               summary.append(f"- **DOWN / UNREACHABLE:** `{e}`")
               failed = True
 
-          # 3. Miner #6764 validation status
-          summary += ["", "### Miner `#6764` (`AIR_QUALITY_INDEX_GENERAL` / `STORM_ALERT_GENERAL`)"]
-          try:
-              with urllib.request.urlopen("https://devnode.telegraphprotocol.com/api/miners/6764", timeout=15) as r:
-                  m = json.loads(r.read())["miner"]
-              for v in m.get("validation", []):
-                  summary.append(f"- `{v.get('intent_id')}`: `{v.get('state')}` ({v.get('passed')}/{v.get('graded')}, routable=`{v.get('routable')}`, decided=`{v.get('decided_at')}`)")
-          except Exception as e:
-              summary.append(f"- ERR: `{e}`")
+          # 3. Pending/re-submitted Miners (#7815, #7813, #7817)
+          summary += ["", "### Miners (`#7815`, `#7813`, `#7817`)"]
+          for mid in (7815, 7813, 7817):
+              try:
+                  with urllib.request.urlopen(f"https://devnode.telegraphprotocol.com/api/miners/{mid}", timeout=15) as r:
+                      m = json.loads(r.read())["miner"]
+                  vals = ", ".join(
+                      f"{v.get('intent_id')}={v.get('state')}"
+                      + (f" pos=#{v.get('position')}" if v.get("position") is not None else f" ({v.get('passed')}/{v.get('graded')})")
+                      for v in m.get("validation", [])
+                  )
+                  summary.append(f"- `#{mid}` (`{m.get('slug')}`): `{m.get('activation_status')}` — {vals}")
+              except Exception as e:
+                  summary.append(f"- `#{mid}` ERR: `{e}`")
 
           text = "\n".join(summary) + "\n"
           print(text)
