@@ -13,13 +13,87 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Ping InstaBox & check Track 2 v2 adapters (#3233, #3234, #3236) + Miner #7815
+      - name: Ping InstaBox (auto-resume if paused) & check Track 2 v2 adapters + Miner #7815
+        env:
+          INSTABOX_API_KEY: ${{ secrets.INSTABOX_API_KEY }}
+          INSTABOX_MACHINE_ID: m_agrlm2lwzgbjvr4obpcc6gidkq
         run: |
           python3 - <<'PY'
-          import json, os, sys, urllib.request
+          import json, os, sys, time, urllib.error, urllib.request, uuid
+
+          HEALTHZ_URL = "https://8080-agrlm2lwzgbjvr4obpcc6gidkq.instabox.tech/healthz"
+          API_BASE = "https://api.instabox.sh/v1/machines"
+          MACHINE_ID = os.environ.get("INSTABOX_MACHINE_ID", "m_agrlm2lwzgbjvr4obpcc6gidkq").strip()
+          API_KEY = os.environ.get("INSTABOX_API_KEY", "").strip()
 
           summary = ["## Telegraph Season II Part 2 — Live Monitor", ""]
           failed = False
+
+          def fetch_healthz():
+              with urllib.request.urlopen(HEALTHZ_URL, timeout=15) as r:
+                  return json.loads(r.read())
+
+          def instabox_req(method, path, payload=None):
+              headers = {"X-API-Key": API_KEY, "Accept": "application/json"}
+              data = None
+              if method == "POST":
+                  headers["Idempotency-Key"] = str(uuid.uuid4())
+                  headers["Content-Type"] = "application/json"
+                  data = json.dumps(payload if payload is not None else {}).encode("utf-8")
+              req = urllib.request.Request(f"{API_BASE}/{MACHINE_ID}{path}", data=data, headers=headers, method=method)
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as r:
+                      raw = r.read().decode("utf-8", errors="replace")
+                      return r.status, dict(r.headers), (json.loads(raw) if raw.strip() else {})
+              except urllib.error.HTTPError as e:
+                  raw = e.read().decode("utf-8", errors="replace")
+                  try:
+                      body = json.loads(raw) if raw.strip() else {}
+                  except Exception:
+                      body = {"message": raw[:180]}
+                  return e.code, dict(e.headers or {}), body
+
+          def try_auto_resume():
+              if not API_KEY:
+                  return False, "auto-resume: disabled (`INSTABOX_API_KEY` secret not set)"
+              try:
+                  code, _, info = instabox_req("GET", "")
+              except Exception as e:
+                  return False, f"auto-resume: status check error (`{e}`)"
+              if code >= 400:
+                  msg = str(info.get("message") or info.get("error") or "")[:140]
+                  return False, f"auto-resume: `GET` failed (`HTTP {code}` {msg})"
+              machine = info.get("machine") if isinstance(info.get("machine"), dict) else info
+              state = str(machine.get("state") or machine.get("status") or "unknown").lower()
+              if state in ("paused", "suspended"):
+                  action, payload = "/resume", None
+              elif state == "stopped":
+                  action, payload = "/start", {"rescue": False}
+              elif state == "running":
+                  return False, "auto-resume: VM is `running` (`/healthz` unreachable or still booting)"
+              else:
+                  return False, f"auto-resume: VM in state `{state}`, waiting for next tick"
+              try:
+                  rcode, rheaders, rbody = instabox_req("POST", action, payload)
+              except Exception as e:
+                  return False, f"auto-resume: `{action}` error (`{e}`)"
+              if rcode == 409:
+                  retry_after = rheaders.get("Retry-After") or rheaders.get("retry-after") or "?"
+                  err = str(rbody.get("code") or rbody.get("error") or rbody.get("message") or "conflict")[:120]
+                  return False, f"auto-resume: `HTTP 409` (`{err}`, `Retry-After={retry_after}s`) — will retry next tick"
+              if rcode not in (200, 201, 202, 204):
+                  msg = str(rbody.get("message") or rbody.get("error") or "")[:140]
+                  return False, f"auto-resume: `{action}` failed (`HTTP {rcode}` {msg})"
+              # Poll /healthz up to 90s for systemd service to come back online
+              for _ in range(9):
+                  time.sleep(10)
+                  try:
+                      h = fetch_healthz()
+                      if bool(h.get("ok")):
+                          return True, f"auto-resume: `{state}` -> `{action}` (`HTTP {rcode}`) -> `/healthz` recovered `ok: true`"
+                  except Exception:
+                      pass
+              return False, f"auto-resume: triggered `{action}` (`HTTP {rcode}`), still booting after 90s"
 
           # 1. Track 2 v2 Adapters (#3233, #3234, #3236)
           summary += [
@@ -38,19 +112,24 @@ jobs:
               except Exception as e:
                   summary.append(f"| `{wid}` | `?` | `ERR` | `-` | `-` | `-` | `-` | {e} |")
 
-          # 2. InstaBox multiexec keepalive ping (prevents 30-min idle pause while waiting in queue)
-          summary += ["", "### InstaBox `multiexec` Health (Keepalive)"]
+          # 2. InstaBox multiexec health check + automatic resume via InstaBox API
+          summary += ["", "### InstaBox `multiexec` Health (Keepalive & Auto-Resume)"]
           try:
-              with urllib.request.urlopen("https://8080-agrlm2lwzgbjvr4obpcc6gidkq.instabox.tech/healthz", timeout=15) as r:
-                  h = json.loads(r.read())
+              h = fetch_healthz()
               ok = bool(h.get("ok"))
               summary.append(f"- **OK:** `{ok}` | **mode:** `{h.get('mode')}` | **lanes:** `{h.get('lanes')}` | **batch:** `{h.get('batch')}` | **lazy_swap:** `{h.get('lazy_swap')}`")
               summary.append(f"- **routes:** `{', '.join(h.get('routes', []))}`")
               if not ok:
-                  failed = True
+                  recovered, note = try_auto_resume()
+                  summary.append(f"- {note}")
+                  if not recovered:
+                      failed = True
           except Exception as e:
               summary.append(f"- **DOWN / UNREACHABLE:** `{e}`")
-              failed = True
+              recovered, note = try_auto_resume()
+              summary.append(f"- {note}")
+              if not recovered:
+                  failed = True
 
           # 3. Pending/re-submitted Miners (#7815, #7813, #7817)
           summary += ["", "### Miners (`#7815`, `#7813`, `#7817`)"]
