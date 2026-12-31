@@ -1,0 +1,81 @@
+version: "1"
+kind: miner
+slug: skyclaim-defi-tvl-v1
+protocol: generic
+name: DefiLlama & DexScreener TVL Liquidity Oracle
+description: Fetches live Total Value Locked (TVL) for DeFi protocols and blockchains via DefiLlama, and live DEX pool liquidity depth for ERC-20 contract addresses via DexScreener.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    protocol: { type: string }
+    chain: { type: string }
+    token: { type: string }
+    question: { type: string }
+    query: { type: string }
+output_schema:
+  type: object
+  additionalProperties: true
+  required: [status, summary]
+  properties:
+    status: { type: string }
+    kind: { type: string }
+    tvl_usd: { type: number }
+    tvl_formatted: { type: string }
+    summary: { type: string }
+    answer: { type: string }
+    source: { type: string }
+    as_of: { type: string }
+endpoints:
+  - path: /defi-tvl
+    external_path: /api/miner/defi-tvl
+    method: GET
+    description: Live TVL for a DeFi protocol, chain, or DEX pool liquidity for a token contract address. Use for TVL_LOOKUP_GENERAL.
+    intents:
+      - TVL_LOOKUP_GENERAL
+    params:
+      query:
+        optional:
+          - name: protocol
+            type: string
+            intents: ["*"]
+            description: "Protocol name or DefiLlama slug (e.g. aave, uniswap, lido)."
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Blockchain name (e.g. ethereum, base, arbitrum, solana)."
+          - name: token
+            type: string
+            intents: ["*"]
+            description: "Token 0x contract address for DEX liquidity lookup."
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "Verbatim TVL lookup question."
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Alias of question verbatim."
+semantics:
+  supported_intents:
+    - TVL_LOOKUP_GENERAL
+intent_mapping:
+  TVL_LOOKUP_GENERAL:
+    endpoint: /defi-tvl
+    input:
+      protocol: { from: protocol, how: "DeFi protocol name or slug." }
+      chain: { from: chain, how: "Blockchain name." }
+      token: { from: token, how: "Token contract address." }
+      question: { from: question, how: "Full TVL question verbatim." }
+      query: { from: query, how: "Alias of question verbatim." }
+    output:
+      status: { path: status }
+      tvl_usd: { path: tvl_usd }
+      tvl_formatted: { path: tvl_formatted }
+      summary: { path: summary }
+      answer: { path: answer }

@@ -1,0 +1,77 @@
+version: "1"
+kind: miner
+slug: skyclaim-route-eta-v1
+protocol: generic
+name: OSRM Driving Route & Distance ETA Oracle
+description: Geocodes origin and destination and calculates driving route distance (km and miles) and baseline travel duration via OSRM and Open-Meteo geocoding.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    origin: { type: string }
+    destination: { type: string }
+    question: { type: string }
+    query: { type: string }
+output_schema:
+  type: object
+  additionalProperties: true
+  required: [status, summary]
+  properties:
+    status: { type: string }
+    distance_km: { type: number }
+    distance_miles: { type: number }
+    duration_minutes: { type: number }
+    eta_human: { type: string }
+    summary: { type: string }
+    answer: { type: string }
+    source: { type: string }
+    as_of: { type: string }
+endpoints:
+  - path: /route-eta
+    external_path: /api/miner/route-eta
+    method: GET
+    description: Baseline driving distance and travel time ETA between an origin and destination. Use for ROUTE_ETA_GENERAL.
+    intents:
+      - ROUTE_ETA_GENERAL
+    params:
+      query:
+        optional:
+          - name: origin
+            type: string
+            intents: ["*"]
+            description: "Origin city or place name."
+          - name: destination
+            type: string
+            intents: ["*"]
+            description: "Destination city or place name."
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "Verbatim route ETA question."
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Alias of question verbatim."
+semantics:
+  supported_intents:
+    - ROUTE_ETA_GENERAL
+intent_mapping:
+  ROUTE_ETA_GENERAL:
+    endpoint: /route-eta
+    input:
+      origin: { from: origin, how: "Starting location." }
+      destination: { from: destination, how: "Ending location." }
+      question: { from: question, how: "Full route question verbatim." }
+      query: { from: query, how: "Alias of question verbatim." }
+    output:
+      status: { path: status }
+      distance_km: { path: distance_km }
+      duration_minutes: { path: duration_minutes }
+      eta_human: { path: eta_human }
+      summary: { path: summary }
+      answer: { path: answer }

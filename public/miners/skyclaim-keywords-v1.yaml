@@ -3,7 +3,7 @@ kind: miner
 slug: skyclaim-keywords-v1
 protocol: generic
 name: Verbatim Keyphrase & Topical Keyword Extractor
-description: Extracts ranked single- and multi-word keywords and keyphrases verbatim from supplied body text with exact occurrence counts and character offsets using deterministic RAKE co-occurrence scoring.
+description: Extracts ranked single- and multi-word keywords and keyphrases verbatim from supplied body text (including JSON-wrapped or labeled passages) with exact occurrence counts and character offsets using deterministic RAKE co-occurrence scoring.
 base_url: https://skyclaimpro.vercel.app
 auth:
   type: none

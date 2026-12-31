@@ -1,0 +1,87 @@
+version: "1"
+kind: miner
+slug: skyclaim-endpoint-probe-v1
+protocol: generic
+name: SSRF-Safe HTTP API Health & Uptime Probe
+description: Executes safe synthetic HTTP/HTTPS checks against public URLs (blocking loopback, private RFC1918, and cloud metadata IPs), reporting status code, response latency in ms, TLS flag, content-type, JSON payload validity, and top-level JSON keys.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    url: { type: string }
+    question: { type: string }
+    query: { type: string }
+output_schema:
+  type: object
+  additionalProperties: true
+  required: [status, summary]
+  properties:
+    status: { type: string }
+    http_status: { type: number }
+    latency_ms: { type: number }
+    is_valid_json: { type: boolean }
+    json_keys: { type: array }
+    tls_https: { type: boolean }
+    summary: { type: string }
+    answer: { type: string }
+    source: { type: string }
+    as_of: { type: string }
+endpoints:
+  - path: /endpoint-probe
+    external_path: /api/miner/endpoint-probe
+    method: GET
+    description: Synthetic HTTP/HTTPS health, JSON validity, and latency check for a public API or endpoint. Use for API_HEALTH_CHECK_GENERAL and SERVER_UPTIME_MONITOR_GENERAL.
+    intents:
+      - API_HEALTH_CHECK_GENERAL
+      - SERVER_UPTIME_MONITOR_GENERAL
+    params:
+      query:
+        optional:
+          - name: url
+            type: string
+            intents: ["*"]
+            description: "Public HTTP or HTTPS endpoint URL."
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "Verbatim endpoint health or uptime check request."
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Alias of question verbatim."
+semantics:
+  supported_intents:
+    - API_HEALTH_CHECK_GENERAL
+    - SERVER_UPTIME_MONITOR_GENERAL
+intent_mapping:
+  API_HEALTH_CHECK_GENERAL:
+    endpoint: /endpoint-probe
+    input:
+      url: { from: url, how: "Public REST or JSON API URL." }
+      question: { from: question, how: "Full question verbatim." }
+      query: { from: query, how: "Alias of question verbatim." }
+    output:
+      status: { path: status }
+      http_status: { path: http_status }
+      latency_ms: { path: latency_ms }
+      is_valid_json: { path: is_valid_json }
+      summary: { path: summary }
+      answer: { path: answer }
+  SERVER_UPTIME_MONITOR_GENERAL:
+    endpoint: /endpoint-probe
+    input:
+      url: { from: url, how: "Public HTTP/HTTPS URL." }
+      question: { from: question, how: "Full question verbatim." }
+      query: { from: query, how: "Alias of question verbatim." }
+    output:
+      status: { path: status }
+      http_status: { path: http_status }
+      latency_ms: { path: latency_ms }
+      tls_https: { path: tls_https }
+      summary: { path: summary }
+      answer: { path: answer }

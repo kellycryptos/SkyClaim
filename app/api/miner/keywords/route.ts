@@ -73,7 +73,18 @@ const EDGE_WORDS = new Set([
 ]);
 
 function stripPromptWrapper(raw: string): { body: string; inferredLimit: number | null } {
-  const trimmed = raw.trim().slice(0, 15000);
+  let trimmed = raw.trim().slice(0, 15000);
+  // Unwrap JSON-encoded payloads if a router forwards {"text":"..."} as query text.
+  if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      const inner = parsed?.text || parsed?.content || parsed?.passage || parsed?.document || parsed?.body || parsed?.question || parsed?.query;
+      if (typeof inner === "string" && inner.trim().length >= 8) {
+        trimmed = inner.trim();
+      }
+    } catch {}
+  }
+
   let inferredLimit: number | null = null;
 
   const countMatch =
@@ -84,16 +95,16 @@ function stripPromptWrapper(raw: string): { body: string; inferredLimit: number 
     if (parsed >= 1 && parsed <= 30) inferredLimit = parsed;
   }
 
-  // Strip a leading instruction prefix separated by ":" or newline.
+  // Strip common leading labels like "Text:", "Passage:", "Article:", or instruction headers.
   const prefixMatch = trimmed.match(
-    /^(?:please\s+)?(?:extract|identify|list|return|find|give(?:\s+me)?|provide|pull|select|choose|what\s+are|can\s+you\s+(?:extract|list|find|identify))[^\n:]{0,160}(?::|\n+)\s*([\s\S]+)$/i
+    /^(?:(?:text|passage|article|content|document|input|body)\s*:\s*|(?:please\s+)?(?:extract|identify|list|return|find|give(?:\s+me)?|provide|pull|select|choose|what\s+are|given|from|analyze|read|can\s+you\s+(?:extract|list|find|identify))[^\n:]{0,180}(?::|\n+)\s*)([\s\S]+)$/i
   );
   if (prefixMatch && prefixMatch[1].trim().length >= 8) {
     return { body: prefixMatch[1].trim(), inferredLimit };
   }
 
   // Also unwrap quoted text if the whole prompt wraps the target passage in quotes.
-  const quoted = trimmed.match(/^(?:please\s+)?(?:extract|identify|list|return|find|give|what\s+are)[^"“]{0,120}["“]([\s\S]{8,})["”]/i);
+  const quoted = trimmed.match(/^(?:please\s+)?(?:extract|identify|list|return|find|give|what\s+are)[^"“]{0,140}["“]([\s\S]{8,})["”]/i);
   if (quoted && quoted[1].trim().length >= 8) {
     return { body: quoted[1].trim(), inferredLimit };
   }
@@ -344,10 +355,10 @@ function extractKeywords(rawInput: string, explicitLimit: number | null) {
     frequency: r.freq,
   }));
   const topic = keywords.slice(0, 3).join(", ") || "none";
-  const inTextList = details.map((d) => `${d.keyword} ${d.times}x`).join(", ");
+  const inTextList = details.map((d) => `${d.keyword} (${d.times})`).join(", ");
   const hasHits = keywords.length > 0;
   const answer = hasHits
-    ? `Keywords: ${keywords.join(", ")}. Topic: ${topic}. In the text: ${inTextList}. Each appears verbatim in the text.`
+    ? `${keywords.join(", ")}. Topic: ${topic}. Occurrences: ${inTextList}.`
     : "No keywords extracted from the supplied text.";
 
   return {

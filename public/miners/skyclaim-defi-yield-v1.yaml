@@ -1,0 +1,81 @@
+version: "1"
+kind: miner
+slug: skyclaim-defi-yield-v1
+protocol: generic
+name: DefiLlama Live DeFi Yield & APY Oracle
+description: Queries live annualized percentage yields (APY base and reward breakdown) and pool TVL across liquid DeFi lending, staking, and liquidity pools (>= $1M TVL) via DefiLlama Yields API.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    asset: { type: string }
+    project: { type: string }
+    chain: { type: string }
+    question: { type: string }
+    query: { type: string }
+output_schema:
+  type: object
+  additionalProperties: true
+  required: [status, summary]
+  properties:
+    status: { type: string }
+    count: { type: number }
+    pools: { type: array }
+    best_pool: { type: object }
+    summary: { type: string }
+    answer: { type: string }
+    source: { type: string }
+    as_of: { type: string }
+endpoints:
+  - path: /defi-yield
+    external_path: /api/miner/defi-yield
+    method: GET
+    description: Live APY and TVL for DeFi lending, staking, and yield pools filtered by asset, protocol, or chain. Use for CRYPTO_YIELD_RATE_GENERAL.
+    intents:
+      - CRYPTO_YIELD_RATE_GENERAL
+    params:
+      query:
+        optional:
+          - name: asset
+            type: string
+            intents: ["*"]
+            description: "Asset symbol (e.g. USDC, ETH, stETH, USDT)."
+          - name: project
+            type: string
+            intents: ["*"]
+            description: "DeFi project slug (e.g. aave-v3, lido, morpho, compound-v3)."
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Blockchain name (e.g. ethereum, base, arbitrum, solana)."
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "Verbatim yield lookup question."
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Alias of question verbatim."
+semantics:
+  supported_intents:
+    - CRYPTO_YIELD_RATE_GENERAL
+intent_mapping:
+  CRYPTO_YIELD_RATE_GENERAL:
+    endpoint: /defi-yield
+    input:
+      asset: { from: asset, how: "Token or stablecoin symbol." }
+      project: { from: project, how: "Protocol or project slug." }
+      chain: { from: chain, how: "Blockchain name." }
+      question: { from: question, how: "Full yield question verbatim." }
+      query: { from: query, how: "Alias of question verbatim." }
+    output:
+      status: { path: status }
+      pools: { path: pools }
+      best_pool: { path: best_pool }
+      summary: { path: summary }
+      answer: { path: answer }

@@ -1,0 +1,89 @@
+version: "1"
+kind: miner
+slug: skyclaim-sec-edgar-v1
+protocol: generic
+name: SEC EDGAR Statutory Filing Monitor
+description: Queries official SEC EDGAR submissions by ticker, company name, or CIK and returns latest 10-K, 10-Q, 8-K, and other statutory filings with filing dates, acceptance timestamps, accession numbers, and archive URLs.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    ticker: { type: string }
+    company: { type: string }
+    cik: { type: string }
+    form: { type: string }
+    question: { type: string }
+    query: { type: string }
+output_schema:
+  type: object
+  additionalProperties: true
+  required: [status, summary]
+  properties:
+    status: { type: string }
+    cik: { type: string }
+    issuer: { type: string }
+    ticker: { type: string }
+    latest_filing: { type: object }
+    filings: { type: array }
+    summary: { type: string }
+    answer: { type: string }
+    source: { type: string }
+    as_of: { type: string }
+endpoints:
+  - path: /sec-edgar
+    external_path: /api/miner/sec-edgar
+    method: GET
+    description: Latest SEC EDGAR statutory filings (10-K, 10-Q, 8-K, S-1, DEF 14A) for a US public issuer. Use for REGULATORY_FILING_MONITOR_GENERAL.
+    intents:
+      - REGULATORY_FILING_MONITOR_GENERAL
+    params:
+      query:
+        optional:
+          - name: ticker
+            type: string
+            intents: ["*"]
+            description: "Stock ticker symbol (e.g. AAPL, TSLA, MSFT)."
+          - name: company
+            type: string
+            intents: ["*"]
+            description: "Company or issuer name."
+          - name: cik
+            type: string
+            intents: ["*"]
+            description: "SEC CIK number."
+          - name: form
+            type: string
+            intents: ["*"]
+            description: "Optional filing form filter (10-K, 10-Q, 8-K)."
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "Verbatim regulatory filing question."
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Alias of question verbatim."
+semantics:
+  supported_intents:
+    - REGULATORY_FILING_MONITOR_GENERAL
+intent_mapping:
+  REGULATORY_FILING_MONITOR_GENERAL:
+    endpoint: /sec-edgar
+    input:
+      ticker: { from: ticker, how: "Issuer stock ticker." }
+      company: { from: company, how: "Issuer company name." }
+      cik: { from: cik, how: "SEC CIK identifier." }
+      form: { from: form, how: "SEC form type (10-K, 10-Q, 8-K)." }
+      question: { from: question, how: "Full question verbatim." }
+      query: { from: query, how: "Alias of question verbatim." }
+    output:
+      status: { path: status }
+      cik: { path: cik }
+      latest_filing: { path: latest_filing }
+      summary: { path: summary }
+      answer: { path: answer }

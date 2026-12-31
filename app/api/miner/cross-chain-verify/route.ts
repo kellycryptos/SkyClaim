@@ -3,7 +3,21 @@ import { CHAIN_RPCS, evmRpcCallWithFallback } from "@/lib/miner-rpc";
 
 export const dynamic = "force-dynamic";
 
-const SUPPORTED = ["ethereum", "base", "arbitrum", "optimism", "polygon", "bsc", "avalanche", "sepolia", "base-sepolia"] as const;
+const SUPPORTED = [
+  "ethereum",
+  "base",
+  "arbitrum",
+  "optimism",
+  "polygon",
+  "bsc",
+  "avalanche",
+  "linea",
+  "scroll",
+  "gnosis",
+  "celo",
+  "sepolia",
+  "base-sepolia",
+] as const;
 
 const ALIASES: Record<string, string> = {
   eth: "ethereum",
@@ -17,19 +31,21 @@ const ALIASES: Record<string, string> = {
   avax: "avalanche",
   bnb: "bsc",
   "binance smart chain": "bsc",
+  xdai: "gnosis",
+  gno: "gnosis",
   "base sepolia": "base-sepolia",
 };
 
 const UNAMBIGUOUS_UNSUPPORTED_CHAINS = [
   "solana", "bitcoin", "btc", "sui", "aptos", "cosmos", "cardano",
   "ripple", "xrp", "litecoin", "ltc", "dogecoin", "doge", "tron", "polkadot",
-  "algorand", "hedera", "linea", "zksync", "gnosis", "mantle",
-  "celo", "unichain", "fantom", "berachain", "monad", "starknet",
+  "algorand", "hedera", "zksync", "mantle",
+  "unichain", "fantom", "berachain", "monad", "starknet",
 ] as const;
 
-// Words that are also common English words ("near finality", "scroll down", "blast radius")
+// Words that are also common English words ("near finality", "blast radius")
 // only count as chain names when explicitly paired with chain context or explicit chain params.
-const AMBIGUOUS_UNSUPPORTED_CHAINS = ["near", "ada", "ton", "scroll", "blast", "sonic", "sei"] as const;
+const AMBIGUOUS_UNSUPPORTED_CHAINS = ["near", "ada", "ton", "blast", "sonic", "sei"] as const;
 
 function detectUnsupportedChains(raw: string, explicitChainHint: string, supportedFound: string[]): string[] {
   const low = raw.toLowerCase();
@@ -131,7 +147,11 @@ function parseChainExpectations(
   };
 
   const looksLikeRootPrompt = /\b(state\s*_?root|stateroot|merkle|header\s+root|state\s+commitment|finality|committed|commit)\b/i.test(raw);
-  const looksLikeTxHashOnly = /\b(tx|transaction|txhash|tx\s+hash|receipt)\b/i.test(raw) && !looksLikeRootPrompt;
+  const looksLikeTxHashOnly =
+    /\b(tx|transaction|txhash|tx\s+hash|receipt|bridge\s+message|nonce|layerzero|wormhole|axelar|ccip|hyperlane)\b/i.test(raw) &&
+    !looksLikeRootPrompt;
+  const looksLikeBlockHashPrompt =
+    /\b(?:block|header)\s+(?:hash\s+)?(0x[0-9a-fA-F]{64})\b/i.test(raw) && !looksLikeRootPrompt;
 
   // Detect joint phrasing like "across Ethereum and Optimism, confirm whether block A ... and block B ..."
   // where a single shared clause lists both chains before both blocks/roots.
@@ -172,12 +192,12 @@ function parseChainExpectations(
   if (!exp[src].block && allBlocks[0]) exp[src].block = allBlocks[0];
   if (!exp[tgt].block && allBlocks[1] && allBlocks[1] !== exp[src].block) exp[tgt].block = allBlocks[1];
 
-  if (!looksLikeTxHashOnly) {
+  if (!looksLikeTxHashOnly && !looksLikeBlockHashPrompt && looksLikeRootPrompt) {
     const allHashes = [...raw.matchAll(/\b(0x[0-9a-fA-F]{64})\b/g)].map((m) => m[1].toLowerCase());
     if (allHashes.length >= 2 && (!exp[src].expectedStateRoot || !exp[tgt].expectedStateRoot)) {
       if (!exp[src].expectedStateRoot) exp[src].expectedStateRoot = allHashes[0];
       if (!exp[tgt].expectedStateRoot) exp[tgt].expectedStateRoot = allHashes[1];
-    } else if (allHashes.length === 1 && !exp[src].expectedStateRoot && !exp[tgt].expectedStateRoot && looksLikeRootPrompt) {
+    } else if (allHashes.length === 1 && !exp[src].expectedStateRoot && !exp[tgt].expectedStateRoot) {
       exp[src].expectedStateRoot = allHashes[0];
     }
   }

@@ -59,6 +59,30 @@ export const CHAIN_RPCS: Record<string, { rpc: string; fallbacks: string[]; chai
     chainId: 43114,
     nativeSymbol: "AVAX",
   },
+  linea: {
+    rpc: "https://linea-rpc.publicnode.com",
+    fallbacks: ["https://rpc.linea.build", "https://1rpc.io/linea"],
+    chainId: 59144,
+    nativeSymbol: "ETH",
+  },
+  scroll: {
+    rpc: "https://scroll-rpc.publicnode.com",
+    fallbacks: ["https://rpc.scroll.io", "https://1rpc.io/scroll"],
+    chainId: 534352,
+    nativeSymbol: "ETH",
+  },
+  gnosis: {
+    rpc: "https://gnosis-rpc.publicnode.com",
+    fallbacks: ["https://rpc.gnosischain.com", "https://1rpc.io/gnosis"],
+    chainId: 100,
+    nativeSymbol: "xDAI",
+  },
+  celo: {
+    rpc: "https://forno.celo.org",
+    fallbacks: ["https://1rpc.io/celo"],
+    chainId: 42220,
+    nativeSymbol: "CELO",
+  },
   sepolia: {
     rpc: "https://ethereum-sepolia-rpc.publicnode.com",
     fallbacks: ["https://sepolia.drpc.org", "https://1rpc.io/sepolia"],
@@ -84,6 +108,10 @@ export function resolveChainRpc(chainRaw?: string) {
   else if (clean.includes("base")) key = "base";
   else if (clean.includes("bsc") || clean.includes("bnb") || clean.includes("binance")) key = "bsc";
   else if (clean.includes("avalanche") || clean.includes("avax")) key = "avalanche";
+  else if (clean.includes("linea")) key = "linea";
+  else if (clean.includes("scroll")) key = "scroll";
+  else if (clean.includes("gnosis") || clean.includes("xdai")) key = "gnosis";
+  else if (clean.includes("celo")) key = "celo";
   else if (CHAIN_RPCS[clean]) key = clean;
   return { key, ...(CHAIN_RPCS[key] || CHAIN_RPCS.ethereum) };
 }

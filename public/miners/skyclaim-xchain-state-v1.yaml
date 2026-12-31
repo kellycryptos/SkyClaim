@@ -3,7 +3,7 @@ kind: miner
 slug: skyclaim-xchain-state-v1
 protocol: generic
 name: Dual-Chain EVM State Root & Header Verifier
-description: Reads live or historical block headers, stateRoot, receiptsRoot, and transactionsRoot across two EVM chains simultaneously, verifies per-chain expected state roots (detecting mismatches and cross-chain root swaps), checks transactions across both chains, and compares eth_getProof / account balances using fallback public RPCs.
+description: Reads live or historical block headers, stateRoot, receiptsRoot, and transactionsRoot across two EVM chains simultaneously (Ethereum, Base, Arbitrum, Optimism, Polygon, BSC, Avalanche, Linea, Scroll, Gnosis, Celo, Sepolia, Base Sepolia), verifies per-chain expected state roots without confusing tx/block hashes with roots, checks bridge tx status via LI.FI and WormholeScan, and compares account state/proofs using fallback public RPCs.
 base_url: https://skyclaimpro.vercel.app
 auth:
   type: none

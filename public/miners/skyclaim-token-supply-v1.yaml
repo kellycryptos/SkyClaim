@@ -1,0 +1,78 @@
+version: "1"
+kind: miner
+slug: skyclaim-token-supply-v1
+protocol: generic
+name: On-Chain ERC-20 Total & Burned Supply Verifier
+description: Reads live ERC-20 totalSupply(), decimals(), symbol(), and burned balances (0xdead and 0x0) directly from EVM RPC nodes with fallback support across Ethereum, Base, Arbitrum, Optimism, Polygon, Linea, Scroll, Gnosis, and Celo.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    token: { type: string }
+    chain: { type: string }
+    question: { type: string }
+    query: { type: string }
+output_schema:
+  type: object
+  additionalProperties: true
+  required: [status, summary]
+  properties:
+    status: { type: string }
+    chain: { type: string }
+    symbol: { type: string }
+    total_supply: { type: string }
+    burned_supply: { type: string }
+    circulating_ex_burn: { type: string }
+    summary: { type: string }
+    answer: { type: string }
+    source: { type: string }
+    as_of: { type: string }
+endpoints:
+  - path: /token-supply
+    external_path: /api/miner/token-supply
+    method: GET
+    description: Live on-chain ERC-20 total supply, burned balances, and circulating supply excluding burn addresses. Use for TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL.
+    intents:
+      - TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL
+    params:
+      query:
+        optional:
+          - name: token
+            type: string
+            intents: ["*"]
+            description: "ERC-20 contract address (0x...) or major symbol (USDC, USDT, DAI, WETH, UNI, AAVE)."
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "EVM network (ethereum, base, arbitrum, optimism, polygon, linea, scroll, gnosis, celo)."
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "Verbatim token supply verification question."
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Alias of question verbatim."
+semantics:
+  supported_intents:
+    - TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL
+intent_mapping:
+  TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL:
+    endpoint: /token-supply
+    input:
+      token: { from: token, how: "ERC-20 address or supported symbol." }
+      chain: { from: chain, how: "EVM chain name." }
+      question: { from: question, how: "Full question verbatim." }
+      query: { from: query, how: "Alias of question verbatim." }
+    output:
+      status: { path: status }
+      total_supply: { path: total_supply }
+      burned_supply: { path: burned_supply }
+      circulating_ex_burn: { path: circulating_ex_burn }
+      summary: { path: summary }
+      answer: { path: answer }

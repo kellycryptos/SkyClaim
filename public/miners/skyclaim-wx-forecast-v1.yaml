@@ -1,0 +1,75 @@
+version: "1"
+kind: miner
+slug: skyclaim-wx-forecast-v1
+protocol: generic
+name: Open-Meteo Multi-Day Weather Forecast Oracle
+description: Returns geocoded future daily weather forecasts (temperature min/max, precipitation probability and mm, wind speed, weather code) for 1 to 7 days via Open-Meteo.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    location: { type: string }
+    days: { type: number }
+    question: { type: string }
+    query: { type: string }
+output_schema:
+  type: object
+  additionalProperties: true
+  required: [status, summary]
+  properties:
+    status: { type: string }
+    location: { type: string }
+    forecast_days: { type: number }
+    daily: { type: array }
+    summary: { type: string }
+    answer: { type: string }
+    source: { type: string }
+    as_of: { type: string }
+endpoints:
+  - path: /weather-forecast
+    external_path: /api/miner/weather-forecast
+    method: GET
+    description: Future weather forecast for a named city or place over 1 to 7 days. Use for WEATHER_FORECAST_GENERAL.
+    intents:
+      - WEATHER_FORECAST_GENERAL
+    params:
+      query:
+        optional:
+          - name: location
+            type: string
+            intents: ["*"]
+            description: "City or place name (e.g. Reykjavik, Iceland)."
+          - name: days
+            type: number
+            intents: ["*"]
+            description: "Number of forecast days (1-7, default 3)."
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "Verbatim weather forecast question."
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Alias of question verbatim."
+semantics:
+  supported_intents:
+    - WEATHER_FORECAST_GENERAL
+intent_mapping:
+  WEATHER_FORECAST_GENERAL:
+    endpoint: /weather-forecast
+    input:
+      location: { from: location, how: "Named city, region, or country." }
+      days: { from: days, how: "Forecast window in days (1-7)." }
+      question: { from: question, how: "Full forecast question verbatim." }
+      query: { from: query, how: "Alias of question verbatim." }
+    output:
+      status: { path: status }
+      location: { path: location }
+      daily: { path: daily }
+      summary: { path: summary }
+      answer: { path: answer }

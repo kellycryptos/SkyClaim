@@ -1,0 +1,73 @@
+version: "1"
+kind: miner
+slug: skyclaim-stable-reserve-v1
+protocol: generic
+name: Stablecoin Circulating Supply & Peg Monitor
+description: Tracks live stablecoin circulating supply, peg price deviation in bps, peg mechanism, and top chain distribution via DefiLlama Stablecoins API, explicitly separating on-chain supply metrics from off-chain custodian PDFs.
+base_url: https://skyclaimpro.vercel.app
+auth:
+  type: none
+docs:
+  repository: https://github.com/kellycryptos/SkyClaim
+input_schema:
+  type: object
+  additionalProperties: true
+  properties:
+    asset: { type: string }
+    question: { type: string }
+    query: { type: string }
+output_schema:
+  type: object
+  additionalProperties: true
+  required: [status, summary]
+  properties:
+    status: { type: string }
+    symbol: { type: string }
+    circulating_usd: { type: number }
+    price_usd: { type: number }
+    peg_deviation_bps: { type: number }
+    peg_healthy: { type: boolean }
+    summary: { type: string }
+    answer: { type: string }
+    source: { type: string }
+    as_of: { type: string }
+endpoints:
+  - path: /stable-reserve
+    external_path: /api/miner/stable-reserve
+    method: GET
+    description: Live stablecoin circulating supply, peg deviation, mechanism, and chain breakdown. Use for ASSET_RESERVE_ATTESTATION_GENERAL.
+    intents:
+      - ASSET_RESERVE_ATTESTATION_GENERAL
+    params:
+      query:
+        optional:
+          - name: asset
+            type: string
+            intents: ["*"]
+            description: "Stablecoin ticker or name (e.g. USDC, USDT, DAI, USDe, PYUSD)."
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "Verbatim reserve attestation question."
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Alias of question verbatim."
+semantics:
+  supported_intents:
+    - ASSET_RESERVE_ATTESTATION_GENERAL
+intent_mapping:
+  ASSET_RESERVE_ATTESTATION_GENERAL:
+    endpoint: /stable-reserve
+    input:
+      asset: { from: asset, how: "Stablecoin symbol or name." }
+      question: { from: question, how: "Full question verbatim." }
+      query: { from: query, how: "Alias of question verbatim." }
+    output:
+      status: { path: status }
+      symbol: { path: symbol }
+      circulating_usd: { path: circulating_usd }
+      price_usd: { path: price_usd }
+      peg_healthy: { path: peg_healthy }
+      summary: { path: summary }
+      answer: { path: answer }
