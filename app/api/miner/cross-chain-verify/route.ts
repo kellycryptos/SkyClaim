@@ -20,21 +20,40 @@ const ALIASES: Record<string, string> = {
   "base sepolia": "base-sepolia",
 };
 
-const UNSUPPORTED_CHAINS = [
-  "solana", "bitcoin", "btc", "sui", "aptos", "cosmos", "near", "cardano", "ada",
-  "ripple", "xrp", "litecoin", "ltc", "dogecoin", "doge", "tron", "ton", "polkadot",
-  "algorand", "hedera", "linea", "scroll", "zksync", "gnosis", "blast", "mantle",
-  "celo", "sonic", "unichain", "fantom", "berachain", "monad", "starknet", "sei",
+const UNAMBIGUOUS_UNSUPPORTED_CHAINS = [
+  "solana", "bitcoin", "btc", "sui", "aptos", "cosmos", "cardano",
+  "ripple", "xrp", "litecoin", "ltc", "dogecoin", "doge", "tron", "polkadot",
+  "algorand", "hedera", "linea", "zksync", "gnosis", "mantle",
+  "celo", "unichain", "fantom", "berachain", "monad", "starknet",
 ] as const;
 
-function detectUnsupportedChains(raw: string): string[] {
+// Words that are also common English words ("near finality", "scroll down", "blast radius")
+// only count as chain names when explicitly paired with chain context or explicit chain params.
+const AMBIGUOUS_UNSUPPORTED_CHAINS = ["near", "ada", "ton", "scroll", "blast", "sonic", "sei"] as const;
+
+function detectUnsupportedChains(raw: string, explicitChainHint: string, supportedFound: string[]): string[] {
   const low = raw.toLowerCase();
+  const explicitLow = explicitChainHint.toLowerCase();
   const found: string[] = [];
-  for (const name of UNSUPPORTED_CHAINS) {
+
+  for (const name of UNAMBIGUOUS_UNSUPPORTED_CHAINS) {
     if (new RegExp(`\\b${name}\\b`, "i").test(low) && !found.includes(name)) {
       found.push(name);
     }
   }
+
+  for (const name of AMBIGUOUS_UNSUPPORTED_CHAINS) {
+    const inExplicit = new RegExp(`\\b${name}\\b`, "i").test(explicitLow);
+    const hasContext = new RegExp(
+      `\\b(?:${name}\\s+(?:chain|network|mainnet|testnet|protocol|block|bridge|height|slot|rpc|l2|rollup)|(?:between|across|from|to|on|via)\\s+${name}\\s+(?:and|to|vs\\.?|mainnet|chain|network|block|bridge)|and\\s+${name}\\s+(?:mainnet|chain|network|block|height))\\b`,
+      "i"
+    ).test(raw);
+    // Do not reject a valid two-chain EVM prose query just because it uses e.g. "near" or "scroll".
+    if ((inExplicit || (hasContext && supportedFound.length < 2)) && !found.includes(name)) {
+      found.push(name);
+    }
+  }
+
   return found;
 }
 
@@ -236,17 +255,75 @@ async function inspectChain(exp: ChainExpectation, address: string | null) {
   };
 }
 
+async function checkBridgeStatus(txHash: string): Promise<Record<string, any> | null> {
+  const [lifi, wormhole] = await Promise.all([
+    fetch(`https://li.quest/v1/status?tx=${encodeURIComponent(txHash)}`, {
+      signal: AbortSignal.timeout(4000),
+      cache: "no-store",
+    })
+      .then(async (r) => (r.ok ? r.json() : null))
+      .catch(() => null),
+    fetch(`https://api.wormholescan.io/api/v1/operations?txHash=${encodeURIComponent(txHash)}`, {
+      signal: AbortSignal.timeout(4000),
+      cache: "no-store",
+    })
+      .then(async (r) => (r.ok ? r.json() : null))
+      .catch(() => null),
+  ]);
+
+  if (lifi && lifi.status && lifi.status !== "NOT_FOUND") {
+    return {
+      provider: "lifi",
+      tx_hash: txHash,
+      status: String(lifi.status),
+      substatus: lifi.substatus || null,
+      substatus_message: lifi.substatusMessage || null,
+      tool: lifi.tool || null,
+      from_chain: lifi.sending?.chainId ?? null,
+      to_chain: lifi.receiving?.chainId ?? null,
+      sending_tx: lifi.sending?.txHash || txHash,
+      receiving_tx: lifi.receiving?.txHash || null,
+    };
+  }
+
+  const op = Array.isArray(wormhole?.operations) ? wormhole.operations[0] : null;
+  if (op) {
+    const srcTx = op.sourceChain?.transaction?.txHash || txHash;
+    const dstTx = op.targetChain?.transaction?.txHash || null;
+    const dstStatus = op.targetChain?.status || null;
+    return {
+      provider: "wormholescan",
+      tx_hash: txHash,
+      status: dstStatus || (dstTx ? "DONE" : op.vaa?.raw ? "VAA_EMITTED" : "PENDING"),
+      from_chain: op.emitterChain ?? op.sourceChain?.chainId ?? null,
+      to_chain: op.content?.standarizedProperties?.toChain ?? op.targetChain?.chainId ?? null,
+      sending_tx: srcTx,
+      receiving_tx: dstTx,
+    };
+  }
+
+  return null;
+}
+
 async function handleCrossChain(
   raw: string,
   explicitSrc: string | null,
   explicitTgt: string | null,
+  explicitChainHint: string,
   explicitBlock: string | null,
   explicitRoot: string | null,
   address: string | null
 ) {
   const detected = detectChainsInOrder(raw);
-  const unsupported = detectUnsupportedChains(raw);
-  if (unsupported.length > 0 && !explicitSrc && !explicitTgt) {
+  const genericHashCandidate = raw.match(/\b(0x[0-9a-fA-F]{64})\b/)?.[1]?.toLowerCase() || null;
+  const looksLikeRootPrompt = /\b(state\s*_?root|stateroot|merkle|header\s+root|state\s+commitment|finality|committed|commit)\b/i.test(raw);
+  const maybeBridgeTx = Boolean(genericHashCandidate && !explicitRoot && !looksLikeRootPrompt);
+
+  // If this looks like a cross-chain bridge tx lookup, check LI.FI / WormholeScan even before rejecting unsupported chains.
+  const preBridge = maybeBridgeTx && genericHashCandidate ? await checkBridgeStatus(genericHashCandidate) : null;
+
+  const unsupported = detectUnsupportedChains(raw, explicitChainHint, detected);
+  if (unsupported.length > 0 && !explicitSrc && !explicitTgt && !preBridge) {
     const chainList = [...detected, ...unsupported];
     const msg = `Unsupported network(s) requested: ${unsupported.join(", ")}. Supported EVM networks: ${SUPPORTED.join(", ")}.`;
     return NextResponse.json({
@@ -287,17 +364,20 @@ async function handleCrossChain(
     });
   }
 
-  // Check if prompt included a 0x64hex NOT tagged as a stateRoot (e.g. tx hash)
+  // Check if prompt included a 0x64hex NOT tagged as a stateRoot (e.g. tx or bridge hash)
   const genericHash =
     !srcExp.expectedStateRoot && !tgtExp.expectedStateRoot
-      ? raw.match(/\b(0x[0-9a-fA-F]{64})\b/)?.[1]?.toLowerCase() || null
+      ? genericHashCandidate
       : null;
   let txCheck: Record<string, any> | null = null;
+  let bridgeCheck: Record<string, any> | null = preBridge;
   if (genericHash) {
-    const [srcTx, tgtTx] = await Promise.all([
+    const [srcTx, tgtTx, lateBridge] = await Promise.all([
       evmRpcCallWithFallback(CHAIN_RPCS[src], "eth_getTransactionReceipt", [genericHash]).catch(() => null),
       evmRpcCallWithFallback(CHAIN_RPCS[tgt], "eth_getTransactionReceipt", [genericHash]).catch(() => null),
+      bridgeCheck ? Promise.resolve(bridgeCheck) : checkBridgeStatus(genericHash),
     ]);
+    bridgeCheck = lateBridge;
     if (srcTx?.result || tgtTx?.result) {
       txCheck = {
         tx_hash: genericHash,
@@ -322,8 +402,14 @@ async function handleCrossChain(
     srcInfo.expected_state_root === tgtInfo.state_root &&
     tgtInfo.expected_state_root === srcInfo.state_root;
 
-  const consistent = hasRootCheck ? Boolean(allRootsMatch) : true;
-  const status = hasRootCheck ? (allRootsMatch ? "verified" : "mismatch") : "verified";
+  const bridgeFailed = bridgeCheck && String(bridgeCheck.status).toUpperCase() === "FAILED";
+  const bridgeDone = bridgeCheck && ["DONE", "COMPLETED", "SUCCESS"].includes(String(bridgeCheck.status).toUpperCase());
+  const consistent = hasRootCheck ? Boolean(allRootsMatch) : bridgeFailed ? false : true;
+  const status = hasRootCheck
+    ? (allRootsMatch ? "verified" : "mismatch")
+    : bridgeFailed
+      ? "mismatch"
+      : "verified";
   const chains = [`${srcInfo.chain}:${srcInfo.number}`, `${tgtInfo.chain}:${tgtInfo.number}`];
 
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -346,10 +432,14 @@ async function handleCrossChain(
     }
     summary = `MISMATCH: ${mismatchNotes.join("; ")}.`;
   } else {
-    const parts = [
-      `${cap(srcInfo.chain)} block #${srcInfo.number} (stateRoot=${srcInfo.state_root})`,
-      `${cap(tgtInfo.chain)} block #${tgtInfo.number} (stateRoot=${tgtInfo.state_root})`,
-    ];
+    const parts: string[] = [];
+    if (bridgeCheck) {
+      parts.push(
+        `Bridge (${bridgeCheck.provider}) tx ${genericHash?.slice(0, 12)}...: status=${bridgeCheck.status}${bridgeCheck.substatus ? ` (${bridgeCheck.substatus})` : ""}${bridgeCheck.receiving_tx ? `, receiving_tx=${bridgeCheck.receiving_tx}` : ""}${bridgeDone ? " [completed]" : bridgeFailed ? " [failed]" : ""}`
+      );
+    }
+    parts.push(`${cap(srcInfo.chain)} block #${srcInfo.number} (stateRoot=${srcInfo.state_root})`);
+    parts.push(`${cap(tgtInfo.chain)} block #${tgtInfo.number} (stateRoot=${tgtInfo.state_root})`);
     if (srcInfo.account && tgtInfo.account) {
       parts.push(
         `address ${address}: ${srcInfo.chain} balance=${srcInfo.account.balance_native ?? "n/a"} nonce=${srcInfo.account.nonce ?? "n/a"} contract=${srcInfo.account.is_contract}, ${tgtInfo.chain} balance=${tgtInfo.account.balance_native ?? "n/a"} nonce=${tgtInfo.account.nonce ?? "n/a"} contract=${tgtInfo.account.is_contract}`
@@ -362,7 +452,7 @@ async function handleCrossChain(
   }
 
   return NextResponse.json({
-    address: address || "",
+    address: address || (bridgeCheck ? bridgeCheck.tx_hash : ""),
     status,
     chains,
     consistent,
@@ -380,8 +470,9 @@ async function handleCrossChain(
         : null,
     account_proof: srcInfo.account_proof,
     tx_check: txCheck,
-    confidence: hasRootCheck ? 0.99 : 0.95,
-    source: `${srcInfo.rpc}+${tgtInfo.rpc}`,
+    bridge_check: bridgeCheck,
+    confidence: hasRootCheck || bridgeDone ? 0.99 : 0.95,
+    source: `${srcInfo.rpc}+${tgtInfo.rpc}${bridgeCheck ? `+${bridgeCheck.provider}` : ""}`,
   });
 }
 
@@ -390,13 +481,16 @@ export async function GET(req: NextRequest) {
   const raw = [sp.get("reference"), sp.get("chains"), sp.get("query"), sp.get("question"), sp.get("prompt")]
     .filter(Boolean)
     .join(" ");
+  const explicitChainHint = [sp.get("chains"), sp.get("source_chain"), sp.get("target_chain"), sp.get("chain_a"), sp.get("chain_b")]
+    .filter(Boolean)
+    .join(" ");
   const src = normChain(sp.get("source_chain") || sp.get("chain_a"));
   const tgt = normChain(sp.get("target_chain") || sp.get("chain_b"));
   const blk = sp.get("block") || sp.get("block_number") || null;
   const root = sp.get("state_root") || sp.get("expected_root") || null;
   const addr = sp.get("address") || raw.match(/\b(0x[0-9a-fA-F]{40})\b/)?.[1] || null;
   try {
-    return await handleCrossChain(raw, src, tgt, blk, root, addr);
+    return await handleCrossChain(raw, src, tgt, explicitChainHint, blk, root, addr);
   } catch (err: any) {
     console.error("[app/api/miner/cross-chain-verify/route.ts] failed:", err?.message || err);
     return NextResponse.json({ error: "Cross-chain state verification failed" }, { status: 502 });
@@ -408,13 +502,16 @@ export async function POST(req: NextRequest) {
   const raw = [body?.reference, body?.chains, body?.query, body?.question, body?.prompt]
     .filter(Boolean)
     .join(" ");
+  const explicitChainHint = [body?.chains, body?.source_chain, body?.target_chain, body?.chain_a, body?.chain_b]
+    .filter(Boolean)
+    .join(" ");
   const src = normChain(body?.source_chain || body?.chain_a);
   const tgt = normChain(body?.target_chain || body?.chain_b);
   const blk = body?.block || body?.block_number ? String(body.block || body.block_number) : null;
   const root = body?.state_root || body?.expected_root ? String(body.state_root || body.expected_root) : null;
   const addr = body?.address ? String(body.address) : raw.match(/\b(0x[0-9a-fA-F]{40})\b/)?.[1] || null;
   try {
-    return await handleCrossChain(raw, src, tgt, blk, root, addr);
+    return await handleCrossChain(raw, src, tgt, explicitChainHint, blk, root, addr);
   } catch (err: any) {
     console.error("[app/api/miner/cross-chain-verify/route.ts] failed:", err?.message || err);
     return NextResponse.json({ error: "Cross-chain state verification failed" }, { status: 502 });

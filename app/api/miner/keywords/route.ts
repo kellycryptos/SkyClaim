@@ -317,7 +317,16 @@ function extractKeywords(rawInput: string, explicitLimit: number | null) {
     for (const cand of sorted) {
       if (selected.length >= limit) break;
       if (selected.some((s) => s.key === cand.key)) continue;
-      if (!cand.isPhrase && selected.some((s) => s.isPhrase && s.key.split(" ").includes(cand.key))) continue;
+      const candEnd = cand.firstAt + cand.surface.length;
+      const overlaps = selected.some((s) => {
+        if (!cand.isPhrase && s.isPhrase && s.key.split(" ").includes(cand.key)) return true;
+        if (cand.isPhrase && s.isPhrase) {
+          if (s.key.includes(cand.key) || cand.key.includes(s.key)) return true;
+          if (s.firstAt < candEnd && cand.firstAt < s.firstAt + s.surface.length) return true;
+        }
+        return false;
+      });
+      if (overlaps) continue;
       selected.push(cand);
     }
   }
@@ -354,7 +363,7 @@ function extractKeywords(rawInput: string, explicitLimit: number | null) {
     reason: answer,
     confidence: hasHits ? 0.94 : 0.4,
     as_of: new Date().toISOString(),
-    source: "skyclaim-verbatim-rake-v3",
+    source: "skyclaim-verbatim-rake-v4",
   };
 }
 
@@ -370,11 +379,21 @@ export async function GET(req: NextRequest) {
   const raw =
     sp.get("text") ||
     sp.get("content") ||
+    sp.get("passage") ||
+    sp.get("document") ||
+    sp.get("paragraph") ||
+    sp.get("sentence") ||
+    sp.get("source_text") ||
     sp.get("body") ||
     sp.get("article") ||
+    sp.get("input") ||
+    sp.get("data") ||
+    sp.get("message") ||
+    sp.get("msg") ||
     sp.get("question") ||
     sp.get("query") ||
     sp.get("prompt") ||
+    sp.get("q") ||
     "";
   if (!raw.trim()) {
     return NextResponse.json({ status: "error", error: "Missing required query parameter: text" }, { status: 400 });
@@ -388,11 +407,21 @@ export async function POST(req: NextRequest) {
   const raw = String(
     body?.text ||
       body?.content ||
+      body?.passage ||
+      body?.document ||
+      body?.paragraph ||
+      body?.sentence ||
+      body?.source_text ||
       body?.body ||
       body?.article ||
+      body?.input ||
+      body?.data ||
+      body?.message ||
+      body?.msg ||
       body?.question ||
       body?.query ||
       body?.prompt ||
+      body?.q ||
       ""
   );
   if (!raw.trim()) {
