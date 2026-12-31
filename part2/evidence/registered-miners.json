@@ -232,8 +232,8 @@
       "KEYWORD_EXTRACTION_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-keywords-v1.yaml",
-    "yamlHash": "0x8cb1e4f1cab2386b0c562a96d9a300f1bd964c956f784f4cdbe45b66a5efbbfa",
-    "txHash": "0x28623d03e1eb49f843643669386e25ad95acf260fe8a1aa52c8ed590f63becbb"
+    "yamlHash": "0xb1f1e1884ac509e075005c3681d80383c4ce5fdf379a67fbe17b11c7a54525d1",
+    "txHash": "0x2701b1c798a0d692dcc9848dc549e3e5f0e1abe41b55f21480801c6eaacef9ee"
   },
   {
     "slug": "skyclaim-sentiment-v1",
@@ -275,8 +275,8 @@
       "CROSS_CHAIN_STATE_VERIFY_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-xchain-state-v1.yaml",
-    "yamlHash": "0xc6706f16ffe8e427fb62b5538290f722edc2bca631824c3b9cbf3f01b719fe7d",
-    "txHash": "0xa44e0a48388ba94592488f6e9824e8c2bc89c5471c44575a6977f155d5d24299"
+    "yamlHash": "0xae5acc6d4e0161ea029e330cac10827ed729b589e1d1355f17a76367c5c6cf02",
+    "txHash": "0xe191fae9a5466bc32a9f7980d7930f4952f0fe365dd5f51b044bc3b7315dd178"
   },
   {
     "slug": "skyclaim-defi-tvl-v1",
@@ -306,8 +306,8 @@
       "SERVER_UPTIME_MONITOR_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-endpoint-probe-v1.yaml",
-    "yamlHash": "0xced611deb9ff28594c754e439a5f3bd5d6a7a68807256bbc405e3b76074647cc",
-    "txHash": "0x00e0a859658dc964f75f442220d4b32467e8b4e320f58446b610b8d5731f8039"
+    "yamlHash": "0xde2039a412bc9e43ff9a9a971685ee28d49609ecf6f35c44521d9ab31996c141",
+    "txHash": "0xc0e12ad93e721ce738f08b9a745fc3a00737ac07dbf5d92a0849b2ac1437851b"
   },
   {
     "slug": "skyclaim-route-eta-v1",
@@ -316,8 +316,8 @@
       "ROUTE_ETA_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-route-eta-v1.yaml",
-    "yamlHash": "0xb204623fb7624e75b15394bdb765864fcc02d11ec06037c3ec0412294fc8174f",
-    "txHash": "0xda45d1287220f050cd103facab37c7e3f189e2a28b799764376146e52df4d5b0"
+    "yamlHash": "0x3c5f55b8f98e4703af1ad5f6ed07981bf9a8568652528ac688cb2c75ebd83f8f",
+    "txHash": "0x2c4210bc4382d8c341d206a12d88bea3de29956693e6db125f076cac582596d1"
   },
   {
     "slug": "skyclaim-sec-edgar-v1",
@@ -326,8 +326,8 @@
       "REGULATORY_FILING_MONITOR_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-sec-edgar-v1.yaml",
-    "yamlHash": "0xca4ad1e4e1aebfc2fb8b026c65c17566df8ab0e454606f7bd734d69862f5531c",
-    "txHash": "0x6b624f908c24e586968690a390f2671ec39fbdcc440d2be258fd66b23a3b8e78"
+    "yamlHash": "0xdc1ffa0251938fe3d14053b0da112f4227426b47b6ef07db56f7cc0ecdf26686",
+    "txHash": "0xa296ca23e6cd6fbaac7bc984d247aa4e6f3564ea2df1490dcc3d5b896432ad24"
   },
   {
     "slug": "skyclaim-stable-reserve-v1",
@@ -336,8 +336,8 @@
       "ASSET_RESERVE_ATTESTATION_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-stable-reserve-v1.yaml",
-    "yamlHash": "0xb7af977b6d4f0d0eb62902a036ecc812806f62b219f22c34f32521c983df3727",
-    "txHash": "0xcbbc4dc2599b3e7c124787f998844f18bda8229556bd405e072dfcf7edc3c274"
+    "yamlHash": "0x3af2e7c5d1347cba714552b840c158a0600e2c7c55e0018beedded7043458a23",
+    "txHash": "0xd9d3590d920dd75fbfdac42288eee655e60f72fa4187a1242914fc749a672a52"
   },
   {
     "slug": "skyclaim-token-supply-v1",
@@ -346,8 +346,8 @@
       "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL"
     ],
     "yamlUrl": "https://skyclaimpro.vercel.app/miners/skyclaim-token-supply-v1.yaml",
-    "yamlHash": "0xe9523c3bbfd71403cdb14efaafeab61768410dc425e36755ec09ccfc650df5cd",
-    "txHash": "0x79132d4e5e84ac0f0fbe264f640ffa4cb1e3e88cc51b558c82c0f0dfa8e72d8b"
+    "yamlHash": "0xcfc5959cff9ba0e4751764959f8347380d48b71976e44545e1e129a1c96ef515",
+    "txHash": "0xd94924ba2938dd13b05f81a19e5042264f2c14299de6174db3379dad6151c409"
   },
   {
     "slug": "skyclaim-wx-forecast-v1",
