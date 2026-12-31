@@ -426,14 +426,18 @@ async function handleCrossChain(
     srcInfo.expected_state_root === tgtInfo.state_root &&
     tgtInfo.expected_state_root === srcInfo.state_root;
 
+  const wantsBridgeOrProof = /\b(layerzero|wormhole|axelar|ccip|hyperlane|merkle[- ]patricia|storage\s+proof|eth_getproof|nonce\s+\d+|bridge\s+message)\b/i.test(raw);
   const bridgeFailed = bridgeCheck && String(bridgeCheck.status).toUpperCase() === "FAILED";
   const bridgeDone = bridgeCheck && ["DONE", "COMPLETED", "SUCCESS"].includes(String(bridgeCheck.status).toUpperCase());
-  const consistent = hasRootCheck ? Boolean(allRootsMatch) : bridgeFailed ? false : true;
+  const bridgeUnverified = !hasRootCheck && !bridgeCheck && !txCheck && wantsBridgeOrProof;
+  const consistent = hasRootCheck ? Boolean(allRootsMatch) : bridgeFailed || bridgeUnverified ? false : true;
   const status = hasRootCheck
     ? (allRootsMatch ? "verified" : "mismatch")
     : bridgeFailed
       ? "mismatch"
-      : "verified";
+      : bridgeUnverified
+        ? "unverified"
+        : "verified";
   const chains = [`${srcInfo.chain}:${srcInfo.number}`, `${tgtInfo.chain}:${tgtInfo.number}`];
 
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -457,6 +461,9 @@ async function handleCrossChain(
     summary = `MISMATCH: ${mismatchNotes.join("; ")}.`;
   } else {
     const parts: string[] = [];
+    if (bridgeUnverified) {
+      parts.push("UNVERIFIED: Specific bridge message/nonce or Merkle proof was not confirmed via LI.FI, WormholeScan, or direct tx receipts across both chains.");
+    }
     if (bridgeCheck) {
       parts.push(
         `Bridge (${bridgeCheck.provider}) tx ${genericHash?.slice(0, 12)}...: status=${bridgeCheck.status}${bridgeCheck.substatus ? ` (${bridgeCheck.substatus})` : ""}${bridgeCheck.receiving_tx ? `, receiving_tx=${bridgeCheck.receiving_tx}` : ""}${bridgeDone ? " [completed]" : bridgeFailed ? " [failed]" : ""}`

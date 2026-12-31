@@ -171,24 +171,56 @@ async function handleEdgar(tickerRaw: string, companyRaw: string, cikRaw: string
   const formFilter = (formRaw.trim().toUpperCase() || detectForm(questionRaw)).replace(/^FORM\s+/, "");
 
   const cikInt = String(Number(company.cik));
-  const matches: any[] = [];
-  for (let i = 0; i < forms.length && matches.length < 6; i++) {
+  const dateHints = [...questionRaw.matchAll(/\b(20\d{2}-\d{2}-\d{2})\b/g)].map((m) => m[1]);
+  const allMatches: any[] = [];
+  for (let i = 0; i < forms.length; i++) {
     const f = String(forms[i] || "").toUpperCase();
-    if (formFilter && f !== formFilter && !f.startsWith(formFilter)) continue;
+    // Strict exact form match (never confuse 10-Q with 10-Q/A unless exact returns zero hits).
+    if (formFilter && f !== formFilter) continue;
     const acc = String(recent.accessionNumber?.[i] || "");
     const accClean = acc.replace(/-/g, "");
     const primaryDoc = String(recent.primaryDocument?.[i] || "");
-    matches.push({
+    const filingDate = recent.filingDate?.[i] || null;
+    const reportDate = recent.reportDate?.[i] || null;
+    allMatches.push({
       form: f,
-      filing_date: recent.filingDate?.[i] || null,
-      report_date: recent.reportDate?.[i] || null,
+      filing_date: filingDate,
+      report_date: reportDate,
       acceptance_datetime: recent.acceptanceDateTime?.[i] || null,
       accession_number: acc,
+      items: Array.isArray(recent.items?.[i]) ? recent.items[i] : [],
       primary_document: primaryDoc || null,
       url: accClean && primaryDoc ? `https://www.sec.gov/Archives/edgar/data/${cikInt}/${accClean}/${primaryDoc}` : null,
       description: recent.primaryDocDescription?.[i] || null,
     });
   }
+  if (allMatches.length === 0 && formFilter) {
+    for (let i = 0; i < forms.length && allMatches.length < 6; i++) {
+      const f = String(forms[i] || "").toUpperCase();
+      if (!f.startsWith(formFilter)) continue;
+      const acc = String(recent.accessionNumber?.[i] || "");
+      const accClean = acc.replace(/-/g, "");
+      const primaryDoc = String(recent.primaryDocument?.[i] || "");
+      allMatches.push({
+        form: f,
+        filing_date: recent.filingDate?.[i] || null,
+        report_date: recent.reportDate?.[i] || null,
+        acceptance_datetime: recent.acceptanceDateTime?.[i] || null,
+        accession_number: acc,
+        items: Array.isArray(recent.items?.[i]) ? recent.items[i] : [],
+        primary_document: primaryDoc || null,
+        url: accClean && primaryDoc ? `https://www.sec.gov/Archives/edgar/data/${cikInt}/${accClean}/${primaryDoc}` : null,
+        description: recent.primaryDocDescription?.[i] || null,
+      });
+    }
+  }
+  // Prefer filings whose report_date or filing_date matches any YYYY-MM-DD in the prompt.
+  let matches = allMatches;
+  if (dateHints.length > 0 && allMatches.length > 0) {
+    const dated = allMatches.filter((m) => dateHints.includes(m.report_date) || dateHints.includes(m.filing_date));
+    if (dated.length > 0) matches = dated;
+  }
+  matches = matches.slice(0, 6);
 
   const issuerName = sub.name || company.title || company.ticker || `CIK ${company.cik}`;
   const tickerOut = (Array.isArray(sub.tickers) && sub.tickers[0]) || company.ticker || null;
@@ -199,8 +231,11 @@ async function handleEdgar(tickerRaw: string, companyRaw: string, cikRaw: string
       cik: company.cik,
       issuer: issuerName,
       ticker: tickerOut,
+      entity: `${issuerName}${tickerOut ? ` (${tickerOut})` : ""}`,
+      filing_count: 0,
       form_filter: formFilter || null,
       filings: [],
+      urls: [],
       summary,
       answer: summary,
       source: "sec-edgar-submissions",
@@ -210,18 +245,22 @@ async function handleEdgar(tickerRaw: string, companyRaw: string, cikRaw: string
 
   const latest = matches[0];
   const summary =
-    `SEC EDGAR latest${formFilter ? ` ${formFilter}` : ""} filing for ${issuerName}${tickerOut ? ` (${tickerOut})` : ""} [CIK ${company.cik}]: ` +
-    `${latest.form} filed ${latest.filing_date} (accepted ${latest.acceptance_datetime || "n/a"}, report date ${latest.report_date || "n/a"}, accession ${latest.accession_number}).` +
-    `${latest.url ? ` Document: ${latest.url}` : ""}`;
+    `SEC EDGAR ${issuerName}${tickerOut ? ` (${tickerOut})` : ""}, CIK ${company.cik} ${latest.form}: ` +
+    `accession=${latest.accession_number}, filingDate=${latest.filing_date}, reportDate=${latest.report_date || "n/a"}, ` +
+    `accepted=${latest.acceptance_datetime || "n/a"}${latest.items?.length ? `, items=[${latest.items.join(",")}]` : ""}` +
+    `${latest.url ? `, url=${latest.url}` : ""}.`;
 
   return NextResponse.json({
     status: "ok",
     cik: company.cik,
     issuer: issuerName,
+    entity: `${issuerName}${tickerOut ? ` (${tickerOut})` : ""}`,
     ticker: tickerOut,
+    filing_count: matches.length,
     form_filter: formFilter || null,
     latest_filing: latest,
     filings: matches,
+    urls: matches.map((m) => m.url).filter(Boolean),
     summary,
     answer: summary,
     source: "sec-edgar-submissions",
